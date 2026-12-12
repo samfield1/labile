@@ -33,8 +33,8 @@ table.t tr.click:hover { background: #2a3040; cursor: pointer; }
 footer#statusbar { display: flex; justify-content: space-between; padding: 3px 8px; background: #20242c; border-top: 1px solid #2e333d; font-size: 12px; }
 .label-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .label-layer span { position: absolute; left: 0; top: 0; font: 11px ui-monospace, monospace; padding: 0 3px; border-radius: 3px; white-space: nowrap; margin: -8px 0 0 4px; }
-.lbl-partial { background: rgba(255,163,26,.85); color: #111; }
-.lbl-bond { background: rgba(255,210,122,.8); color: #111; }
+.lbl-partial { color: #ffb347; font-size: 10px !important; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.lbl-bond { color: #ffd27a; font-size: 10px !important; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .lbl-measure { background: rgba(51,204,255,.85); color: #111; }
 .lbl-restraint { background: rgba(255,85,255,.8); color: #111; }
 .lbl-atom { color: #fff; text-shadow: 0 0 3px #000; }

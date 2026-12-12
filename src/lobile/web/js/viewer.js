@@ -13,7 +13,7 @@ export class Viewer {
     this.core = core;
     this.container = container;
     this.style = 'ballstick'; // ballstick | licorice | spacefill | wire
-    this.showLabels = { orders: true, indices: false, elements: false, wbo: true, charges: false };
+    this.showLabels = { orders: true, indices: false, elements: false, wbo: false, charges: false };
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setClearColor(0x1b1e24);
@@ -323,13 +323,10 @@ export class Viewer {
         this.cyl(a, mid, r, elementInfo(this.core.mol.atoms[b.i].el).color);
         this.cyl(mid, c, r, elementInfo(this.core.mol.atoms[b.j].el).color);
       } else {
+        // one thin plain stick; thickness follows the fractional order (no dashes: less clutter)
         const color = ln.kind === 'partial' ? PARTIAL_COLOR : FRAC_COLOR;
-        const rr = Math.max(0.025, r * (0.35 + 0.65 * ln.frac));
-        const nd = Math.max(3, Math.round(len / 0.22));
-        for (let s = 0; s < nd; s++) {
-          const t0 = s / nd, t1 = (s + 0.55) / nd;
-          this.cyl(v.add(a, v.scale(v.sub(c, a), t0)), v.add(a, v.scale(v.sub(c, a), t1)), rr, color);
-        }
+        const rr = Math.max(0.03, r * (0.25 + 0.35 * ln.frac));
+        this.cyl(a, c, rr, color);
       }
     });
     // invisible pick cylinder
@@ -338,8 +335,8 @@ export class Viewer {
     this.bondPickMeshes.push(pick);
     const hov = this.hover && this.hover.type === 'bond' && ((this.hover.i === b.i && this.hover.j === b.j) || (this.hover.i === b.j && this.hover.j === b.i));
     if (hov) this.cyl(pa, pb, R * 2.2, HOVER_COLOR, false, { transparent: true, opacity: 0.35, depthWrite: false });
-    const nonInt = Math.abs(o - Math.round(o)) > 0.01;
-    if (this.showLabels.orders && (nonInt || hov)) {
+    // small order label on partial bonds (< 1) only, or on the hovered bond
+    if ((this.showLabels.orders && o < 0.995) || hov) {
       let t = o.toFixed(2);
       if (this.showLabels.wbo && this.core.wbo) {
         const w = this.core.wbo.get(`${Math.min(b.i, b.j)}-${Math.max(b.i, b.j)}`);

@@ -22,19 +22,19 @@ const ownSel = (sc, hit) => (hit?.type === 'atom' && sc.core.selection.has(hit.i
 const orNull = (ids) => (ids && ids.length ? ids : null);
 
 export const DRAG = [
-  ['*', M, '*', 'any', (sc) => new PanAction(sc), 'pan'],
+  ['*', M, '*', 'any', (sc) => new ZoomRollAction(sc), '↔ roll · ↕ zoom'],
   ['*', L, 'ctrl', 'selbond', (sc, s) => new BondTwistAction(sc, pickedBond(sc.core, s.hit)), 'twist about the selected bond'],
   ['*', R, 'ctrl', 'selbond', (sc, s) => new BondStretchAction(sc, pickedBond(sc.core, s.hit)), 'stretch the selected bond'],
   ['*', L, 'ctrl', 'any', (sc, s) => (orNull(targetAtoms(sc.core, s.hit)) ? new RotateAtomsAction(sc, targetAtoms(sc.core, s.hit)) : null), 'rotate selection / fragment'],
   ['*', R, 'ctrl', 'any', (sc, s) => (orNull(targetAtoms(sc.core, s.hit)) ? new MoveAtomsAction(sc, targetAtoms(sc.core, s.hit)) : null), 'move selection / fragment'],
   ['*', L, 'alt', 'atom', (sc, s) => new MoveAtomsAction(sc, ownSel(sc, s.hit)), 'move one atom (or the selection)'],
   ['*', L, 'shift', 'selection', (sc) => new MeasureDragAction(sc, sc.core.selectionOrdered()), 'scrub the selected length / angle / dihedral'],
-  ['*', L, 'shift', 'any', (sc) => new PanAction(sc), 'pan'],
+  ['*', L, 'shift', 'any', (sc) => new RotateAction(sc), 'rotate view (works in Select mode too)'],
   ['select', L, '', 'any', (sc) => new BoxSelectAction(sc, true), 'box select (adds)'],
   ['build', L, '', 'atom', (sc) => new BondDragAction(sc, +1), 'atom→atom: bond order +1 · atom→space: grow atom'],
   ['build', R, '', 'atom', (sc) => new BondDragAction(sc, -0.5, { grow: false }), 'atom→atom: bond order −0.5'],
   ['*', L, '', 'any', (sc) => new RotateAction(sc), 'rotate view'],
-  ['*', R, '', 'any', (sc) => new ZoomRollAction(sc), '↔ roll · ↕ zoom'],
+  ['*', R, '', 'any', (sc) => new PanAction(sc), 'pan'],
 ];
 
 export const CLICK = [

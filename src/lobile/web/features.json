@@ -19,7 +19,7 @@
    "name": "geometry",
    "title": "Geometry (selection)",
    "side": "left",
-   "enabled": true,
+   "enabled": false,
    "open": true
   },
   {
@@ -33,7 +33,7 @@
    "name": "restraints",
    "title": "Restraints",
    "side": "left",
-   "enabled": true,
+   "enabled": false,
    "open": false
   },
   {
@@ -68,21 +68,21 @@
    "name": "path",
    "title": "Reaction path",
    "side": "right",
-   "enabled": true,
+   "enabled": false,
    "open": false
   },
   {
    "name": "freq",
    "title": "Vibrations",
    "side": "right",
-   "enabled": true,
+   "enabled": false,
    "open": false
   },
   {
    "name": "scan",
    "title": "Scan",
    "side": "right",
-   "enabled": true,
+   "enabled": false,
    "open": false
   },
   {
