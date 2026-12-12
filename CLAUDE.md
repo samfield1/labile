@@ -1,0 +1,88 @@
+# lobile
+
+3D structure prep, fast energies, and live frontier orbitals, with **partial bonds as a first
+class feature**. This is Idea 1 from the hackathon bag. Name is lobe plus labile.
+
+Hackathon context (event, team, AWS and Bedrock state, the idea set and its prior-art ranking,
+data handling rules) lives in `~/claude-chemistry/docs/PREP.md`. Read it before planning work.
+
+## Who you are working with
+
+Samuel Mansfield, Scripps chemistry grad student in the Seiple lab, advanced programmer, daily
+Linux. Be direct and technical. Lead with the answer. Separate fact from inference. He has twice
+called out burning tokens on unnecessary agent swarms, so work serially unless parallel pays.
+
+## The three commitments
+
+These are the design, not preferences. Changing one changes the project.
+
+1. **A bond order is a float.** There is no integer bond type in `bonds.py` and none should
+   appear. A transition state is a bond at 0.42 and another at 0.61. If a new feature needs
+   single/double/triple, it is working at the wrong layer.
+2. **Orbitals are tracked, not indexed.** "HOMO" is a position in a sorted eigenvalue list, and
+   that position changes hands at an avoided crossing while the orbital varies smoothly. Follow
+   maximum overlap (`orbitals.follow`) and pin the phase (`orbitals.phase_align`). Any viewer
+   that indexes by number will show lobes flipping colour for no physical reason.
+3. **Preparation is the product, not a prerequisite.** The quantum chemistry takes seconds. The
+   half hour goes to drawing the molecule and getting the charge right. `prep.py` is where the
+   user-visible win is.
+
+## Layout
+
+- `src/lobile/bonds.py` — `Bond`, `BondTable`. Partial-bond classification, and `changing()`,
+  which reads the reaction coordinate off the electrons rather than off atom motion.
+- `src/lobile/prep.py` — SMILES, mol/sdf, CDXML to 3D with charge and multiplicity.
+- `src/lobile/engines/xtb.py` — the GFN2 driver. Per-call work directories under `runs/`,
+  because shared xtb restart files are the classic way to corrupt a parallel run.
+- `src/lobile/orbitals.py` — Molden parsing, frontier selection, phase alignment, tracking.
+- `src/lobile/__main__.py` — `lobile energy | bonds | compare | orbitals`.
+- `tests/test_core.py` — 12 tests. The xtb ones skip automatically when xtb is absent.
+
+## Environment
+
+uv project, Python 3.13. `uv sync`, `uv run pytest`, `uv run ruff check .`, `uv run lobile ...`.
+`xtb` and `crest` are installed at `/usr/local/bin`. There is no GPU on this machine, and no
+psi4, orca, pyscf or openbabel; do not write code that assumes them without installing first.
+
+## Conventions
+
+- **Say which level of theory produced a number.** An energy without a method is not a result.
+  Relative energies go through `XtbResult.relative_to`, which returns kcal/mol and only means
+  anything within one method.
+- **Charge is explicit, never inferred from a filename or guessed.** It is the most common silent
+  error in the whole pipeline.
+- Every calculation gets its own directory. Never run two xtb calls in one cwd.
+- Numerical conventions (`NOISE_FLOOR`, `PARTIAL_LO`, `PARTIAL_HI`) live at the top of
+  `bonds.py` with the reasoning attached. They are conventions, so when one changes a reported
+  result, say so rather than letting the number move silently.
+- When a method is a proxy for the real quantity, the docstring says so and says what the real
+  one is. `overlap_matrix` is the current example.
+
+## Known gaps, roughly in value order
+
+- **No viewer.** This is the whole point of the project and none of it exists. Rendering a lobe
+  needs the `[GTO]` block from the Molden file plus a grid; the parser currently reads `[MO]`
+  only. Three.js or py3Dmol in a browser, driven by a small local server.
+- **No transition state search and no IRC driver.** `compare` differences two geometries you
+  already have. Nothing finds a saddle point. xtb has `--path`, which is the cheap first move.
+- **No structure-from-image.** `prep.from_image` raises with the candidates named (MolScribe,
+  DECIMER). The path that works today is ChemDraw CDXML, or `~/claude-lab/scripts/pdf2cdxml.py`
+  for vector figures in PDFs.
+- **Orbital overlap is a proxy** (identity for `S`). Good between adjacent frames, not across a
+  coarse scan.
+- **No AO decomposition.** The regiochemistry argument in the ideas bag needs per-atom orbital
+  amplitude, which needs the basis block too.
+- **No fragment-orbital mixing, no NBO E(2), no EDA-NOCV.** These were in the original sketch and
+  none of them are started.
+- `PARTIAL_LO = 0.15` currently flags some 1,3 interactions as partial bonds. Tune against real
+  transition states before trusting the count.
+
+## Related
+
+Idea 1 in `~/hackathon-winter-2026/ideas/IDEAS-BAG.md`. The prior-art pass
+(`PRIOR-ART-REPORT.md`) corrected the original plan: the transition state *predictor* space is
+crowded (React-OT, Duan, Heid, Reiher), and the opening is the viewer and evaluation layer. Build
+the interaction surface; borrow somebody else's predictor.
+
+Sibling repo `~/claude-chemistry` is the agent harness. If lobile grows tools worth exposing to
+an agent, they belong there as an MCP server rather than duplicated here.
