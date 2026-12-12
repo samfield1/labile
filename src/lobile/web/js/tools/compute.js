@@ -6,13 +6,13 @@ import { h, row, btn, debounce, fmtE, PAULING } from './util.js';
 
 export function mount(ctx, body) {
   const { core, post, job, ui } = ctx;
-  const method = h('select', {}, ...['GFN2-xTB', 'GFN1-xTB', 'IPEA1-xTB'].map((m) => h('option', { value: m }, m)));
-  const solvent = h('select', {}, h('option', { value: '' }, 'gas phase'),
+  const method = h('select', { title: 'Level of theory for every number in this panel. GFN2-xTB is semi-empirical tight binding: fast, fine for geometries and qualitative orbitals, not parameterised for TS energies.' }, ...['GFN2-xTB', 'GFN1-xTB', 'IPEA1-xTB'].map((m) => h('option', { value: m }, m)));
+  const solvent = h('select', { title: 'Implicit solvent (ALPB continuum model) for every calculation here' }, h('option', { value: '' }, 'gas phase'),
     ...['water', 'acetonitrile', 'methanol', 'dmso', 'thf', 'toluene', 'dichloromethane', 'chloroform', 'benzene', 'acetone', 'dmf'].map((s) => h('option', { value: s }, `ALPB ${s}`)));
   method.onchange = () => { core.method = method.value; invalidate(); };
   solvent.onchange = () => { core.solvent = solvent.value || null; invalidate(); };
   const live = h('input', { type: 'checkbox' });
-  const k = h('input', { type: 'number', step: 1, value: 10, title: 'partial-bond restraint force constant, eV/Å²' });
+  const k = h('input', { type: 'number', step: 1, value: 10, title: 'How hard Quick clean holds each partial bond at its target length (eV/Å²). Higher = stiffer.' });
   const out = h('div', { class: 'mono' });
   const logEl = h('div', { class: 'log' });
   ui.on('log', (m) => { logEl.textContent += m + '\n'; logEl.scrollTop = 1e9; });
@@ -88,18 +88,18 @@ export function mount(ctx, body) {
 
   body.append(
     row(method, solvent),
-    row(btn('Single point', () => singlepoint()), h('label', { title: 'recompute energy/orbitals after every edit' }, live, 'live')),
+    row(btn('Single point', () => singlepoint(), 'Energy, charges, Wiberg orders and orbitals at the current geometry. Nothing moves. ~ms with GFN2-xTB. Key: E'), h('label', { title: 'Recompute the single point (energy, orbitals) after every edit' }, live, 'live')),
     row(
-      btn('Relax', () => run('relax', {}, 'relax'), 'GFN2 minimisation with your restraints; partial bonds are NOT held'),
-      btn('Quick clean', () => run('clean', { k: parseFloat(k.value) }, 'quick clean'), 'partial bonds → Pauling distances → restrained GFN2 relax (Q)'),
-      btn('Auto TS', () => run('guidedts', {}, 'auto TS'), 'partial bonds → bounds-embedded conformers → clean → bracket → mode-following P-RFO → frequencies (T)'),
-      btn('Scan TS', () => run('autots', {}, 'scan TS'), 'older route: assemble + clean + same-direction scan + Sella'),
+      btn('Relax', () => run('relax', {}, 'relax'), 'Minimise to the nearest energy minimum (reactant, product, intermediate). Partial bonds are NOT held, so a TS sketch will collapse. Pinned restraints are kept.'),
+      btn('Quick clean', () => run('clean', { k: parseFloat(k.value) }, 'quick clean'), 'Tidy a TS sketch: each partial bond is held at the length its order implies (fitted Pauling relation) while everything else relaxes. Fast; does not find the saddle point. Key: Q'),
+      btn('Auto TS', () => run('guidedts', {}, 'auto TS'), 'Find the transition state from your sketch: TS-shaped conformers → quick clean → scan along the partial bonds → saddle search → frequency check (want 1 imaginary). Includes Assemble, Quick clean and Sella. Key: T'),
+      btn('Scan TS', () => run('autots', {}, 'scan TS'), 'Older TS route (assemble + clean + scan + Sella). Superseded by Auto TS; kept for comparison.'),
     ),
     row(
-      btn('Sella TS', () => run('sella', {}, 'Sella'), 'saddle search from the current structure'),
-      btn('Frequencies', async () => { ui.busy(true, 'Hessian…'); try { const f = await post('/api/freq', params()); ui.emit('freq', f); ui.log(`freq: ${f.n_imaginary} imaginary; lowest ${f.wavenumbers.slice(0, 4).map((x) => x.toFixed(0)).join(', ')} cm-1 [${f.method}]`); } catch (e) { ui.error(e); } finally { ui.busy(false); } }),
-      btn('GFN-FF opt', () => run('xtb_opt', { gfn: 'ff' }, 'GFN-FF (xtb)'), 'xtb binary, GFN-FF, partial bonds as $constrain'),
-      btn('Assemble', async () => { try { const d = await post('/api/assemble', { molecule: core.toJSON() }); core.setMolecule(d.molecule, { label: 'assemble' }); ui.log('assemble: ' + d.log.join('; ')); } catch (e) { ui.error(e); } }, 'place fragments joined by partial bonds face-on (no energy)'),
+      btn('Sella TS', () => run('sella', {}, 'Sella'), 'Saddle-point search from the current geometry only. Use when you are already close to the TS (e.g. after Quick clean).'),
+      btn('Frequencies', async () => { ui.busy(true, 'Hessian…'); try { const f = await post('/api/freq', params()); ui.emit('freq', f); ui.log(`freq: ${f.n_imaginary} imaginary; lowest ${f.wavenumbers.slice(0, 4).map((x) => x.toFixed(0)).join(', ')} cm-1 [${f.method}]`); } catch (e) { ui.error(e); } finally { ui.busy(false); } }, 'Vibrational frequencies from the Hessian. A true TS has exactly one imaginary mode; a minimum has none. Result goes to the log.'),
+      btn('GFN-FF opt', () => run('xtb_opt', { gfn: 'ff' }, 'GFN-FF (xtb)'), 'Optimise with the GFN-FF force field (xtb program), partial bonds held as distance constraints. Cruder than GFN2 but force-field fast for big systems.'),
+      btn('Assemble', async () => { try { const d = await post('/api/assemble', { molecule: core.toJSON() }); core.setMolecule(d.molecule, { label: 'assemble' }); ui.log('assemble: ' + d.log.join('; ')); } catch (e) { ui.error(e); } }, 'Place separate fragments joined by partial bonds face-to-face at their bonding distance, rigidly. No energy is computed. Auto TS already does this.'),
     ),
     row(h('label', { class: 'muted' }, 'partial-bond k', k)),
     out, logEl,
