@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import re
 import sys
@@ -37,14 +36,14 @@ from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 
-import numpy as np  # noqa: E402
-from rdkit import Chem  # noqa: E402
-from rdkit.Chem import AllChem, rdDetermineBonds, rdMolAlign  # noqa: E402
+import numpy as np
+from rdkit import Chem
+from rdkit.Chem import AllChem, rdDetermineBonds, rdMolAlign
 
-from lobile import tsclean  # noqa: E402
-from lobile.elements import HARTREE_TO_KCAL, covalent_radius  # noqa: E402
-from lobile.engines import tb  # noqa: E402
-from lobile.molecule import Molecule  # noqa: E402
+from lobile import tsclean
+from lobile.elements import HARTREE_TO_KCAL, covalent_radius
+from lobile.engines import tb
+from lobile.molecule import Molecule
 
 ROOT = Path(__file__).resolve().parents[1]
 XYZ = ROOT / "docs" / "refs" / "boger" / "xyz"
@@ -120,7 +119,7 @@ def partial_pairs(m: Molecule) -> tuple[list[tuple[int, int]], dict]:
     return pairs, graph
 
 
-def embed_graph(m: Molecule, graph: dict, seed: int = 7) -> Molecule:
+def embed_graph(m: Molecule, graph: dict, seed: int = 7, params_stereo: bool = True) -> Molecule:
     """Fresh 3D structure for the precursor graph with the same atom order (ETKDG)."""
     rw = Chem.RWMol()
     for z in m.numbers:
@@ -142,6 +141,12 @@ def embed_graph(m: Molecule, graph: dict, seed: int = 7) -> Molecule:
         mol = rw.GetMol()
         mol.UpdatePropertyCache(strict=False)
         Chem.FastFindRings(mol)
+    if params_stereo:
+        # A user's SMILES or 3D sketch carries E/Z and R/S; the cold start keeps that, and only that.
+        try:
+            Chem.AssignStereochemistryFrom3D(mol)
+        except Exception:  # noqa: BLE001, S110 - unsanitizable graph: embed without stereo
+            pass
     mol.RemoveAllConformers()
     ps = AllChem.ETKDGv3()
     ps.randomSeed = seed
@@ -151,7 +156,7 @@ def embed_graph(m: Molecule, graph: dict, seed: int = 7) -> Molecule:
         raise RuntimeError("ETKDG failed on precursor graph")
     try:
         AllChem.MMFFOptimizeMolecule(mol, maxIters=500)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001, S110 - cold start keeps ETKDG coords if MMFF fails
         pass
     pos = mol.GetConformer().GetPositions()
     out = Molecule(m.numbers.copy(), pos, {}, 0, 1, "cold start")
@@ -247,7 +252,15 @@ def run_one(label: str, params: dict) -> dict:
 
     # method ceiling: GFN2 TS started from the DFT TS
     ceil = None
-    if params.get("ceiling", True):
+    cache = OUT / "runs" / "ceiling"
+    cj, cx = cache / f"{label}.json", cache / f"{label}.xyz"
+    if params.get("ceiling", True) and cj.exists() and cx.exists():
+        # The ceiling depends only on the reference and GFN2/ALPB, so it is computed once.
+        res["ceiling"] = json.loads(cj.read_text())
+        cm = Molecule.from_xyz(cx.read_text(), charge=ref.charge, mult=ref.mult, perceive=False)
+        ceil = (tsclean.OptResult(cm, converged=True, energy_hartree=res["ceiling"]["E"])
+                if res["ceiling"].get("E") else None)
+    elif params.get("ceiling", True):
         try:
             c0 = ref.copy()
             c0.bonds = {**graph, **{p: 0.5 for p in pairs}}
@@ -262,13 +275,16 @@ def run_one(label: str, params: dict) -> dict:
                 "pair_d": [float(np.linalg.norm(ceil.mol.coords[i] - ceil.mol.coords[j])) for i, j in pairs],
                 "E": ceil.energy_hartree,
             }
+            cache.mkdir(parents=True, exist_ok=True)
+            cj.write_text(json.dumps(res["ceiling"]))
+            cx.write_text(ceil.mol.to_xyz(f"{label} GFN2 ceiling"))
         except Exception as exc:  # noqa: BLE001
             res["ceiling"] = {"error": f"{type(exc).__name__}: {exc}"}
 
     # cold start through the same pipeline the UI's Auto TS button runs
     t0 = time.time()
     try:
-        start = embed_graph(ref, graph, seed=params.get("seed", 7))
+        start = embed_graph(ref, graph, seed=params.get("seed", 7), params_stereo=params.get("stereo", True))
         for i, j in pairs:
             start.set_bond(i, j, params.get("order", 0.5))
         res["start_rmsd_to_dft"] = heavy_rmsd(start, ref, full_graph)
@@ -355,8 +371,8 @@ def success(r: dict) -> bool:
 
 def report(results: list[dict], iter_no: int, note: str, params: dict) -> str:
     lines = [f"## Iteration {iter_no} — {time.strftime('%Y-%m-%d %H:%M')} — {note}", "",
-             f"Params: `{json.dumps({k: v for k, v in params.items() if k != 'iter_dir'})}`. Level for all lobile "
-             f"numbers: {METHOD}/ALPB({SOLVENT}). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).", "",
+             (f"Params: `{json.dumps({k: v for k, v in params.items() if k != 'iter_dir'})}`. Level for all lobile "
+             f"numbers: {METHOD}/ALPB({SOLVENT}). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN)."), "",
              "| TS | step | partial pairs (DFT Å) | lobile pairs (Å) | GFN2-TS pairs (Å) | nimag | core RMSD→DFT | core RMSD→GFN2 TS | heavy RMSD→DFT | ceiling nimag / core RMSD→DFT | ΔE DFT | ΔE GFN2 | s | result |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     ok = 0
@@ -365,7 +381,7 @@ def report(results: list[dict], iter_no: int, note: str, params: dict) -> str:
         ce = r.get("ceiling", {})
         good = success(r)
         ok += good
-        f = lambda x, n=2: "—" if x is None else f"{x:.{n}f}"  # noqa: E731
+        f = lambda x, n=2: "—" if x is None else f"{x:.{n}f}"
         cat = category(r)
         lines.append(
             f"| {r['label']} | {r['step']} | {'; '.join(r.get('pair_desc', []))} | "
@@ -383,10 +399,10 @@ def report(results: list[dict], iter_no: int, note: str, params: dict) -> str:
     nvalid = sum(ceiling_valid(r) for r in results)
     core = [r["cold"]["core_rmsd_to_dft"] for r in results if "core_rmsd_to_dft" in r.get("cold", {})]
     lines += ["",
-              f"**Success {ok}/{nvalid}** where GFN2 has the saddle ({n - nvalid} of {n} steps have no "
+              (f"**Success {ok}/{nvalid}** where GFN2 has the saddle ({n - nvalid} of {n} steps have no "
               f"GFN2/ALPB saddle near the DFT TS: Sella from the DFT TS loses it; those are a method "
               f"limit and are not counted). Success = 1 imaginary mode, every partial pair within "
-              f"0.20 Å and reaction-centre RMSD < 0.30 Å of GFN2's own TS (Sella from DFT TS).",
+              f"0.20 Å and reaction-centre RMSD < 0.30 Å of GFN2's own TS (Sella from DFT TS)."),
               f"Median reaction-centre RMSD→DFT {np.median(core):.2f} Å (all {len(core)})." if core else "",
               f"Median cold RMSD→DFT {np.median(rm):.2f} Å; median ceiling RMSD→DFT {np.median(ceil_rm):.2f} Å "
               f"(the floor set by GFN2 itself). Barrier error GFN2−DFT (electronic, from separated reactants): "
@@ -411,10 +427,12 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--pipeline", default="guided", choices=["guided", "scan"])
     ap.add_argument("--no-fallback", action="store_true")
+    ap.add_argument("--no-stereo", action="store_true", help="cold start ignores E/Z and R/S of the reference")
     args = ap.parse_args()
     labels = args.only.split(",") if args.only else list(TS_SYSTEM)
     params = {"order": args.order, "c": args.c, "ceiling": not args.no_ceiling, "seed": args.seed,
               "pipeline": args.pipeline, "fallback": not args.no_fallback,
+              "stereo": not args.no_stereo,
               "iter_dir": f"iter{args.iter:02d}"}
     results = []
     with ProcessPoolExecutor(max_workers=args.j) as ex:

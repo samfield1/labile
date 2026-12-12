@@ -14,7 +14,7 @@ The basis is the one tblite uses (contracted Gaussians from xtb's Molden output,
 
 from __future__ import annotations
 
-from functools import lru_cache
+from functools import cache
 
 import numpy as np
 from pyscf import gto
@@ -25,7 +25,7 @@ from lobile.elements import symbol_of
 _L = {0: 0, 1: 1, 2: 2}
 
 
-@lru_cache(maxsize=None)
+@cache
 def _pyscf_basis(z: int):
     out = []
     for sh in basis.shells_for(z):

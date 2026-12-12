@@ -17,14 +17,14 @@ import os
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 
-import threading  # noqa: E402
-from dataclasses import dataclass  # noqa: E402
+import threading
+from dataclasses import dataclass
 
-import numpy as np  # noqa: E402
-from tblite.interface import Calculator  # noqa: E402
+import numpy as np
+from tblite.interface import Calculator
 
-from lobile.elements import ANGSTROM_TO_BOHR, BOHR_TO_ANGSTROM  # noqa: E402
-from lobile.molecule import Molecule  # noqa: E402
+from lobile.elements import ANGSTROM_TO_BOHR, BOHR_TO_ANGSTROM
+from lobile.molecule import Molecule
 
 _LOCK = threading.Lock()
 

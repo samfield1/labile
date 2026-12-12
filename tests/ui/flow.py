@@ -1,6 +1,8 @@
 """UI: Auto TS (guided) -> IRC-lite -> IBO electron-flow arrows -> IBO surface."""
-import sys, time
+import sys
+import time
 from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)

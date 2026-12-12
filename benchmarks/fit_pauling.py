@@ -5,13 +5,18 @@ GFN2 Diels-Alder TSs. Output per element pair and pooled; written to benchmarks/
 This makes the user's float order mean the same thing as the computed Wiberg order shown next
 to it, so "0.5" drawn by hand lands where a 0.5 Wiberg bond sits at a real TS.
 """
-import json, math, sys
+import json
+import math
+import sys
 from pathlib import Path
+
 import numpy as np
+
 sys.path.insert(0, str(Path(__file__).parent))
-import boger  # noqa: E402
-from lobile.elements import covalent_radius  # noqa: E402
-from lobile.engines import tb  # noqa: E402
+import boger
+
+from lobile.elements import covalent_radius
+from lobile.engines import tb
 
 rows = []
 for lab in boger.TS_SYSTEM:

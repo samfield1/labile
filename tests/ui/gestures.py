@@ -1,6 +1,8 @@
 """Exercise the lobile mouse scheme end to end and screenshot each stage. Usage: gestures.py OUTDIR"""
-import sys, time
+import sys
+import time
 from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)

@@ -75,11 +75,11 @@ class Session:
             from lobile.integrals import cross_overlap
 
             X = cross_overlap(np.array(self.numbers), self.coords, new_coords)
-            proj = lambda c: np.abs(c @ X @ C)  # noqa: E731
+            proj = lambda c: np.abs(c @ X @ C)
             self.overlap_kind = "exact"
         except Exception:  # noqa: BLE001
             Cn = C / np.linalg.norm(C, axis=0)
-            proj = lambda c: np.abs((c / np.linalg.norm(c)) @ Cn)  # noqa: E731
+            proj = lambda c: np.abs((c / np.linalg.norm(c)) @ Cn)
             self.overlap_kind = "proxy"
         Cibo = None
         for key, t in list(self.tracked.items()):

@@ -188,7 +188,7 @@ class Molecule:
                 )
             if perceived:
                 self.bonds = {(min(i, j), max(i, j)): o for (i, j), o in perceived.items()}
-        except Exception:  # noqa: BLE001 - RDKit raises bare exceptions on odd valences
+        except Exception:  # noqa: BLE001, S110 - RDKit raises bare exceptions on odd valences; keep the input bonds
             pass
 
     def fragments(self, min_order: float = 0.5) -> list[list[int]]:
@@ -253,7 +253,7 @@ def from_smiles(smiles: str, *, seed: int = 0xC0FFEE, n_confs: int = 10) -> Mole
         ok = [(e, cid) for cid, (flag, e) in zip(ids, res) if flag == 0]
         if ok:
             best = min(ok)[1]
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001, S110 - fall back to the first conformer
         pass
     Chem.Kekulize(rdh, clearAromaticFlags=False)
     mol = Molecule.from_rdkit(rdh, best, title=smiles)

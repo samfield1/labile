@@ -1,0 +1,1322 @@
+[
+ {
+  "label": "TS1",
+  "step": "N-attack",
+  "system": "1+4c",
+  "pairs": [
+   [
+    3,
+    7
+   ]
+  ],
+  "pair_desc": [
+   "C4-N8 1.96"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 0,
+   "imag": -19.928931283271805,
+   "rmsd_to_dft": 1.1742181145650252,
+   "core_rmsd_to_dft": 0.9775233860275049,
+   "pair_d": [
+    4.14296566237958
+   ],
+   "E": -71.61587879283904
+  },
+  "start_rmsd_to_dft": 3.275352692793831,
+  "cold": {
+   "seconds": 1174.9756779670715,
+   "converged": true,
+   "n_imag": 0,
+   "imag": 26.19781131901013,
+   "rmsd_to_dft": 2.239402058309959,
+   "rmsd_to_ceiling": 2.485349520008683,
+   "core_rmsd_to_dft": 1.3983839734622707,
+   "core_rmsd_to_ceiling": 1.5303749361516759,
+   "pair_d": [
+    2.8576991232577846
+   ],
+   "pair_mae_vs_dft": 0.9006818259065323,
+   "E": -71.61990737308578,
+   "log": [
+    "fragment 1 (28 atoms) placed on 1 partial bond(s), fit rms 0.38 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'drawn'",
+    "guide 3-7:+1.00; bracket max at t=+0.45 A",
+    "P-RFO: converged=True, 147 steps, 5277 gradient calls, 825.9 s, 0 imaginary; P-RFO mode following; guide curvature +22.87 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "fragment 1 (28 atoms) placed on 1 partial bond(s), fit rms 0.38 A",
+    "quick clean: 183 gradient calls, 12.77 s, 1 restraints (1 from partial bonds)",
+    "scan maximum at 3-7 2.26",
+    "Sella: converged=True, 139 steps, 34.62 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "dE_dft": 7.343115865495099,
+  "dE_gfn_cold": -6.326480596156259,
+  "dE_gfn_ceiling": -3.7985083243037825,
+  "dG_rel_dft": 22.9,
+  "seconds_total": 1282.1796860694885
+ },
+ {
+  "label": "TS2",
+  "step": "ring closure",
+  "system": "1+4c",
+  "pairs": [
+   [
+    0,
+    6
+   ]
+  ],
+  "pair_desc": [
+   "C1-N7 1.87"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -151.44042634108382,
+   "rmsd_to_dft": 0.14512475864371768,
+   "core_rmsd_to_dft": 0.0980333609719159,
+   "pair_d": [
+    2.0848811780362744
+   ],
+   "E": -71.62540449110453
+  },
+  "start_rmsd_to_dft": 1.716770871214398,
+  "cold": {
+   "seconds": 384.3378531932831,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -202.42457382170625,
+   "rmsd_to_dft": 0.6433005685831555,
+   "rmsd_to_ceiling": 0.6985906161920086,
+   "core_rmsd_to_dft": 0.17503134917854757,
+   "core_rmsd_to_ceiling": 0.24022867228959333,
+   "pair_d": [
+    2.0022553884315553
+   ],
+   "pair_mae_vs_dft": 0.13096664939286806,
+   "E": -71.62048441933166,
+   "log": [
+    "single fragment: nothing to assemble",
+    "bounds embedding failed: Pre-condition Violation\n\tbad bounds\n\tViolation occurred on line 45 in file Code/ForceField/DistanceConstraints.cpp\n\tFailed Expression: maxLen >= minLen\n\tRDKIT: 2026.09.3\n\tBOOST: 1_85\n",
+    "1 candidate geometries (0 bounds-embedded), cleaned 1, kept 'drawn'",
+    "guide 0-6:+1.00; bracket max at t=+0.15 A",
+    "P-RFO: converged=True, 18 steps, 828 gradient calls, 176.9 s, 1 imaginary; P-RFO mode following; guide curvature +1.74 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": 20.838962124268107,
+  "dE_gfn_cold": -6.688582582418404,
+  "dE_gfn_ceiling": -9.775974232966234,
+  "dG_rel_dft": 38.7,
+  "seconds_total": 481.34064078330994
+ },
+ {
+  "label": "TS3",
+  "step": "retro-DA N2 loss",
+  "system": "1+4c",
+  "pairs": [
+   [
+    2,
+    3
+   ],
+   [
+    4,
+    6
+   ]
+  ],
+  "pair_desc": [
+   "N3-C4 1.64",
+   "N5-N7 1.67"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -317.85570479508465,
+   "rmsd_to_dft": 0.301480479299173,
+   "core_rmsd_to_dft": 0.09126687905199315,
+   "pair_d": [
+    1.9290779394098263,
+    1.8952482443672285
+   ],
+   "E": -71.6056312445042
+  },
+  "start_rmsd_to_dft": 3.6769926108488558,
+  "cold": {
+   "seconds": 421.16572093963623,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -333.6942262078486,
+   "rmsd_to_dft": 0.7933019362897756,
+   "rmsd_to_ceiling": 0.6136256730457953,
+   "core_rmsd_to_dft": 0.08941729708796907,
+   "core_rmsd_to_ceiling": 0.012026529170253117,
+   "pair_d": [
+    1.912767855644623,
+    1.8907739745611924
+   ],
+   "pair_mae_vs_dft": 0.24515949766770262,
+   "E": -71.60483135618134,
+   "log": [
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 1.09 A",
+    "12 candidate geometries (11 bounds-embedded), cleaned 3, kept 'embed5'",
+    "guide 2-3:+0.96, 4-6:+1.00; bracket max at t=+0.00 A",
+    "P-RFO: converged=True, 9 steps, 549 gradient calls, 117.8 s, 1 imaginary; P-RFO mode following; guide curvature +5.75 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": 18.46509378381698,
+  "dE_gfn_cold": 3.133862842518178,
+  "dE_gfn_ceiling": 2.6319253417314057,
+  "dG_rel_dft": 35.4,
+  "seconds_total": 519.1959087848663
+ },
+ {
+  "label": "TS4",
+  "step": "N2 loss (open)",
+  "system": "1+4c",
+  "pairs": [
+   [
+    16,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "pair_desc": [
+   "C17-N20 1.77",
+   "N18-N19 1.70"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -115.7921590231799,
+   "rmsd_to_dft": 0.3711540450726573,
+   "core_rmsd_to_dft": 0.18360775345366528,
+   "pair_d": [
+    2.3830646713222037,
+    1.9321812509595542
+   ],
+   "E": -71.59325351647577
+  },
+  "start_rmsd_to_dft": 3.3662569992391593,
+  "cold": {
+   "seconds": 458.3221480846405,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -137.7791084293484,
+   "rmsd_to_dft": 2.0987172494747437,
+   "rmsd_to_ceiling": 2.0725236669676903,
+   "core_rmsd_to_dft": 1.2211878788922514,
+   "core_rmsd_to_ceiling": 1.1989211147042276,
+   "pair_d": [
+    2.3280191377575408,
+    1.8449095794319863
+   ],
+   "pair_mae_vs_dft": 0.35358322991842495,
+   "E": -71.59455423506718,
+   "log": [
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 2.08 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'embed2'",
+    "guide 16-19:+1.00, 17-18:+0.56; bracket max at t=+0.30 A",
+    "P-RFO: converged=True, 18 steps, 828 gradient calls, 143.9 s, 1 imaginary; P-RFO mode following; guide curvature +11.87 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": 6.054838915285861,
+  "dE_gfn_cold": 9.582853707745768,
+  "dE_gfn_ceiling": 10.399066946945002,
+  "dG_rel_dft": 21.1,
+  "seconds_total": 553.1092281341553
+ },
+ {
+  "label": "TS5",
+  "step": "proton transfer",
+  "system": "1+4c",
+  "pairs": [
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    8
+   ]
+  ],
+  "pair_desc": [
+   "N2-H3 1.20",
+   "H3-N9 1.37"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -1304.9462093502746,
+   "rmsd_to_dft": 0.34632542131585825,
+   "core_rmsd_to_dft": 0.23302512424881955,
+   "pair_d": [
+    1.2651254243558767,
+    1.2640468466204802
+   ],
+   "E": -65.81470070895226
+  },
+  "start_rmsd_to_dft": 1.8945487480507563,
+  "cold": {
+   "seconds": 350.6906371116638,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -1299.1747397291279,
+   "rmsd_to_dft": 0.3481979526851972,
+   "rmsd_to_ceiling": 0.03897756576285964,
+   "core_rmsd_to_dft": 0.22963184544272533,
+   "core_rmsd_to_ceiling": 0.008306337657064495,
+   "pair_d": [
+    1.2640618966072865,
+    1.2650778598816943
+   ],
+   "pair_mae_vs_dft": 0.08230406105209609,
+   "E": -65.81471503342905,
+   "log": [
+    "fragment 1 (1 atoms) placed on 2 partial bond(s), fit rms 2.74 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'embed7'",
+    "guide 1-2:-0.98, 2-8:+1.00; bracket max at t=+0.00 A",
+    "P-RFO: converged=True, 13 steps, 529 gradient calls, 98.7 s, 1 imaginary; P-RFO mode following; guide curvature +4.19 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": -39.35802172271826,
+  "dE_gfn_cold": 16.16386925195143,
+  "dE_gfn_ceiling": 16.1728579968507,
+  "dG_rel_dft": -38.9,
+  "seconds_total": 426.17159724235535
+ },
+ {
+  "label": "TS6",
+  "step": "6pi electrocyclization",
+  "system": "1+4c",
+  "pairs": [
+   [
+    0,
+    17
+   ]
+  ],
+  "pair_desc": [
+   "C1-N18 2.10"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -92.40137613639969,
+   "rmsd_to_dft": 0.2865680628178852,
+   "core_rmsd_to_dft": 0.08881024573390275,
+   "pair_d": [
+    2.3745498930359776
+   ],
+   "E": -65.81515840159406
+  },
+  "start_rmsd_to_dft": 1.0768786897150349,
+  "cold": {
+   "seconds": 1111.5212643146515,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -105.35498287357252,
+   "rmsd_to_dft": 0.674225579319347,
+   "rmsd_to_ceiling": 0.6806968153860746,
+   "core_rmsd_to_dft": 1.3679674467838354,
+   "core_rmsd_to_ceiling": 1.3722635023999268,
+   "pair_d": [
+    2.2768091487405995
+   ],
+   "pair_mae_vs_dft": 0.1743426739334506,
+   "E": -65.81686119521666,
+   "log": [
+    "single fragment: nothing to assemble",
+    "12 candidate geometries (11 bounds-embedded), cleaned 3, kept 'embed9'",
+    "guide 0-17:+1.00; bracket max at t=+0.75 A",
+    "P-RFO: converged=False, 150 steps, 5053 gradient calls, 841.8 s, 7 imaginary; P-RFO mode following; guide curvature +22.73 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "single fragment: nothing to assemble",
+    "quick clean: 121 gradient calls, 8.78 s, 1 restraints (1 from partial bonds)",
+    "scan maximum at 0-17 2.23",
+    "Sella: converged=True, 20 steps, 19.72 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "dE_dft": -39.148433558339626,
+  "dE_gfn_cold": 14.817132397355794,
+  "dE_gfn_ceiling": 15.885651527910655,
+  "dG_rel_dft": -36.7,
+  "seconds_total": 1194.869383573532
+ },
+ {
+  "label": "TS-S1",
+  "step": "N2 loss (open)",
+  "system": "1+4c",
+  "pairs": [
+   [
+    17,
+    20
+   ],
+   [
+    18,
+    19
+   ]
+  ],
+  "pair_desc": [
+   "C18-N21 1.94",
+   "N19-N20 1.77"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -92.41660868566731,
+   "rmsd_to_dft": 0.7044794364102575,
+   "core_rmsd_to_dft": 0.6336362802430028,
+   "pair_d": [
+    3.2495154609693992,
+    3.1603718146720388
+   ],
+   "E": -71.51828507203983
+  },
+  "start_rmsd_to_dft": 4.438481952756833,
+  "cold": {
+   "seconds": 1238.2329268455505,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -52.258030615055,
+   "rmsd_to_dft": 2.729432954774384,
+   "rmsd_to_ceiling": 2.7595123124418817,
+   "core_rmsd_to_dft": 1.0613867135679897,
+   "core_rmsd_to_ceiling": 1.2562906300959749,
+   "pair_d": [
+    2.3045598688340503,
+    1.2675072332928345
+   ],
+   "pair_mae_vs_dft": 0.437440706997104,
+   "E": -71.53890514642382,
+   "log": [
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 0.77 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'drawn'",
+    "guide 17-20:-0.18, 18-19:+1.00; bracket max at t=-0.30 A",
+    "P-RFO: converged=False, 150 steps, 5281 gradient calls, 781.3 s, 1 imaginary; P-RFO mode following; guide curvature +27.73 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 0.77 A",
+    "quick clean: 306 gradient calls, 24.51 s, 2 restraints (2 from partial bonds)",
+    "scan maximum at 17-20 1.62, 18-19 1.55",
+    "Sella: converged=True, 198 steps, 25.35 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "dE_dft": 23.37723794679404,
+  "dE_gfn_cold": 44.50318405443369,
+  "dE_gfn_ceiling": 57.442476086269735,
+  "dG_rel_dft": 38.4,
+  "seconds_total": 1349.08696103096
+ },
+ {
+  "label": "TS-S2",
+  "step": "N2 loss (open)",
+  "system": "1+4c",
+  "pairs": [
+   [
+    16,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "pair_desc": [
+   "C17-N20 1.75",
+   "N18-N19 1.70"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -95.34849717874206,
+   "rmsd_to_dft": 0.2810865038253654,
+   "core_rmsd_to_dft": 0.19354017680792113,
+   "pair_d": [
+    2.380086631524475,
+    1.9636135307513245
+   ],
+   "E": -71.58356144821842
+  },
+  "start_rmsd_to_dft": 4.713785718506746,
+  "cold": {
+   "seconds": 850.9204967021942,
+   "converged": true,
+   "n_imag": 0,
+   "imag": -38.327536731539674,
+   "rmsd_to_dft": 2.547591799204556,
+   "rmsd_to_ceiling": 2.591083557625392,
+   "core_rmsd_to_dft": 1.0440700281326527,
+   "core_rmsd_to_ceiling": 1.0367314827588212,
+   "pair_d": [
+    2.294022780263553,
+    2.5134826496790748
+   ],
+   "pair_mae_vs_dft": 0.678156018591505,
+   "E": -71.5755084607507,
+   "log": [
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 0.74 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'embed2'",
+    "guide 16-19:+0.87, 17-18:+1.00; bracket max at t=+0.60 A",
+    "P-RFO: converged=True, 24 steps, 834 gradient calls, 168.6 s, 0 imaginary; P-RFO mode following; guide curvature +9.64 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 0.74 A",
+    "quick clean: 68 gradient calls, 18.44 s, 2 restraints (2 from partial bonds)",
+    "scan maximum at 16-19 1.76, 17-18 1.96",
+    "Sella: converged=True, 298 steps, 130.76 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "dE_dft": 12.622980580343484,
+  "dE_gfn_cold": 21.534257532205483,
+  "dE_gfn_ceiling": 16.48093160169908,
+  "dG_rel_dft": 28.9,
+  "seconds_total": 950.5644538402557
+ },
+ {
+  "label": "TS-S3",
+  "step": "N2 loss (open)",
+  "system": "1+4c",
+  "pairs": [
+   [
+    16,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "pair_desc": [
+   "C17-N20 1.77",
+   "N18-N19 1.71"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 0,
+   "imag": -32.655382867488804,
+   "rmsd_to_dft": 0.4351339559968281,
+   "core_rmsd_to_dft": 0.23503231225320145,
+   "pair_d": [
+    2.5243949837127597,
+    2.0071801815101393
+   ],
+   "E": -71.58557217219638
+  },
+  "start_rmsd_to_dft": 4.850135666024433,
+  "cold": {
+   "seconds": 846.5649523735046,
+   "converged": false,
+   "n_imag": 0,
+   "imag": -28.81708205839589,
+   "rmsd_to_dft": 2.5064049678177427,
+   "rmsd_to_ceiling": 2.381648560603583,
+   "core_rmsd_to_dft": 1.2614195331797633,
+   "core_rmsd_to_ceiling": 1.2666780524682058,
+   "pair_d": [
+    2.3265146834670216,
+    2.4900239378796067
+   ],
+   "pair_mae_vs_dft": 0.6702816199019649,
+   "E": -71.57965907632145,
+   "log": [
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 0.73 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'embed2'",
+    "guide 16-19:+0.87, 17-18:+1.00; bracket max at t=+0.60 A",
+    "P-RFO: converged=True, 24 steps, 834 gradient calls, 153.6 s, 0 imaginary; P-RFO mode following; guide curvature +9.64 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 0.73 A",
+    "quick clean: 68 gradient calls, 21.44 s, 2 restraints (2 from partial bonds)",
+    "scan maximum at 16-19 1.78, 17-18 1.96",
+    "Sella: converged=False, 301 steps, 130.56 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "dE_dft": 9.826170854442896,
+  "dE_gfn_cold": 18.929706938365463,
+  "dE_gfn_ceiling": 15.219183255803,
+  "dG_rel_dft": 26.0,
+  "seconds_total": 947.5587928295135
+ },
+ {
+  "label": "TS10",
+  "step": "N-attack",
+  "system": "3+4c",
+  "pairs": [
+   [
+    3,
+    10
+   ]
+  ],
+  "pair_desc": [
+   "C4-N11 2.01"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 0,
+   "imag": -28.595739349929822,
+   "rmsd_to_dft": 2.5155332813991094,
+   "core_rmsd_to_dft": 3.3196537187479764,
+   "pair_d": [
+    9.552142450194806
+   ],
+   "E": -51.99737148176924
+  },
+  "start_rmsd_to_dft": 3.8457598920496765,
+  "cold": {
+   "seconds": 420.22241020202637,
+   "converged": true,
+   "n_imag": 0,
+   "imag": 22.931460858470153,
+   "rmsd_to_dft": 2.489765462418318,
+   "rmsd_to_ceiling": 2.4456489538899655,
+   "core_rmsd_to_dft": 1.3735908583863166,
+   "core_rmsd_to_ceiling": 2.2114394649984384,
+   "pair_d": [
+    4.538753439747716
+   ],
+   "pair_mae_vs_dft": 2.5306515297526087,
+   "E": -51.99933099432147,
+   "log": [
+    "fragment 1 (11 atoms) placed on 1 partial bond(s), fit rms 0.37 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'drawn'",
+    "guide 3-10:+1.00; bracket max at t=+0.90 A",
+    "P-RFO: converged=False, 150 steps, 3343 gradient calls, 254.2 s, 0 imaginary; P-RFO mode following; guide curvature +25.71 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "fragment 1 (11 atoms) placed on 1 partial bond(s), fit rms 0.37 A",
+    "quick clean: 117 gradient calls, 10.57 s, 1 restraints (1 from partial bonds)",
+    "scan maximum at 3-10 2.20",
+    "Sella: converged=True, 162 steps, 28.45 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "dE_dft": 2.4761523846078513,
+  "dE_gfn_cold": -5.707812686202368,
+  "dE_gfn_ceiling": -4.478199995135103,
+  "dG_rel_dft": 17.2,
+  "seconds_total": 467.66417717933655
+ },
+ {
+  "label": "TS11",
+  "step": "ring closure",
+  "system": "3+4c",
+  "pairs": [
+   [
+    0,
+    8
+   ]
+  ],
+  "pair_desc": [
+   "C1-N9 1.84"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -222.231247140933,
+   "rmsd_to_dft": 0.07746546005092132,
+   "core_rmsd_to_dft": 0.051967770020078845,
+   "pair_d": [
+    1.7636789531169954
+   ],
+   "E": -52.02254691537475
+  },
+  "start_rmsd_to_dft": 1.6967138512886288,
+  "cold": {
+   "seconds": 148.88635110855103,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -243.68702891043762,
+   "rmsd_to_dft": 1.3883740865761556,
+   "rmsd_to_ceiling": 1.3949877187659405,
+   "core_rmsd_to_dft": 1.3160567235643303,
+   "core_rmsd_to_ceiling": 1.3261693887445898,
+   "pair_d": [
+    2.0663353156375757
+   ],
+   "pair_mae_vs_dft": 0.22356418161414493,
+   "E": -51.95607701652668,
+   "log": [
+    "single fragment: nothing to assemble",
+    "bounds embedding failed: Pre-condition Violation\n\tbad bounds\n\tViolation occurred on line 45 in file Code/ForceField/DistanceConstraints.cpp\n\tFailed Expression: maxLen >= minLen\n\tRDKIT: 2026.09.3\n\tBOOST: 1_85\n",
+    "1 candidate geometries (0 bounds-embedded), cleaned 1, kept 'drawn'",
+    "guide 0-8:+1.00; bracket max at t=+0.45 A",
+    "P-RFO: converged=True, 56 steps, 1232 gradient calls, 79.3 s, 1 imaginary; P-RFO mode following; guide curvature +26.20 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": 18.19714723835514,
+  "dE_gfn_cold": 21.434468170943873,
+  "dE_gfn_ceiling": -20.276023096235622,
+  "dG_rel_dft": 35.6,
+  "seconds_total": 171.91732478141785
+ },
+ {
+  "label": "TS12",
+  "step": "retro-DA N2 loss",
+  "system": "3+4c",
+  "pairs": [
+   [
+    0,
+    8
+   ]
+  ],
+  "pair_desc": [
+   "C1-N9 1.59"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 0,
+   "imag": -49.69304082674479,
+   "rmsd_to_dft": 0.5968112701369128,
+   "core_rmsd_to_dft": 0.09082127850343417,
+   "pair_d": [
+    1.568410577860321
+   ],
+   "E": -52.01497545582919
+  },
+  "start_rmsd_to_dft": 1.6470117207929602,
+  "cold": {
+   "seconds": 140.8320722579956,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -243.68702891043762,
+   "rmsd_to_dft": 1.258027421375336,
+   "rmsd_to_ceiling": 1.3673023852559316,
+   "core_rmsd_to_dft": 1.3134421059602202,
+   "core_rmsd_to_ceiling": 1.2687958316819974,
+   "pair_d": [
+    2.0663353156375757
+   ],
+   "pair_mae_vs_dft": 0.47540964874487,
+   "E": -51.95607701652668,
+   "log": [
+    "single fragment: nothing to assemble",
+    "bounds embedding failed: Pre-condition Violation\n\tbad bounds\n\tViolation occurred on line 45 in file Code/ForceField/DistanceConstraints.cpp\n\tFailed Expression: maxLen >= minLen\n\tRDKIT: 2026.09.3\n\tBOOST: 1_85\n",
+    "1 candidate geometries (0 bounds-embedded), cleaned 1, kept 'drawn'",
+    "guide 0-8:+1.00; bracket max at t=+0.45 A",
+    "P-RFO: converged=True, 56 steps, 1232 gradient calls, 74.6 s, 1 imaginary; P-RFO mode following; guide curvature +26.20 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": 15.79629599058742,
+  "dE_gfn_cold": 21.434468170943873,
+  "dE_gfn_ceiling": -15.52486049891162,
+  "dG_rel_dft": 32.6,
+  "seconds_total": 180.76364278793335
+ },
+ {
+  "label": "TS13",
+  "step": "N2 loss (open)",
+  "system": "3+4c",
+  "pairs": [
+   [
+    15,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "pair_desc": [
+   "C16-N20 1.67",
+   "N18-N19 1.70"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -77.82347636444726,
+   "rmsd_to_dft": 0.399853491898575,
+   "core_rmsd_to_dft": 0.512894942363474,
+   "pair_d": [
+    2.9456667685156335,
+    2.733218777477929
+   ],
+   "E": -51.9848332206508
+  },
+  "start_rmsd_to_dft": 3.397129510030386,
+  "cold": {
+   "seconds": 157.81697297096252,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -263.8979164059035,
+   "rmsd_to_dft": 1.2789002972449521,
+   "rmsd_to_ceiling": 1.4722429665575318,
+   "core_rmsd_to_dft": 0.5411633891747243,
+   "core_rmsd_to_ceiling": 0.8672508364472572,
+   "pair_d": [
+    1.4560762963573228,
+    1.6821160693832893
+   ],
+   "pair_mae_vs_dft": 0.11935197225754812,
+   "E": -51.94947189787175,
+   "log": [
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 1.89 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'embed5'",
+    "guide 15-19:-0.64, 17-18:+1.00; bracket max at t=-0.30 A",
+    "P-RFO: converged=True, 20 steps, 524 gradient calls, 42.5 s, 1 imaginary; P-RFO mode following; guide curvature +0.47 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": -4.305970011064417,
+  "dE_gfn_cold": 25.579242704219933,
+  "dE_gfn_ceiling": 3.389677644965176,
+  "dG_rel_dft": 11.2,
+  "seconds_total": 184.9337296485901
+ },
+ {
+  "label": "TS14",
+  "step": "proton transfer",
+  "system": "3+4c",
+  "pairs": [
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    7
+   ]
+  ],
+  "pair_desc": [
+   "N2-H3 1.19",
+   "H3-N8 1.38"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -1177.495526077835,
+   "rmsd_to_dft": 0.29212332380011774,
+   "core_rmsd_to_dft": 0.16795478314921833,
+   "pair_d": [
+    1.2803113819389562,
+    1.243020524917468
+   ],
+   "E": -46.217624894169845
+  },
+  "start_rmsd_to_dft": 0.9303607161279759,
+  "cold": {
+   "seconds": 145.08872604370117,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -192.86828958814277,
+   "rmsd_to_dft": 0.45056286846935006,
+   "rmsd_to_ceiling": 0.3563597160489188,
+   "core_rmsd_to_dft": 0.4078066242377946,
+   "core_rmsd_to_ceiling": 0.3345769087993079,
+   "pair_d": [
+    2.2810605577234835,
+    1.017653804550795
+   ],
+   "pair_mae_vs_dft": 0.7280676800873793,
+   "E": -46.20646578184125,
+   "log": [
+    "fragment 1 (1 atoms) placed on 2 partial bond(s), fit rms 1.11 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'drawn'",
+    "guide 1-2:+1.00, 2-7:-0.72; bracket max at t=+0.90 A",
+    "P-RFO: converged=True, 42 steps, 978 gradient calls, 63.1 s, 1 imaginary; P-RFO mode following; guide curvature +18.23 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": -46.99104696521196,
+  "dE_gfn_cold": 9.047148070663349,
+  "dE_gfn_ceiling": 2.044699362337589,
+  "dG_rel_dft": -47.3,
+  "seconds_total": 159.88386249542236
+ },
+ {
+  "label": "TS15",
+  "step": "6pi electrocyclization",
+  "system": "3+4c",
+  "pairs": [
+   [
+    0,
+    18
+   ]
+  ],
+  "pair_desc": [
+   "C1-N19 2.07"
+  ],
+  "ceiling": {
+   "converged": false,
+   "n_imag": 0,
+   "imag": 67.91935344961642,
+   "rmsd_to_dft": 1.1744996300182398,
+   "core_rmsd_to_dft": 0.4138074595003115,
+   "pair_d": [
+    3.0417165376326256
+   ],
+   "E": -46.185888247858884
+  },
+  "start_rmsd_to_dft": 0.8097333745554592,
+  "cold": {
+   "seconds": 424.6378483772278,
+   "converged": false,
+   "n_imag": 0,
+   "imag": -24.899400341737664,
+   "rmsd_to_dft": 0.8211320014803988,
+   "rmsd_to_ceiling": 1.8871319540698155,
+   "core_rmsd_to_dft": 0.30759776058107086,
+   "core_rmsd_to_ceiling": 0.6994619529622598,
+   "pair_d": [
+    1.5324362804486245
+   ],
+   "pair_mae_vs_dft": 0.5396471005121901,
+   "E": -46.236977969041035,
+   "log": [
+    "single fragment: nothing to assemble",
+    "7 candidate geometries (6 bounds-embedded), cleaned 3, kept 'embed0'",
+    "guide 0-18:+1.00; bracket max at t=+0.90 A",
+    "P-RFO: converged=False, 150 steps, 3115 gradient calls, 266.3 s, 3 imaginary; P-RFO mode following; guide curvature +25.73 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "single fragment: nothing to assemble",
+    "quick clean: 102 gradient calls, 12.34 s, 1 restraints (1 from partial bonds)",
+    "scan maximum at 0-18 1.31",
+    "Sella: converged=False, 301 steps, 41.21 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "dE_dft": -48.952641581174426,
+  "dE_gfn_cold": -10.09953847158712,
+  "dE_gfn_ceiling": 21.959745597455186,
+  "dG_rel_dft": -47.1,
+  "seconds_total": 500.20789527893066
+ },
+ {
+  "label": "TS16",
+  "step": "6pi electrocyclization",
+  "system": "3+4c",
+  "pairs": [
+   [
+    0,
+    4
+   ]
+  ],
+  "pair_desc": [
+   "C1-N5 2.40"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -214.82577338180835,
+   "rmsd_to_dft": 0.9984883401912439,
+   "core_rmsd_to_dft": 0.16619285985048635,
+   "pair_d": [
+    2.33291921648104
+   ],
+   "E": -46.201571194955626
+  },
+  "start_rmsd_to_dft": 1.5486332501783195,
+  "cold": {
+   "seconds": 116.81437849998474,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -204.3958532500063,
+   "rmsd_to_dft": 0.9896790201584983,
+   "rmsd_to_ceiling": 0.0112525235365889,
+   "core_rmsd_to_dft": 0.16382149381694938,
+   "core_rmsd_to_ceiling": 0.004055221301226271,
+   "pair_d": [
+    2.3399533375881623
+   ],
+   "pair_mae_vs_dft": 0.056301782516956944,
+   "E": -46.201553543512524,
+   "log": [
+    "single fragment: nothing to assemble",
+    "6 candidate geometries (5 bounds-embedded), cleaned 3, kept 'embed2'",
+    "guide 0-4:+1.00; bracket max at t=+0.75 A",
+    "P-RFO: converged=True, 37 steps, 817 gradient calls, 52.9 s, 1 imaginary; P-RFO mode following; guide curvature +15.49 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": -42.51627690569405,
+  "dE_gfn_cold": 12.129624160796268,
+  "dE_gfn_ceiling": 12.118547713018978,
+  "dG_rel_dft": -40.5,
+  "seconds_total": 144.6651782989502
+ },
+ {
+  "label": "TS-S4",
+  "step": "N2 loss (open)",
+  "system": "3+4c",
+  "pairs": [
+   [
+    17,
+    21
+   ],
+   [
+    19,
+    20
+   ]
+  ],
+  "pair_desc": [
+   "C18-N22 1.90",
+   "N20-N21 1.85"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 0,
+   "imag": -23.399092651006228,
+   "rmsd_to_dft": 0.446587779400976,
+   "core_rmsd_to_dft": 0.6489892648006487,
+   "pair_d": [
+    2.94454475268344,
+    3.740001292172525
+   ],
+   "E": -51.93158006035641
+  },
+  "start_rmsd_to_dft": 3.0004377635123243,
+  "cold": {
+   "seconds": 524.5083277225494,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -131.14451907997682,
+   "rmsd_to_dft": 1.9859060071147054,
+   "rmsd_to_ceiling": 2.085220790308696,
+   "core_rmsd_to_dft": 1.1104573687381794,
+   "core_rmsd_to_ceiling": 1.3897604051563373,
+   "pair_d": [
+    2.3361764507876197,
+    1.9765486828306258
+   ],
+   "pair_mae_vs_dft": 0.2810445245221409,
+   "E": -51.840565276683826,
+   "log": [
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 0.60 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'embed9'",
+    "guide 17-21:+0.33, 19-20:+1.00; bracket max at t=-0.30 A",
+    "P-RFO: converged=False, 150 steps, 3343 gradient calls, 339.2 s, 0 imaginary; P-RFO mode following; guide curvature +15.83 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 0.60 A",
+    "quick clean: 176 gradient calls, 12.20 s, 2 restraints (2 from partial bonds)",
+    "scan maximum at 17-21 2.32, 19-20 2.26",
+    "Sella: converged=True, 229 steps, 32.59 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "dE_dft": 15.469363554569897,
+  "dE_gfn_cold": 93.9191792878453,
+  "dE_gfn_ceiling": 36.806540253495236,
+  "dG_rel_dft": 29.9,
+  "seconds_total": 558.612122297287
+ },
+ {
+  "label": "TS-S5",
+  "step": "N2 loss (open)",
+  "system": "3+4c",
+  "pairs": [
+   [
+    16,
+    20
+   ],
+   [
+    18,
+    19
+   ]
+  ],
+  "pair_desc": [
+   "C17-N21 1.69",
+   "N19-N20 1.79"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -54.38195344419357,
+   "rmsd_to_dft": 0.4978872925595038,
+   "core_rmsd_to_dft": 0.42416326911348995,
+   "pair_d": [
+    3.091977867799071,
+    2.184314776855281
+   ],
+   "E": -51.98400622239788
+  },
+  "start_rmsd_to_dft": 2.68506817601748,
+  "cold": {
+   "seconds": 282.7012927532196,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -1191.4007904605032,
+   "rmsd_to_dft": 1.7229965241141194,
+   "rmsd_to_ceiling": 1.7499494685523653,
+   "core_rmsd_to_dft": 1.1812961664746782,
+   "core_rmsd_to_ceiling": 1.295240691879388,
+   "pair_d": [
+    1.995496472469052,
+    3.4849190552457014
+   ],
+   "pair_mae_vs_dft": 1.00375423252868,
+   "E": -51.89357176067441,
+   "log": [
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 1.00 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'embed7'",
+    "guide 16-20:+0.00, 18-19:+1.00; bracket max at t=+0.90 A",
+    "P-RFO: converged=True, 50 steps, 1226 gradient calls, 160.9 s, 1 imaginary; P-RFO mode following; guide curvature +3.06 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": -0.23280601493168754,
+  "dE_gfn_cold": 60.657108396978444,
+  "dE_gfn_ceiling": 3.9086268837051934,
+  "dG_rel_dft": 13.9,
+  "seconds_total": 319.4691753387451
+ },
+ {
+  "label": "TS-S6",
+  "step": "N2 loss (open)",
+  "system": "3+4c",
+  "pairs": [
+   [
+    15,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "pair_desc": [
+   "C16-N20 1.69",
+   "N18-N19 1.70"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 0,
+   "imag": -36.73469015444329,
+   "rmsd_to_dft": 1.4573316463316959,
+   "core_rmsd_to_dft": 0.3847576473009681,
+   "pair_d": [
+    2.7542301339705473,
+    2.1758265997932122
+   ],
+   "E": -51.979090262313726
+  },
+  "start_rmsd_to_dft": 2.5924782091978096,
+  "cold": {
+   "seconds": 200.11079716682434,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -263.8979164059035,
+   "rmsd_to_dft": 1.051070388352369,
+   "rmsd_to_ceiling": 1.6793419172820658,
+   "core_rmsd_to_dft": 0.44391823082904835,
+   "core_rmsd_to_ceiling": 0.6393028895227838,
+   "pair_d": [
+    1.4560762963573228,
+    1.6821160693832893
+   ],
+   "pair_mae_vs_dft": 0.12535826711378828,
+   "E": -51.94947189787175,
+   "log": [
+    "fragment 1 (2 atoms) placed on 2 partial bond(s), fit rms 1.62 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'embed5'",
+    "guide 15-19:-0.64, 17-18:+1.00; bracket max at t=-0.30 A",
+    "P-RFO: converged=True, 20 steps, 524 gradient calls, 50.1 s, 1 imaginary; P-RFO mode following; guide curvature +0.47 -> -1.00 eV/A^2"
+   ]
+  },
+  "dE_dft": -2.060113603355659,
+  "dE_gfn_cold": 25.579242704219933,
+  "dE_gfn_ceiling": 6.993438410628394,
+  "dG_rel_dft": 13.3,
+  "seconds_total": 257.4262273311615
+ },
+ {
+  "label": "TS-S7",
+  "step": "N-attack",
+  "system": "9+4c",
+  "pairs": [
+   [
+    3,
+    9
+   ]
+  ],
+  "pair_desc": [
+   "C4-N10 1.90"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 0,
+   "imag": -46.08138589446152,
+   "rmsd_to_dft": 0.46802171067679316,
+   "core_rmsd_to_dft": 0.23740118526759282,
+   "pair_d": [
+    2.4669007129203964
+   ],
+   "E": -58.1849453431796
+  },
+  "start_rmsd_to_dft": 3.8979526384742695,
+  "cold": {
+   "seconds": 297.34854531288147,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -389.3682939363671,
+   "rmsd_to_dft": 2.258270110248187,
+   "rmsd_to_ceiling": 2.073978559086037,
+   "core_rmsd_to_dft": 0.7486772245313553,
+   "core_rmsd_to_ceiling": 0.719061402839384,
+   "pair_d": [
+    1.7895860075391805
+   ],
+   "pair_mae_vs_dft": 0.1060914551308274,
+   "E": -58.10269389818617,
+   "log": [
+    "fragment 1 (18 atoms) placed on 1 partial bond(s), fit rms 0.45 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'drawn'",
+    "guide 3-9:+1.00; bracket max at t=+0.00 A",
+    "P-RFO: converged=True, 15 steps, 435 gradient calls, 45.9 s, 1 imaginary; P-RFO mode following; guide curvature +23.53 -> -1.00 eV/A^2"
+   ]
+  },
+  "barrier_error": "unsupported operand type(s) for +=: 'float' and 'NoneType'",
+  "dG_rel_dft": 22.8,
+  "seconds_total": 371.1640112400055
+ },
+ {
+  "label": "TS-S8",
+  "step": "ring closure",
+  "system": "9+4c",
+  "pairs": [
+   [
+    0,
+    7
+   ]
+  ],
+  "pair_desc": [
+   "C1-N8 1.89"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -181.60316527190741,
+   "rmsd_to_dft": 0.1218551246218613,
+   "core_rmsd_to_dft": 0.0654893227729063,
+   "pair_d": [
+    1.9753780126699605
+   ],
+   "E": -58.188838472291245
+  },
+  "start_rmsd_to_dft": 1.3396513817374476,
+  "cold": {
+   "seconds": 234.20127654075623,
+   "converged": true,
+   "n_imag": 1,
+   "imag": -225.41052172362484,
+   "rmsd_to_dft": 0.5286587089438424,
+   "rmsd_to_ceiling": 0.62557132878015,
+   "core_rmsd_to_dft": 0.16282661747491506,
+   "core_rmsd_to_ceiling": 0.2121172374576196,
+   "pair_d": [
+    1.9173535754503552
+   ],
+   "pair_mae_vs_dft": 0.029668805626484218,
+   "E": -58.18181360666121,
+   "log": [
+    "single fragment: nothing to assemble",
+    "bounds embedding failed: Pre-condition Violation\n\tbad bounds\n\tViolation occurred on line 45 in file Code/ForceField/DistanceConstraints.cpp\n\tFailed Expression: maxLen >= minLen\n\tRDKIT: 2026.09.3\n\tBOOST: 1_85\n",
+    "1 candidate geometries (0 bounds-embedded), cleaned 1, kept 'drawn'",
+    "guide 0-7:+1.00; bracket max at t=+0.15 A",
+    "P-RFO: converged=True, 16 steps, 436 gradient calls, 66.0 s, 1 imaginary; P-RFO mode following; guide curvature +1.77 -> -1.00 eV/A^2"
+   ]
+  },
+  "barrier_error": "unsupported operand type(s) for +=: 'float' and 'NoneType'",
+  "dG_rel_dft": 39.6,
+  "seconds_total": 283.622522354126
+ },
+ {
+  "label": "TS-S9",
+  "step": "N-attack",
+  "system": "2+4c",
+  "pairs": [
+   [
+    3,
+    9
+   ]
+  ],
+  "pair_desc": [
+   "C4-N10 2.00"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 0,
+   "imag": -22.026956382112637,
+   "rmsd_to_dft": 1.1757445113834124,
+   "core_rmsd_to_dft": 1.2193264041233816,
+   "pair_d": [
+    4.588461782983248
+   ],
+   "E": -55.004763357248244
+  },
+  "start_rmsd_to_dft": 2.731799299446062,
+  "cold": {
+   "seconds": 449.22174286842346,
+   "converged": true,
+   "n_imag": 0,
+   "imag": -21.46905378591792,
+   "rmsd_to_dft": 2.0304428734356486,
+   "rmsd_to_ceiling": 2.4116233102983338,
+   "core_rmsd_to_dft": 0.8900821785635267,
+   "core_rmsd_to_ceiling": 0.8803369064546305,
+   "pair_d": [
+    3.6088176289459284
+   ],
+   "pair_mae_vs_dft": 1.6065334789290033,
+   "E": -55.00611347142202,
+   "log": [
+    "fragment 1 (15 atoms) placed on 1 partial bond(s), fit rms 0.31 A",
+    "13 candidate geometries (12 bounds-embedded), cleaned 3, kept 'drawn'",
+    "guide 3-9:+1.00; bracket max at t=+0.90 A",
+    "P-RFO: converged=False, 150 steps, 3799 gradient calls, 268.3 s, 3 imaginary; P-RFO mode following; guide curvature +16.32 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "fragment 1 (15 atoms) placed on 1 partial bond(s), fit rms 0.31 A",
+    "quick clean: 119 gradient calls, 6.96 s, 1 restraints (1 from partial bonds)",
+    "scan maximum at 3-9 2.27",
+    "Sella: converged=True, 126 steps, 17.17 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "barrier_error": "unsupported operand type(s) for +=: 'float' and 'NoneType'",
+  "dG_rel_dft": 20.8,
+  "seconds_total": 560.0456385612488
+ },
+ {
+  "label": "TS-S10",
+  "step": "ring closure",
+  "system": "2+4c",
+  "pairs": [
+   [
+    0,
+    7
+   ]
+  ],
+  "pair_desc": [
+   "C1-N8 1.89"
+  ],
+  "ceiling": {
+   "converged": true,
+   "n_imag": 1,
+   "imag": -231.60191100344576,
+   "rmsd_to_dft": 0.0963992376713881,
+   "core_rmsd_to_dft": 0.05600138214110739,
+   "pair_d": [
+    1.903622464087361
+   ],
+   "E": -55.01393009425604
+  },
+  "start_rmsd_to_dft": 1.660843651614287,
+  "cold": {
+   "seconds": 369.6832218170166,
+   "converged": true,
+   "n_imag": 0,
+   "imag": 16.708111619760356,
+   "rmsd_to_dft": 1.9516554683302767,
+   "rmsd_to_ceiling": 1.9994072818197663,
+   "core_rmsd_to_dft": 1.390666396901919,
+   "core_rmsd_to_ceiling": 1.3787436923543146,
+   "pair_d": [
+    2.314719632934149
+   ],
+   "pair_mae_vs_dft": 0.42820115932171166,
+   "E": -54.984912752742275,
+   "log": [
+    "single fragment: nothing to assemble",
+    "bounds embedding failed: Pre-condition Violation\n\tbad bounds\n\tViolation occurred on line 45 in file Code/ForceField/DistanceConstraints.cpp\n\tFailed Expression: maxLen >= minLen\n\tRDKIT: 2026.09.3\n\tBOOST: 1_85\n",
+    "1 candidate geometries (0 bounds-embedded), cleaned 1, kept 'drawn'",
+    "guide 0-7:+1.00; bracket max at t=+0.45 A",
+    "P-RFO: converged=False, 150 steps, 3799 gradient calls, 240.2 s, 5 imaginary; P-RFO mode following; guide curvature +27.44 -> -1.00 eV/A^2",
+    "falling back to scan + Sella",
+    "single fragment: nothing to assemble",
+    "quick clean: 183 gradient calls, 7.40 s, 1 restraints (1 from partial bonds)",
+    "scan maximum at 0-7 1.89",
+    "Sella: converged=True, 80 steps, 11.62 s; Sella saddle search, Cartesian coordinates"
+   ]
+  },
+  "barrier_error": "unsupported operand type(s) for +=: 'float' and 'NoneType'",
+  "dG_rel_dft": 39.3,
+  "seconds_total": 425.1880979537964
+ }
+]

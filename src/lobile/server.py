@@ -181,7 +181,7 @@ def fragment(body: dict):
     AllChem.EmbedMolecule(rdh, randomSeed=0xC0FFEE)
     try:
         AllChem.MMFFOptimizeMolecule(rdh)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001, S110 - MMFF untyped atoms: keep ETKDG coords
         pass
     d = dummies[0]
     anchor = rdh.GetAtomWithIdx(d).GetNeighbors()[0].GetIdx()
@@ -246,8 +246,8 @@ def _charge_from_comment(comment: str) -> tuple[int, int]:
     """Charge/multiplicity only when the comment states them explicitly ('charge 0', 'mult 1')."""
     import re
 
-    c = re.search(r"charge[ =:]+(-?\d+)", comment, re.I)
-    m = re.search(r"mult(?:iplicity)?[ =:]+(\d+)", comment, re.I)
+    c = re.search(r"charge[ =:]+(-?\d+)", comment, re.IGNORECASE)
+    m = re.search(r"mult(?:iplicity)?[ =:]+(\d+)", comment, re.IGNORECASE)
     return (int(c.group(1)) if c else 0, int(m.group(1)) if m else 1)
 
 
@@ -468,7 +468,7 @@ def _xtb_subprocess(m: Molecule, rs, params) -> dict:
            "--uhf", str(m.uhf)]
     cmd += ["--gfnff"] if gfn == "ff" else ["--gfn", str(gfn)]
     t0 = time.time()
-    p = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=600)
+    p = subprocess.run(cmd, check=False, cwd=work, capture_output=True, text=True, timeout=600)
     (work / "xtb.out").write_text(p.stdout + p.stderr)
     opt = work / "xtbopt.xyz"
     if not opt.exists():
@@ -490,9 +490,9 @@ async def ws(socket: WebSocket):
             jid = msg.get("id")
             queue: asyncio.Queue = asyncio.Queue()
 
-            def emit(d, _jid=jid):
+            def emit(d, _jid=jid, _queue=queue):
                 d["id"] = _jid
-                loop.call_soon_threadsafe(queue.put_nowait, d)
+                loop.call_soon_threadsafe(_queue.put_nowait, d)
 
             def work(_op=op, _msg=msg, _emit=emit):
                 try:

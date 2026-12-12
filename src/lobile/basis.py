@@ -263,7 +263,7 @@ def mo_on_grid_fast(numbers, coords_ang, coefficients: np.ndarray, grid: Grid,
     """
     c = np.asarray(coefficients, dtype=float)
     centres = np.asarray(coords_ang, dtype=float) * ANGSTROM_TO_BOHR
-    nx, ny, nz = grid.shape
+    _nx, _ny, _nz = grid.shape
     axes = [grid.origin[k] + grid.spacing * np.arange(grid.shape[k]) for k in range(3)]
     out = np.zeros(grid.shape)
     pos = 0

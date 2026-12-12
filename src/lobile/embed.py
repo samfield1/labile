@@ -55,10 +55,32 @@ def _rdkit_graph(mol: Molecule) -> Chem.Mol:
     return m
 
 
+def _stereo_from_coords(rd: Chem.Mol, coords: np.ndarray) -> bool:
+    """Tag E/Z and R/S on rd from the drawn coordinates. True if any stereo element was set."""
+    conf = Chem.Conformer(rd.GetNumAtoms())
+    for k, c in enumerate(coords):
+        conf.SetAtomPosition(k, [float(x) for x in c])
+    cid = rd.AddConformer(conf, assignId=True)
+    try:
+        Chem.AssignStereochemistryFrom3D(rd, confId=cid)
+    except Exception:  # noqa: BLE001 - unsanitised graph: no stereo
+        return False
+    finally:
+        rd.RemoveAllConformers()
+    return any(a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED for a in rd.GetAtoms()) or any(
+        b.GetStereo() != Chem.BondStereo.STEREONONE for b in rd.GetBonds())
+
+
 def ts_conformers(mol: Molecule, targets: dict[tuple[int, int], float], *, n: int = 12,
-                  seed: int = 0xC0FFEE, slack: float = 0.05) -> list[np.ndarray]:
-    """Coordinates (A) of up to n conformers with partial pairs at their target distances."""
+                  seed: int = 0xC0FFEE, slack: float = 0.05, keep_stereo: bool = True) -> list[np.ndarray]:
+    """Coordinates (A) of up to n conformers with partial pairs at their target distances.
+
+    keep_stereo: E/Z and R/S of the non-partial graph are read off the drawn geometry and held.
+    Torsions are free; configuration is the user's. Without this, an E hydrazone can come back Z
+    and the search converges to a different, equally valid, saddle.
+    """
     rd = _rdkit_graph(mol)
+    stereo = keep_stereo and _stereo_from_coords(rd, mol.coords)
     bm = rdDistGeom.GetMoleculeBoundsMatrix(rd)
     for (i, j), t in targets.items():
         a, b = (i, j) if i < j else (j, i)
@@ -70,7 +92,7 @@ def ts_conformers(mol: Molecule, targets: dict[tuple[int, int], float], *, n: in
     ps.randomSeed = seed
     ps.useRandomCoords = True
     ps.SetBoundsMat(bm)
-    ps.enforceChirality = False
+    ps.enforceChirality = stereo
     ps.useExpTorsionAnglePrefs = True
     ps.pruneRmsThresh = 0.3
     cids = list(AllChem.EmbedMultipleConfs(rd, numConfs=n, params=ps))

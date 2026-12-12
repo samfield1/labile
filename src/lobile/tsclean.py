@@ -497,7 +497,7 @@ def sella_ts(
     frames: list[Frame] = []
 
     class _C(Calculator):
-        implemented_properties = ["energy", "forces"]
+        implemented_properties = ("energy", "forces")
 
         def calculate(self, atoms=None, properties=("energy",), system_changes=all_changes):
             super().calculate(atoms, properties, system_changes)
@@ -621,18 +621,18 @@ def barrier_kcal(ts_energy: float, ref_energy: float) -> float:
 __all__ = [
     "ANGSTROM_TO_BOHR",
     "Restraint",
+    "dihedral",
+    "frequencies",
+    "hessian",
+    "partial_bond_restraints",
     "pauling_distance",
     "pauling_order",
-    "partial_bond_restraints",
-    "relax",
     "quick_clean",
-    "hessian",
-    "frequencies",
-    "sella_ts",
-    "scan_orders",
+    "relax",
     "scan_distances",
+    "scan_orders",
+    "sella_ts",
     "ts_from_scan",
-    "dihedral",
 ]
 
 
@@ -762,7 +762,7 @@ def guide_coefficients(mol: Molecule, pairs, H=None, method="GFN2-xTB", solvent=
         H = hessian(mol, method=method, solvent=solvent)
     S = np.array(_stretch_vectors(mol.coords, pairs)).T
     hk = S.T @ H @ S
-    w, v = np.linalg.eigh(hk)
+    _w, v = np.linalg.eigh(hk)
     c = v[:, 0]
     if c[np.argmax(np.abs(c))] < 0:
         c = -c
@@ -794,7 +794,6 @@ def prfo_ts(
     t0 = time.time()
     calc = tb.calculator_for(mol, method, solvent)
     x = mol.coords.copy()
-    n3 = x.size
     masses = np.array([mass(int(z)) for z in mol.numbers])
     frames: list[Frame] = []
     calls = 0
@@ -820,7 +819,7 @@ def prfo_ts(
     S = np.array(_stretch_vectors(x, guide_pairs)).T  # (3n, k)
     Q, _ = np.linalg.qr(S)
     hk = Q.T @ H @ Q
-    wk, vk_ = np.linalg.eigh(hk)
+    _wk, vk_ = np.linalg.eigh(hk)
     guide = Q @ vk_[:, 0]
     guide /= np.linalg.norm(guide)
     curv = float(guide @ H @ guide)
@@ -939,7 +938,7 @@ def guided_ts(
         try:
             e = pot_calc.compute(xyz).energy * HARTREE_TO_EV + restraint_energy_forces(rs, xyz)[0]
             scored.append((e, name, xyz))
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S112 - an embedder failure just drops that candidate
             continue
     scored.sort(key=lambda t: t[0])
     best = None

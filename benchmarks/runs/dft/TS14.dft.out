@@ -1,0 +1,45 @@
+/home/ubuntu/qc/lib/python3.12/site-packages/gpu4pyscf/lib/cutensor.py:154: UserWarning: using cupy as the tensor contraction engine.
+  warnings.warn(f'using {contract_engine} as the tensor contraction engine.')
+call 1 E -755.54606765 16.0s
+call 2 E -755.54607705 9.4s
+call 3 E -755.54606762 9.4s
+call 4 E -755.54606763 9.4s
+call 5 E -755.54606767 9.4s
+call 6 E -755.54606763 9.4s
+call 7 E -755.54606767 8.7s
+call 8 E -755.54606766 9.4s
+call 9 E -755.54606767 9.4s
+call 10 E -755.54837852 14.6s
+call 11 E -755.54810618 14.6s
+call 12 E -755.54693502 14.6s
+call 13 E -755.54615500 14.6s
+call 14 E -755.54528354 13.9s
+call 15 E -755.54528407 8.1s
+call 16 E -755.54528355 8.1s
+call 17 E -755.54528357 9.5s
+call 18 E -755.54528359 8.1s
+call 19 E -755.54528379 8.8s
+call 20 E -755.54528376 8.8s
+call 21 E -755.54528372 8.8s
+call 22 E -755.54528370 8.8s
+call 23 E -755.54528358 8.8s
+call 24 E -755.54528363 8.8s
+call 25 E -755.54528365 8.9s
+call 26 E -755.54528361 8.8s
+call 27 E -755.54528364 9.5s
+call 28 E -755.54528362 9.6s
+call 29 E -755.54528386 9.5s
+call 30 E -755.54528363 9.5s
+call 31 E -755.54528382 8.8s
+call 32 E -755.54528354 8.8s
+call 33 E -755.54601242 14.6s
+call 34 E -755.54680431 14.5s
+call 35 E -755.54775517 13.9s
+call 36 E -755.54850986 14.6s
+call 37 E -755.54916178 13.8s
+call 38 E -755.54958931 14.5s
+call 39 E -755.54969409 14.4s
+call 40 E -755.54971601 13.7s
+call 41 E -755.54972095 13.0s
+call 42 E -755.54975433 13.1s
+done True 42

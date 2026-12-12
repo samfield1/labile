@@ -3,9 +3,11 @@ available) with GPU4PySCF, starting from a lobile GFN2 TS guess. Writes <out>.xy
 
     python dft_ts.py guess.xyz out_prefix [--charge 0] [--mult 1] [--basis def2-svp] [--steps 60]
 """
-import argparse, json, time
+import argparse
+import json
+import time
+
 import numpy as np
-from ase import Atoms
 from ase.calculators.calculator import Calculator, all_changes
 from ase.io import read, write
 from sella import Sella
@@ -20,14 +22,14 @@ ap.add_argument("--basis", default="def2-svp"); ap.add_argument("--steps", type=
 ap.add_argument("--fmax", type=float, default=0.03); ap.add_argument("--no-solvent", action="store_true")
 a = ap.parse_args()
 
-from pyscf import gto  # noqa: E402
-from gpu4pyscf import dft  # noqa: E402
+from gpu4pyscf import dft
+from pyscf import gto
 
 state = {"dm": None, "calls": 0, "solvent": None, "log": []}
 
 
 class G4P(Calculator):
-    implemented_properties = ["energy", "forces"]
+    implemented_properties = ("energy", "forces")
 
     def calculate(self, atoms=None, properties=("energy",), system_changes=all_changes):
         super().calculate(atoms, properties, system_changes)
@@ -69,7 +71,8 @@ except RuntimeError as exc:  # Sella internal coordinate failure -> Cartesian
     opt = Sella(atoms, internal=False, logfile=a.out + ".sella.log")
     conv = opt.run(fmax=a.fmax, steps=a.steps)
 write(a.out + ".xyz", atoms, comment=f"M06-2X-D3/{a.basis}/{state['solvent']} Sella TS from {a.guess}")
-json.dump({"converged": bool(conv), "calls": state["calls"], "hours": (time.time() - t0) / 3600,
-           "E": state["log"][-1]["E"] if state["log"] else None, "level": f"M06-2X-D3(0)/{a.basis}/{state['solvent']}",
-           "log": state["log"]}, open(a.out + ".json", "w"), indent=1)
+with open(a.out + ".json", "w") as fh:
+    json.dump({"converged": bool(conv), "calls": state["calls"], "hours": (time.time() - t0) / 3600,
+               "E": state["log"][-1]["E"] if state["log"] else None,
+               "level": f"M06-2X-D3(0)/{a.basis}/{state['solvent']}", "log": state["log"]}, fh, indent=1)
 print("done", conv, state["calls"], flush=True)
