@@ -19,7 +19,7 @@
    "name": "geometry",
    "title": "Geometry (selection)",
    "side": "left",
-   "enabled": false,
+   "enabled": true,
    "open": true
   },
   {
