@@ -94,11 +94,13 @@ export class ControlScheme {
   _dbl(ev) { this.dblclick(this.viewer.pick(ev), ev); }
 
   // ---- shared click behaviours -------------------------------------------------------------
-  selectClick(s) {
+  selectClick(s, { add = false } = {}) {
     const hit = s.hit;
     if (!hit) { if (!s.shift && !s.ctrl) this.core.clearSelection(); return; }
     const ids = hit.type === 'atom' ? [hit.index] : [hit.i, hit.j];
-    this.core.select(ids, { toggle: s.shift || s.ctrl });
+    if (s.button === 2) { this.core.select(ids, { remove: true }); return; } // IQmol: right-click removes
+    if (s.shift || s.ctrl) this.core.select(ids, { toggle: true });
+    else this.core.select(ids, { add });
   }
   placeAtomClick(s, ev) {
     const hit = s.hit;
@@ -138,6 +140,72 @@ export class PanAction {
   constructor(sc) { this.v = sc.viewer; }
   move(_ev, dx, dy) { this.v.pan(dx, dy); }
 }
+// GaussView right-drag: horizontal rolls about the view axis, vertical zooms
+export class ZoomRollAction {
+  constructor(sc) { this.v = sc.viewer; }
+  move(_ev, dx, dy) { if (dx) this.v.roll(dx); if (dy) this.v.zoom(Math.exp(dy * 0.01)); }
+}
+
+// live value of a 2/3/4-atom measurement in the status line (Avogadro shows this while drawing)
+export function reportMeasure(sc, ids, prefix = '') {
+  const m = sc.core.measure(ids);
+  if (!m) return;
+  const lab = ids.map((i) => sc.core.mol.atoms[i].el + (i + 1)).join('–');
+  sc.ctx.ui?.status?.(`${prefix}${m.kind} ${lab} = ${m.value.toFixed(m.kind === 'distance' ? 3 : 1)} ${m.unit}`);
+}
+
+// the two atoms of a bond the user means: a selected pair, or the bond under the cursor
+export function pickedBond(core, hit) {
+  const sel = core.selectionOrdered();
+  if (sel.length === 2 && core.order(sel[0], sel[1]) > 0) return sel;
+  if (hit?.type === 'bond') return [hit.i, hit.j];
+  return null;
+}
+
+// a neighbour of x other than y, heavy atoms first (for reporting the dihedral across x-y)
+function sideNeighbor(core, x, y) {
+  const nb = core.neighbors(x, 0.01).filter((k) => k !== y);
+  nb.sort((p, q) => (core.mol.atoms[p].el === 'H') - (core.mol.atoms[q].el === 'H'));
+  return nb[0];
+}
+
+// IQmol ctrl+left-drag on a selected bond: twist the smaller side about the bond axis
+export class BondTwistAction {
+  constructor(sc, [a, b]) { this.sc = sc; this.a = a; this.b = b; }
+  begin() {
+    const core = this.sc.core;
+    const gA = core.endGroup(this.a, this.b), gB = core.endGroup(this.b, this.a);
+    if (core.fragmentOf(this.a, { cut: [this.a, this.b] }).includes(this.b)) {
+      this.ring = true;
+      this.sc.ctx.ui?.status?.('ring bond: cannot twist (use the dihedral editor)', 'warn');
+      return;
+    }
+    this.ids = gB.length <= gA.length ? gB : gA;
+    this.na = sideNeighbor(core, this.a, this.b);
+    this.nb = sideNeighbor(core, this.b, this.a);
+    core.checkpoint('twist bond');
+  }
+  move(_ev, dx) {
+    if (this.ring || !dx) return;
+    const core = this.sc.core;
+    const pa = core.pos(this.a);
+    core.rotateAtoms(this.ids, pa, v.sub(core.pos(this.b), pa), dx * 0.01);
+    if (this.na !== undefined && this.nb !== undefined) reportMeasure(this.sc, [this.na, this.a, this.b, this.nb], 'twist: ');
+  }
+}
+
+// IQmol ctrl+right-drag on a selected bond: stretch it (smaller side moves)
+export class BondStretchAction {
+  constructor(sc, [a, b]) { this.sc = sc; this.a = a; this.b = b; }
+  begin() { this.sc.core.checkpoint('stretch bond'); }
+  move(_ev, dx, dy) {
+    const core = this.sc.core;
+    const d = v.norm(v.sub(core.pos(this.a), core.pos(this.b)));
+    core.setDistance(this.a, this.b, Math.max(0.5, d + (dx - dy) * 0.005), 'auto');
+    reportMeasure(this.sc, [this.a, this.b], 'stretch: ');
+  }
+}
+
 export class ZoomAction {
   constructor(sc) { this.v = sc.viewer; }
   move(_ev, _dx, dy) { this.v.zoom(Math.exp(dy * 0.01)); }
@@ -234,6 +302,7 @@ export class MeasureDragAction {
     if (m.kind === 'distance') c.setDistance(ids[0], ids[1], Math.max(0.5, m.value - dy * 0.01));
     if (m.kind === 'angle') c.setAngle(ids[0], ids[1], ids[2], Math.min(179.9, Math.max(1, m.value - dy * 0.5)));
     if (m.kind === 'dihedral') c.setDihedral(ids[0], ids[1], ids[2], ids[3], m.value - dy * 0.8);
+    reportMeasure(this.sc, ids);
   }
 }
 

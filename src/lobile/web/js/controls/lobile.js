@@ -1,54 +1,118 @@
-// lobile scheme (Samuel's spec): the start point of a drag decides what it does.
-//   left-drag  atom→atom   bond order +1 (new bond = 1)        atom→empty  grow a new atom
-//   right-drag atom→atom   bond order −0.5 (removed at 0)
-//   left-drag  empty       rotate view       shift: box select
-//   right-drag empty       pan               middle-drag: zoom
-//   ctrl+left-drag atom    rotate that fragment (IQmol)       ctrl+right-drag atom  move fragment
-//   alt+left-drag atom     move atom / selection              shift+left-drag on selection: scrub the measurement
-//   wheel over a bond      order ±0.05 (shift ±0.25)          wheel elsewhere: zoom
-//   click atom: select (shift/ctrl toggles)   click empty: place atom (Build) or clear (Select)
+// lobile scheme: IQmol's editor plus Samuel's partial-bond gestures, written as a binding table.
+//
+// Each row is [tool, button, modifiers, target, action, help]. The first row that matches the
+// drag (or click) and whose action returns non-null wins. Edit the table, not the dispatcher.
+//   tool       'build' | 'select' | '*'
+//   button     0 left · 1 middle · 2 right
+//   modifiers  '' (none) · 'shift' · 'ctrl' · 'alt' · 'ctrl+shift' … in that order · '*' any
+//   target     'empty' · 'atom' · 'bond' · 'hit' (atom or bond) · 'any'
+//              'selatom'   an atom that is selected
+//              'selection' a selected atom while 2–4 atoms are selected (a measurement)
+//              'selbond'   exactly one bonded pair is selected and the drag starts on it
+// The help text in the sidebar is generated from the help column, so it cannot drift.
 import {
-  ControlScheme, RotateAction, PanAction, ZoomAction, BondDragAction, MoveAtomsAction,
-  RotateAtomsAction, BoxSelectAction, MeasureDragAction, targetAtoms,
+  ControlScheme, RotateAction, PanAction, ZoomRollAction, BondDragAction, MoveAtomsAction,
+  RotateAtomsAction, BoxSelectAction, MeasureDragAction, BondTwistAction, BondStretchAction,
+  targetAtoms, pickedBond,
 } from './base.js';
+
+const L = 0, M = 1, R = 2;
+
+const ownSel = (sc, hit) => (hit?.type === 'atom' && sc.core.selection.has(hit.index) ? [...sc.core.selection] : [hit.index]);
+const orNull = (ids) => (ids && ids.length ? ids : null);
+
+export const DRAG = [
+  ['*', M, '*', 'any', (sc) => new PanAction(sc), 'pan'],
+  ['*', L, 'ctrl', 'selbond', (sc, s) => new BondTwistAction(sc, pickedBond(sc.core, s.hit)), 'twist about the selected bond'],
+  ['*', R, 'ctrl', 'selbond', (sc, s) => new BondStretchAction(sc, pickedBond(sc.core, s.hit)), 'stretch the selected bond'],
+  ['*', L, 'ctrl', 'any', (sc, s) => (orNull(targetAtoms(sc.core, s.hit)) ? new RotateAtomsAction(sc, targetAtoms(sc.core, s.hit)) : null), 'rotate selection / fragment'],
+  ['*', R, 'ctrl', 'any', (sc, s) => (orNull(targetAtoms(sc.core, s.hit)) ? new MoveAtomsAction(sc, targetAtoms(sc.core, s.hit)) : null), 'move selection / fragment'],
+  ['*', L, 'alt', 'atom', (sc, s) => new MoveAtomsAction(sc, ownSel(sc, s.hit)), 'move one atom (or the selection)'],
+  ['*', L, 'shift', 'selection', (sc) => new MeasureDragAction(sc, sc.core.selectionOrdered()), 'scrub the selected length / angle / dihedral'],
+  ['*', L, 'shift', 'any', (sc) => new PanAction(sc), 'pan'],
+  ['select', L, '', 'any', (sc) => new BoxSelectAction(sc, true), 'box select (adds)'],
+  ['build', L, '', 'atom', (sc) => new BondDragAction(sc, +1), 'atom→atom: bond order +1 · atom→space: grow atom'],
+  ['build', R, '', 'atom', (sc) => new BondDragAction(sc, -0.5, { grow: false }), 'atom→atom: bond order −0.5'],
+  ['*', L, '', 'any', (sc) => new RotateAction(sc), 'rotate view'],
+  ['*', R, '', 'any', (sc) => new ZoomRollAction(sc), '↔ roll · ↕ zoom'],
+];
+
+export const CLICK = [
+  ['select', R, '*', 'hit', (sc, s) => sc.selectClick(s), 'remove from selection'],
+  ['select', L, '*', 'hit', (sc, s) => sc.selectClick(s, { add: true }), 'add to selection (shift/ctrl toggles)'],
+  ['build', L, '*', 'hit', (sc, s) => sc.selectClick(s), 'select (shift/ctrl toggles)'],
+  ['build', L, '', 'empty', (sc, s, ev) => sc.placeAtomClick(s, ev), 'place atom'],
+  ['*', L, '*', 'empty', (sc, s) => sc.selectClick(s), 'clear selection (Build: with shift/ctrl held)'],
+];
+
+function modString(s) {
+  return [s.ctrl && 'ctrl', s.alt && 'alt', s.shift && 'shift'].filter(Boolean).join('+');
+}
+
+function targetMatches(want, sc, s) {
+  const hit = s.hit;
+  const core = sc.core;
+  switch (want) {
+    case 'any': return true;
+    case 'empty': return !hit;
+    case 'hit': return !!hit;
+    case 'atom': return hit?.type === 'atom';
+    case 'bond': return hit?.type === 'bond';
+    case 'selatom': return hit?.type === 'atom' && core.selection.has(hit.index);
+    case 'selection': {
+      const n = core.selection.size;
+      return hit?.type === 'atom' && core.selection.has(hit.index) && n >= 2 && n <= 4;
+    }
+    case 'selbond': {
+      const sel = core.selectionOrdered();
+      if (sel.length !== 2 || !(core.order(sel[0], sel[1]) > 0)) return false;
+      if (hit?.type === 'atom') return sel.includes(hit.index);
+      if (hit?.type === 'bond') return sel.includes(hit.i) && sel.includes(hit.j);
+      return false;
+    }
+    default: return false;
+  }
+}
+
+function dispatch(table, sc, s, ev) {
+  const mods = modString(s);
+  for (const [tool, button, m, target, act] of table) {
+    if (tool !== '*' && tool !== sc.tool) continue;
+    if (button !== s.button) continue;
+    if (m !== '*' && m !== mods) continue;
+    if (!targetMatches(target, sc, s)) continue;
+    const r = act(sc, s, ev);
+    if (r !== null) return r ?? true;
+  }
+  return null;
+}
+
+const BTN = ['left', 'middle', 'right'];
+const TARGET = { any: '', empty: ' space', atom: ' atom', bond: ' bond', hit: ' atom/bond', selatom: ' selected atom', selection: ' on selection', selbond: ' selected bond' };
+function helpFor(tool) {
+  const line = (kind) => ([t, b, m, target, , text]) => {
+    if (t !== '*' && t !== tool) return null;
+    const mod = m && m !== '*' ? `${m}+` : '';
+    return `<b>${mod}${BTN[b]}-${kind}${TARGET[target]}</b> ${text}`;
+  };
+  return [...DRAG.map(line('drag')), ...CLICK.map(line('click'))].filter(Boolean).join(' · ')
+    + ' · <b>wheel</b> zoom · <b>wheel on bond</b> order ±0.05 (shift ±0.25)';
+}
 
 export class LobileScheme extends ControlScheme {
   static id = 'lobile';
-  static label = 'lobile (drag = bond)';
+  static label = 'lobile (IQmol + partial bonds)';
   static tools = ['build', 'select'];
-  static help = `<b>left-drag atom→atom</b> +1 order · <b>right-drag atom→atom</b> −0.5 ·
-    <b>left-drag atom→space</b> grow atom · <b>left-drag space</b> rotate · <b>right-drag space</b> pan ·
-    <b>wheel on bond</b> ±0.05 · <b>ctrl+drag atom</b> rotate fragment · <b>ctrl+right-drag</b> move fragment ·
-    <b>alt+drag</b> move atom · <b>shift+drag space</b> box select · <b>shift+drag on selection</b> scrub measurement ·
-    <b>click space</b> place atom (Build)`;
+  static get help() { return helpFor('build'); }
+
+  get help() { return helpFor(this.tool); }
 
   dragAction(s) {
-    const hit = s.hit;
-    const onAtom = hit?.type === 'atom';
-    if (s.button === 1) return new ZoomAction(this);
-    if (s.button === 0) {
-      if (s.ctrl && hit) return new RotateAtomsAction(this, targetAtoms(this.core, hit));
-      if (s.alt && onAtom) return new MoveAtomsAction(this, this.core.selection.has(hit.index) ? [...this.core.selection] : [hit.index]);
-      if (s.shift && onAtom && this.core.selection.has(hit.index) && this.core.selection.size >= 2)
-        return new MeasureDragAction(this, this.core.selectionOrdered());
-      if (s.shift) return new BoxSelectAction(this, true);
-      if (onAtom) return new BondDragAction(this, +1);
-      return new RotateAction(this);
-    }
-    if (s.button === 2) {
-      if (s.ctrl && hit) return new MoveAtomsAction(this, targetAtoms(this.core, hit));
-      if (onAtom) return new BondDragAction(this, -0.5, { grow: false });
-      return new PanAction(this);
-    }
-    return null;
+    const a = dispatch(DRAG, this, s);
+    return a === true ? null : a;
   }
 
-  click(s, ev) {
-    if (s.button !== 0) return;
-    if (s.hit) return this.selectClick(s);
-    if (this.tool === 'build' && !s.shift && !s.ctrl) return this.placeAtomClick(s, ev);
-    this.selectClick(s);
-  }
+  click(s, ev) { dispatch(CLICK, this, s, ev); }
 
   wheel(ev, hit) {
     if (hit?.type === 'bond') {

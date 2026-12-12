@@ -140,6 +140,22 @@ export class Viewer {
     this.camera.up.set(axis === 'y' ? 0 : 0, axis === 'y' ? 0 : 1, axis === 'y' ? -1 : 0);
     this.camera.lookAt(this.target);
   }
+  // Newman projection: look from `from` toward `to` (arrays), centred on the bond midpoint.
+  // The camera keeps its current up vector where it can, so the projection does not spin.
+  viewDown(from, to) {
+    const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+    const dir = b.clone().sub(a);
+    if (dir.lengthSq() < 1e-12) return;
+    dir.normalize();
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    const dist = this.camera.position.distanceTo(this.target);
+    this.target.copy(mid);
+    this.camera.position.copy(mid).sub(dir.clone().multiplyScalar(dist));
+    let up = this.camera.up.clone().sub(dir.clone().multiplyScalar(this.camera.up.dot(dir)));
+    if (up.lengthSq() < 1e-6) up = new THREE.Vector3(1, 0, 0).sub(dir.clone().multiplyScalar(dir.x));
+    this.camera.up.copy(up.normalize());
+    this.camera.lookAt(this.target);
+  }
 
   // ---- coordinate helpers ------------------------------------------------------------------
   ndc(ev) {
@@ -174,6 +190,9 @@ export class Viewer {
   }
 
   pick(ev) {
+    // meshes rebuilt since the last frame (e.g. by a hover change) still carry identity
+    // world matrices until rendered; update them or a fast click picks the wrong object
+    this.scene.updateMatrixWorld();
     this.raycaster.setFromCamera(this.ndc(ev), this.camera);
     const hits = this.raycaster.intersectObjects([...this.atomMeshes, ...this.bondPickMeshes], false);
     if (!hits.length) return null;

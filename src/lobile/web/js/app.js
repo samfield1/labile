@@ -34,13 +34,14 @@ function setScheme(id) {
   const S = SCHEMES[id];
   ctx.scheme = new S(ctx);
   ctx.scheme.attach();
-  $('help').innerHTML = S.help;
+  const showHelp = () => { $('help').innerHTML = ctx.scheme.help ?? S.help; };
+  showHelp();
   const tools = $('tools');
   tools.innerHTML = '';
   for (const t of S.tools) {
     const b = document.createElement('button');
     b.textContent = t.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
-    b.onclick = () => { ctx.scheme.setTool(t); [...tools.children].forEach((x) => x.classList.toggle('active', x === b)); };
+    b.onclick = () => { ctx.scheme.setTool(t); showHelp(); [...tools.children].forEach((x) => x.classList.toggle('active', x === b)); };
     if (t === ctx.scheme.tool) b.classList.add('active');
     tools.appendChild(b);
   }

@@ -369,19 +369,57 @@ export class EditorCore extends Emitter {
     return sideB.length <= sideA.length ? { A: [], B: sideB } : { A: sideA, B: [] };
   }
 
-  // ---- GaussView-style coordinate setters -------------------------------------------
+  // ---- GaussView-style coordinate setters (SmartSlide displacement per end) -------------
+  // An end spec says how one terminal atom of the coordinate moves:
+  //   distance:          'group' (translate its side) | 'atom' (that atom only) | 'fixed'
+  //   angle / dihedral:  'rotgroup' (rotate its side) | 'rotatom' (that atom only)
+  //                      | 'transgroup' (rotate the atom, carry its substituents by translation) | 'fixed'
+  // The legacy string modes 'auto' | 'a' | 'b' | 'both' still work and map onto these.
+  // When both ends move, each takes half the change.
+
+  // atoms on x's side of bond x-y (just [x] if x-y is in a ring)
+  endGroup(x, y) {
+    const g = this.fragmentOf(x, { cut: [x, y] });
+    return g.includes(y) ? [x] : g;
+  }
+
+  _ends(mode, sizeA, sizeB, group) {
+    if (mode && typeof mode === 'object') return { ea: mode.a || 'fixed', eb: mode.b || 'fixed' };
+    if (mode === 'a') return { ea: group, eb: 'fixed' };
+    if (mode === 'b') return { ea: 'fixed', eb: group };
+    if (mode === 'both') return { ea: group, eb: group };
+    return sizeB <= sizeA ? { ea: 'fixed', eb: group } : { ea: group, eb: 'fixed' };
+  }
+
   setDistance(a, b, target, mode = 'auto') {
     const pa = this.pos(a), pb = this.pos(b);
-    const d = distance(pa, pb);
     const u = v.unit(v.sub(pb, pa));
-    const delta = target - d;
-    const s = this.movingSide(a, b, mode);
-    const A = s.ring ? [a] : s.A, B = s.ring ? [b] : s.B;
-    const fa = A.length && B.length ? 0.5 : (A.length ? 1 : 0);
-    const fb = A.length && B.length ? 0.5 : (B.length ? 1 : 0);
-    for (const i of B) this.setPos(i, v.add(this.pos(i), v.scale(u, delta * fb)));
-    for (const i of A) this.setPos(i, v.sub(this.pos(i), v.scale(u, delta * fa)));
+    const delta = target - distance(pa, pb);
+    const gA = this.endGroup(a, b), gB = this.endGroup(b, a);
+    const { ea, eb } = this._ends(mode, gA.length, gB.length, 'group');
+    const n = (ea !== 'fixed') + (eb !== 'fixed');
+    if (!n) return;
+    const move = (spec, x, g, sign) => {
+      if (spec === 'fixed') return;
+      const d = v.scale(u, (sign * delta) / n);
+      for (const i of (spec === 'atom' ? [x] : g)) this.setPos(i, v.add(this.pos(i), d));
+    };
+    move(eb, b, gB, +1);
+    move(ea, a, gA, -1);
     this.emit('change', { geometry: true });
+  }
+
+  // rotate end atom x (side group g, substituents sub) about axis through center by ang
+  _rotEnd(spec, x, g, center, axis, ang) {
+    if (spec === 'fixed' || !ang) return;
+    if (spec === 'rotatom') { this.setPos(x, rotatePoint(this.pos(x), center, axis, ang)); return; }
+    if (spec === 'transgroup') {
+      const old = this.pos(x);
+      const d = v.sub(rotatePoint(old, center, axis, ang), old);
+      for (const i of g) this.setPos(i, v.add(this.pos(i), d));
+      return;
+    }
+    for (const i of g) this.setPos(i, rotatePoint(this.pos(i), center, axis, ang));
   }
 
   setAngle(a, b, c, targetDeg, mode = 'auto') {
@@ -390,15 +428,12 @@ export class EditorCore extends Emitter {
     let axis = v.cross(v.sub(this.pos(a), this.pos(b)), v.sub(this.pos(c), this.pos(b)));
     if (v.norm(axis) < 1e-6) axis = v.cross(v.sub(this.pos(a), this.pos(b)), [0, 0, 1]);
     const center = this.pos(b);
-    const sideC = this.fragmentOf(c, { cut: [b, c] });
-    const sideA = this.fragmentOf(a, { cut: [a, b] });
-    let moveC = sideC.includes(b) ? [c] : sideC;
-    let moveA = sideA.includes(b) ? [a] : sideA;
-    let fc = 1, fa = 0;
-    if (mode === 'a' || (mode === 'auto' && moveA.length < moveC.length)) { fa = 1; fc = 0; }
-    if (mode === 'both') { fa = 0.5; fc = 0.5; }
-    if (fc) for (const i of moveC) this.setPos(i, rotatePoint(this.pos(i), center, axis, delta * fc));
-    if (fa) for (const i of moveA) this.setPos(i, rotatePoint(this.pos(i), center, axis, -delta * fa));
+    const gA = this.endGroup(a, b), gC = this.endGroup(c, b);
+    const { ea, eb: ec } = this._ends(mode, gA.length, gC.length, 'rotgroup');
+    const n = (ea !== 'fixed') + (ec !== 'fixed');
+    if (!n) return;
+    this._rotEnd(ec, c, gC, center, axis, delta / n);
+    this._rotEnd(ea, a, gA, center, axis, -delta / n);
     this.emit('change', { geometry: true });
   }
 
@@ -408,20 +443,19 @@ export class EditorCore extends Emitter {
     delta = ((delta + 540) % 360) - 180;
     const rad = delta * Math.PI / 180;
     const axis = v.sub(this.pos(c), this.pos(b));
+    const pb = this.pos(b);
+    // 'rotgroup' turns everything on that side of the b-c bond; the others act on a or d alone
     const sideD = this.fragmentOf(c, { cut: [b, c] });
     const sideA = this.fragmentOf(b, { cut: [b, c] });
     const ring = sideD.includes(b);
-    let moveD = ring ? [d] : sideD;
-    let moveA = ring ? [a] : sideA;
-    let fd = 1, fa = 0;
-    if (mode === 'a' || (mode === 'auto' && moveA.length < moveD.length)) { fa = 1; fd = 0; }
-    if (mode === 'both') { fa = 0.5; fd = 0.5; }
-    const pb = this.pos(b), pc = this.pos(c);
-    if (fd) for (const i of moveD) this.setPos(i, rotatePoint(this.pos(i), pc, axis, rad * fd));
-    if (fa) for (const i of moveA) this.setPos(i, rotatePoint(this.pos(i), pb, axis, -rad * fa));
+    const { ea, eb: ed } = this._ends(mode, ring ? 1 : sideA.length, ring ? 1 : sideD.length, 'rotgroup');
+    const n = (ea !== 'fixed') + (ed !== 'fixed');
+    if (!n) return;
+    const groupFor = (spec, x, side, nb) => (spec === 'rotgroup' ? (ring ? [x] : side) : this.endGroup(x, nb));
+    this._rotEnd(ed, d, groupFor(ed, d, sideD, c), pb, axis, rad / n);
+    this._rotEnd(ea, a, groupFor(ea, a, sideA, b), pb, axis, -rad / n);
     this.emit('change', { geometry: true });
   }
-
   rotateAtoms(ids, center, axis, ang) {
     for (const i of ids) this.setPos(i, rotatePoint(this.pos(i), center, axis, ang));
     this.emit('change', { geometry: true });
@@ -440,10 +474,10 @@ export class EditorCore extends Emitter {
   }
 
   // ---- selection ----------------------------------------------------------------------
-  select(ids, { add = false, toggle = false } = {}) {
-    if (!add && !toggle) this.selection.clear();
+  select(ids, { add = false, toggle = false, remove = false } = {}) {
+    if (!add && !toggle && !remove) this.selection.clear();
     for (const i of ids) {
-      if (toggle && this.selection.has(i)) this.selection.delete(i); else this.selection.add(i);
+      if (remove || (toggle && this.selection.has(i))) this.selection.delete(i); else this.selection.add(i);
     }
     this._selOrder = [...(this._selOrder || []).filter((i) => this.selection.has(i)),
       ...ids.filter((i) => this.selection.has(i) && !(this._selOrder || []).includes(i))];
