@@ -1,0 +1,540 @@
+"""Local web server: `lobile serve` opens the editor in a browser.
+
+The browser owns the molecule while editing; the server is stateless except for one orbital
+tracking `Session` per client id. Long jobs (clean, Sella, auto-TS, scans, frequencies) run over
+a websocket so frames stream back as the optimiser moves.
+
+Local only: binds 127.0.0.1. Nothing is sent anywhere else, which matters for unpublished
+structures (see docs/PREP.md, data handling).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import threading
+import time
+import traceback
+import webbrowser
+from pathlib import Path
+
+import numpy as np
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+
+from lobile import basis, live, tsclean
+from lobile import molecule as molmod
+from lobile.assemble import assemble
+from lobile.elements import HARTREE_TO_KCAL
+from lobile.engines import tb
+from lobile.molecule import Molecule
+
+WEB = Path(__file__).parent / "web"
+RUNS = Path.cwd() / "runs"
+
+app = FastAPI(title="lobile")
+app.mount("/static", StaticFiles(directory=WEB), name="static")
+
+SESSIONS: dict[str, live.Session] = {}
+
+
+def _session(cid: str | None) -> live.Session:
+    cid = cid or "default"
+    if cid not in SESSIONS:
+        SESSIONS[cid] = live.Session()
+    return SESSIONS[cid]
+
+
+def _mol(d: dict) -> Molecule:
+    try:
+        return Molecule.from_json(d)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(400, f"bad molecule: {exc}") from exc
+
+
+def _restraints(lst) -> list[tsclean.Restraint]:
+    return [tsclean.Restraint.from_json(r) for r in (lst or [])]
+
+
+@app.exception_handler(Exception)
+async def _err(_req, exc):  # pragma: no cover - surface errors to the UI
+    if isinstance(exc, HTTPException):
+        return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
+    return JSONResponse({"error": f"{type(exc).__name__}: {exc}",
+                         "trace": traceback.format_exc()[-2000:]}, status_code=500)
+
+
+@app.get("/")
+def index():
+    return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "methods": ["GFN2-xTB", "GFN1-xTB", "IPEA1-xTB"]}
+
+
+# -- molecule I/O -------------------------------------------------------------------
+
+
+@app.post("/api/smiles")
+def smiles(body: dict):
+    m = molmod.from_smiles(body["smiles"])
+    if "charge" in body and body["charge"] is not None:
+        m.charge = int(body["charge"])
+    return m.to_json()
+
+
+@app.post("/api/load")
+def load(body: dict):
+    m = molmod.loads(body["text"], body.get("fmt", "xyz"), charge=body.get("charge"),
+                     mult=int(body.get("mult", 1)), title=body.get("title", ""))
+    return m.to_json()
+
+
+@app.post("/api/export")
+def export(body: dict):
+    m = _mol(body["molecule"])
+    fmt = body.get("fmt", "xyz")
+    if fmt == "xyz":
+        return PlainTextResponse(m.to_xyz())
+    if fmt in ("mol", "sdf"):
+        from rdkit import Chem
+
+        return PlainTextResponse(Chem.MolToMolBlock(m.to_rdkit()))
+    if fmt == "xtb":
+        rs = _restraints(body.get("restraints")) + tsclean.partial_bond_restraints(m)
+        return PlainTextResponse(xtb_input(m, rs))
+    if fmt == "molden":
+        r = tb.singlepoint(m, body.get("method", "GFN2-xTB"))
+        p = RUNS / f"export-{int(time.time() * 1000)}.molden"
+        p.parent.mkdir(exist_ok=True)
+        basis.write_molden(p, m.numbers, m.coords, r.coefficients, r.orbital_energies,
+                           r.occupations, title=f"lobile {r.method}")
+        return PlainTextResponse(p.read_text())
+    if fmt == "orca":
+        return PlainTextResponse(orca_input(m, _restraints(body.get("restraints"))))
+    if fmt == "gaussian":
+        return PlainTextResponse(gaussian_input(m))
+    raise HTTPException(400, f"unknown export format {fmt}")
+
+
+def xtb_input(m: Molecule, rs: list[tsclean.Restraint]) -> str:
+    """xtb detailed input ($constrain) for the restraints, for a run outside lobile."""
+    lines = ["$constrain", "  force constant=0.5"]
+    for r in rs:
+        a = ",".join(str(i + 1) for i in r.atoms)
+        lines.append(f"  {r.kind}: {a}, {r.target:.4f}")
+    lines += ["$end", f"$chrg {m.charge}", f"$spin {m.uhf}", "$end"]
+    return "\n".join(lines) + "\n"
+
+
+def orca_input(m: Molecule, rs) -> str:
+    out = ["! r2SCAN-3c OptTS Freq", "%geom", "  Calc_Hess true", "end",
+           f"* xyz {m.charge} {m.mult}"]
+    for s, c in zip(m.symbols, m.coords):
+        out.append(f"  {s:<2} {c[0]:12.6f} {c[1]:12.6f} {c[2]:12.6f}")
+    out.append("*")
+    return "\n".join(out) + "\n"
+
+
+def gaussian_input(m: Molecule) -> str:
+    out = ["%nprocshared=8", "%mem=16GB", "# wb97xd/def2svp opt=(ts,calcfc,noeigentest) freq", "",
+           "lobile TS guess", "", f"{m.charge} {m.mult}"]
+    for s, c in zip(m.symbols, m.coords):
+        out.append(f" {s:<2} {c[0]:12.6f} {c[1]:12.6f} {c[2]:12.6f}")
+    out.append("")
+    return "\n".join(out) + "\n"
+
+
+@app.post("/api/addh")
+def addh(body: dict):
+    return _mol(body["molecule"]).add_hydrogens().to_json()
+
+
+@app.post("/api/perceive")
+def perceive(body: dict):
+    m = _mol(body["molecule"])
+    m.perceive_bonds(orders=body.get("orders", True))
+    return m.to_json()
+
+
+@app.post("/api/fragment")
+def fragment(body: dict):
+    """3D fragment from SMILES with one attachment point '[*]'. Returns atoms (dummy first)."""
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+
+    smi = body["smiles"]
+    rd = Chem.MolFromSmiles(smi)
+    if rd is None:
+        raise HTTPException(400, f"bad SMILES {smi}")
+    dummies = [a.GetIdx() for a in rd.GetAtoms() if a.GetAtomicNum() == 0]
+    if len(dummies) != 1:
+        raise HTTPException(400, "fragment SMILES needs exactly one [*] attachment point")
+    rdh = Chem.AddHs(rd)
+    for a in rdh.GetAtoms():  # embed the dummy as an H stand-in
+        if a.GetAtomicNum() == 0:
+            a.SetAtomicNum(1)
+            a.SetIsotope(2)
+    AllChem.EmbedMolecule(rdh, randomSeed=0xC0FFEE)
+    try:
+        AllChem.MMFFOptimizeMolecule(rdh)
+    except Exception:  # noqa: BLE001
+        pass
+    d = dummies[0]
+    anchor = rdh.GetAtomWithIdx(d).GetNeighbors()[0].GetIdx()
+    m = Molecule.from_rdkit(rdh)
+    return {"molecule": m.to_json(), "dummy": d, "anchor": anchor}
+
+
+@app.post("/api/assemble")
+def api_assemble(body: dict):
+    m = _mol(body["molecule"])
+    out, log = assemble(m)
+    return {"molecule": out.to_json(), "log": log}
+
+
+@app.post("/api/pauling")
+def pauling(body: dict):
+    z1, z2 = int(body["z1"]), int(body["z2"])
+    if "order" in body:
+        return {"distance": tsclean.pauling_distance(z1, z2, float(body["order"]))}
+    return {"order": tsclean.pauling_order(z1, z2, float(body["distance"]))}
+
+
+REFS = Path(__file__).resolve().parents[2] / "docs" / "refs"
+EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+
+
+@app.post("/api/examples")
+def examples(_body: dict | None = None):
+    groups = []
+    for root in (EXAMPLES, REFS):
+        if not root.exists():
+            continue
+        for d in sorted({p.parent for p in root.rglob("*.xyz")}):
+            items = [{"name": p.stem, "path": str(p.relative_to(root.parent))}
+                     for p in sorted(d.glob("*.xyz"), key=lambda q: _natkey(q.stem))]
+            groups.append({"group": str(d.relative_to(root.parent)), "items": items})
+    return groups
+
+
+def _natkey(s: str):
+    import re
+
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", s)]
+
+
+@app.post("/api/example")
+def example(body: dict):
+    rel = Path(body["path"])
+    for root in (EXAMPLES.parent, REFS.parent):
+        p = (root / rel).resolve()
+        if p.is_file() and p.suffix == ".xyz" and (str(p).startswith(str(REFS)) or str(p).startswith(str(EXAMPLES))):
+            text = p.read_text()
+            comment = text.splitlines()[1] if len(text.splitlines()) > 1 else ""
+            charge, mult = _charge_from_comment(comment)
+            m = Molecule.from_xyz(text, charge=charge, mult=mult)
+            m.title = p.stem
+            return {"molecule": m.to_json(), "comment": comment}
+    raise HTTPException(404, "no such example")
+
+
+def _charge_from_comment(comment: str) -> tuple[int, int]:
+    """Charge/multiplicity only when the comment states them explicitly ('charge 0', 'mult 1')."""
+    import re
+
+    c = re.search(r"charge[ =:]+(-?\d+)", comment, re.I)
+    m = re.search(r"mult(?:iplicity)?[ =:]+(\d+)", comment, re.I)
+    return (int(c.group(1)) if c else 0, int(m.group(1)) if m else 1)
+
+
+# -- electronic structure ------------------------------------------------------------
+
+
+@app.post("/api/singlepoint")
+def singlepoint(body: dict):
+    m = _mol(body["molecule"])
+    s = _session(body.get("client"))
+    t0 = time.time()
+    r = s.compute(m, body.get("method", "GFN2-xTB"), body.get("solvent"))
+    out = r.summary()
+    out["seconds"] = round(time.time() - t0, 4)
+    out["wbo"] = [{"i": i, "j": j, "order": round(o, 3)} for (i, j), o in r.bond_orders(0.1).items()]
+    out["orbitals"] = live.orbital_table(r, body.get("window", 8))
+    out["tracked"] = {k: {"index": t.index, "overlap": round(t.overlap, 3)}
+                      for k, t in s.tracked.items()}
+    out["gradient_norm"] = float(np.linalg.norm(r.gradient))
+    return out
+
+
+@app.post("/api/orbital")
+def orbital(body: dict):
+    """Isosurface meshes for one orbital. Tracks identity if the label was seen before."""
+    m = _mol(body["molecule"])
+    s = _session(body.get("client"))
+    if body.get("recompute", True) or s.result is None:
+        s.compute(m, body.get("method", "GFN2-xTB"), body.get("solvent"))
+    label = body.get("label", "HOMO")
+    t = s.resolve(label)
+    meshes = live.isosurfaces(m, t.coeffs, iso=float(body.get("iso", 0.05)),
+                              spacing=float(body.get("spacing", 0.3)),
+                              max_points=int(body.get("max_points", 72)))
+    r = s.result
+    meshes.update({
+        "label": label,
+        "index": t.index,
+        "now_called": live.orbital_label(r, t.index),
+        "overlap": round(t.overlap, 3),
+        "energy_ev": round(float(r.orbital_energies[t.index] * 27.211386245988), 3),
+        "occupation": float(r.occupations[t.index]),
+        "method": r.method,
+        "atom_share": live.atom_contributions(r, m.numbers, t.index),
+    })
+    return meshes
+
+
+@app.post("/api/ibos")
+def api_ibos(body: dict):
+    """Intrinsic bond orbitals on GFN2 (IAO = orthogonalised minimal basis), labelled."""
+    from lobile.integrals import ibo_label
+
+    m = _mol(body["molecule"])
+    s = _session(body.get("client"))
+    if body.get("recompute", True) or s.result is None:
+        s.compute(m, body.get("method", "GFN2-xTB"), body.get("solvent"))
+    ib = s.ibos()
+    out = []
+    for k in range(ib["C"].shape[1]):
+        q = ib["q"][k]
+        cen = (q[:, None] * m.coords).sum(0) / q.sum()
+        out.append({"index": k, "label": ibo_label(q, m.symbols), "centroid": cen.round(3).tolist(),
+                    "top": [[int(a), round(float(q[a]), 3)] for a in np.argsort(-q)[:3]]})
+    return {"ibos": out, "method": s.result.method}
+
+
+@app.post("/api/ibo_flow")
+def ibo_flow(body: dict):
+    """Electron flow between two geometries (e.g. the ends of an IRC): match IBOs by exact
+    overlap, return the ones whose charge centroid moved most, as arrows (Knizia & Klein,
+    Angew. Chem. 2015, but on GFN2 rather than DFT)."""
+    from lobile.integrals import cross_overlap, ibo_label, ibos
+
+    m = _mol(body["molecule"])
+    xa = np.array(body["from"])
+    xb = np.array(body["to"])
+    method = body.get("method", "GFN2-xTB")
+    solvent = body.get("solvent")
+    res = []
+    sets = []
+    for x in (xa, xb):
+        mm = m.copy()
+        mm.coords = x
+        r = tb.singlepoint(mm, method, solvent)
+        C, q = ibos(mm.numbers, x, r.coefficients[:, r.occupations > 0.5])
+        sets.append((C, q))
+    X = cross_overlap(m.numbers, xa, xb)
+    O = np.abs(sets[0][0].T @ X @ sets[1][0])
+    from scipy.optimize import linear_sum_assignment
+
+    ri, cj = linear_sum_assignment(-O)
+    for i, j in zip(ri, cj):
+        qa, qb = sets[0][1][i], sets[1][1][j]
+        # both centroids on one display geometry (the TS by default), so arrows mean "where the
+        # pair goes in terms of atoms", not "where the atoms went"
+        xd = np.array(body.get("display", m.coords.tolist()))
+        ca = (qa[:, None] * xd).sum(0) / qa.sum()
+        cb = (qb[:, None] * xd).sum(0) / qb.sum()
+        # charge moved: half the L1 change in IAO charges
+        moved = 0.5 * float(np.abs(qa - qb).sum())
+        res.append({"from_label": ibo_label(qa, m.symbols), "to_label": ibo_label(qb, m.symbols),
+                    "from": ca.round(3).tolist(), "to": cb.round(3).tolist(),
+                    "moved": round(moved, 3), "overlap": round(float(O[i, j]), 3)})
+    res.sort(key=lambda d: -d["moved"])
+    return {"flow": res, "method": method}
+
+
+@app.post("/api/untrack")
+def untrack(body: dict):
+    s = _session(body.get("client"))
+    if body.get("label"):
+        s.tracked.pop(body["label"], None)
+    else:
+        s.tracked.clear()
+    return {"ok": True}
+
+
+@app.post("/api/freq")
+def freq(body: dict):
+    m = _mol(body["molecule"])
+    f = tsclean.frequencies(m, method=body.get("method", "GFN2-xTB"), solvent=body.get("solvent"))
+    return f.to_json(nmodes=int(body.get("nmodes", 20)))
+
+
+@app.post("/api/energy_rel")
+def energy_rel(body: dict):
+    a = tb.singlepoint(_mol(body["a"]), body.get("method", "GFN2-xTB"))
+    b = tb.singlepoint(_mol(body["b"]), body.get("method", "GFN2-xTB"))
+    return {"delta_kcal": (b.energy - a.energy) * HARTREE_TO_KCAL, "method": a.method}
+
+
+# -- long jobs over websocket ----------------------------------------------------------
+
+
+def _run_job(op: str, msg: dict, emit) -> dict:
+    m = _mol(msg["molecule"])
+    method = msg.get("method", "GFN2-xTB")
+    solvent = msg.get("solvent")
+    rs = _restraints(msg.get("restraints"))
+    params = msg.get("params", {})
+    every = max(1, int(params.get("stream_every", 1)))
+
+    def cb(fr):
+        if fr.step % every == 0:
+            emit({"type": "frame", "step": fr.step, "coords": np.round(fr.coords, 4).tolist(),
+                  "energy_hartree": fr.energy_hartree, "restraint_ev": fr.restraint_ev,
+                  "fmax": fr.fmax, "method": fr.method})
+
+    if op == "relax":
+        res = tsclean.relax(m, rs, method=method, solvent=solvent,
+                            fmax=float(params.get("fmax", 0.02)), callback=cb,
+                            frozen=params.get("frozen"))
+        res.mol.bonds = dict(m.bonds) if params.get("keep_bonds", True) else res.mol.bonds
+        return res.to_json()
+    if op == "clean":
+        res = tsclean.quick_clean(m, rs, k=float(params.get("k", 10.0)),
+                                  c=params.get("c"), method=method, solvent=solvent, callback=cb)
+        return res.to_json()
+    if op == "sella":
+        res = tsclean.sella_ts(m, method=method, solvent=solvent, callback=cb,
+                               fmax=float(params.get("fmax", 0.01)))
+        res.mol.bonds = dict(m.bonds)
+        return res.to_json()
+    if op == "guidedts":
+        log: list[str] = []
+        res = tsclean.guided_ts(m, rs, method=method, solvent=solvent, c=params.get("c"),
+                                callback=cb, log=log, fallback_scan=params.get("fallback", True))
+        out = res.to_json()
+        f = tsclean.frequencies(res.mol, method=method, solvent=solvent)
+        out["frequencies"] = f.to_json(nmodes=6)
+        return out
+    if op == "autots":
+        log: list[str] = []
+        res = tsclean.auto_ts(m, rs, method=method, solvent=solvent, c=params.get("c"),
+                              callback=cb, log=log)
+        out = res.to_json()
+        out["profile"] = getattr(res, "profile", [])
+        f = tsclean.frequencies(res.mol, method=method, solvent=solvent)
+        out["frequencies"] = f.to_json(nmodes=6)
+        return out
+    if op == "scan":
+        pairs = [tuple(p) for p in params["pairs"]]
+        if "orders" in params:
+            it = tsclean.scan_orders(m, pairs, params["orders"], method=method, solvent=solvent,
+                                     user_restraints=rs)
+        else:
+            it = tsclean.scan_distances(m, pairs, params["distances"], method=method,
+                                        solvent=solvent, user_restraints=rs)
+        points = []
+        for x, res in it:
+            p = {"x": x, "energy_hartree": res.energy_hartree,
+                 "coords": np.round(res.mol.coords, 4).tolist(), "method": res.method}
+            points.append(p)
+            emit({"type": "scanpoint", **p})
+        return {"points": points, "method": method}
+    if op == "freq":
+        f = tsclean.frequencies(m, method=method, solvent=solvent)
+        return f.to_json(nmodes=int(params.get("nmodes", 20)))
+    if op == "irc":
+        return tsclean.irc_lite(m, method=method, solvent=solvent)
+    if op == "xtb_opt":
+        return _xtb_subprocess(m, rs, params)
+    raise ValueError(f"unknown op {op}")
+
+
+def _xtb_subprocess(m: Molecule, rs, params) -> dict:
+    """GFN-FF or GFN2 through the xtb binary with $constrain, in its own run directory."""
+    import subprocess
+    import uuid
+
+    work = RUNS / f"ui-{uuid.uuid4().hex[:8]}"
+    work.mkdir(parents=True)
+    (work / "input.xyz").write_text(m.to_xyz())
+    (work / "constrain.inp").write_text(xtb_input(m, rs))
+    gfn = params.get("gfn", "ff")
+    cmd = ["xtb", "input.xyz", "--opt", "--input", "constrain.inp", "--chrg", str(m.charge),
+           "--uhf", str(m.uhf)]
+    cmd += ["--gfnff"] if gfn == "ff" else ["--gfn", str(gfn)]
+    t0 = time.time()
+    p = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=600)
+    (work / "xtb.out").write_text(p.stdout + p.stderr)
+    opt = work / "xtbopt.xyz"
+    if not opt.exists():
+        raise RuntimeError(f"xtb failed in {work}")
+    new = Molecule.from_xyz(opt.read_text(), charge=m.charge, mult=m.mult, perceive=False)
+    new.bonds = dict(m.bonds)
+    return {"molecule": new.to_json(), "seconds": round(time.time() - t0, 2),
+            "method": "GFN-FF" if gfn == "ff" else f"GFN{gfn}-xTB", "workdir": str(work)}
+
+
+@app.websocket("/ws")
+async def ws(socket: WebSocket):
+    await socket.accept()
+    loop = asyncio.get_running_loop()
+    try:
+        while True:
+            msg = json.loads(await socket.receive_text())
+            op = msg.get("op")
+            jid = msg.get("id")
+            queue: asyncio.Queue = asyncio.Queue()
+
+            def emit(d, _jid=jid):
+                d["id"] = _jid
+                loop.call_soon_threadsafe(queue.put_nowait, d)
+
+            def work(_op=op, _msg=msg, _emit=emit):
+                try:
+                    t0 = time.time()
+                    res = _run_job(_op, _msg, _emit)
+                    res["seconds_total"] = round(time.time() - t0, 3)
+                    _emit({"type": "done", "op": _op, "result": res})
+                except Exception as exc:  # noqa: BLE001
+                    _emit({"type": "error", "op": _op, "error": f"{type(exc).__name__}: {exc}",
+                           "trace": traceback.format_exc()[-1500:]})
+
+            threading.Thread(target=work, daemon=True).start()
+            while True:
+                d = await queue.get()
+                # coalesce frames: if more frames are queued, skip to the latest
+                if d.get("type") == "frame" and not queue.empty():
+                    continue
+                await socket.send_text(json.dumps(d))
+                if d.get("type") in ("done", "error"):
+                    break
+    except WebSocketDisconnect:
+        return
+
+
+def serve(host: str = "127.0.0.1", port: int = 8771, open_browser: bool = True) -> None:
+    import uvicorn
+
+    url = f"http://{host}:{port}/"
+    if open_browser:
+        threading.Timer(1.0, lambda: _open(url)).start()
+    print(f"lobile: {url}")
+    uvicorn.run(app, host=host, port=port, log_level="warning")
+
+
+def _open(url: str) -> None:
+    # Under WSL, prefer the Windows browser.
+    import shutil
+    import subprocess
+
+    if shutil.which("wslview"):
+        subprocess.Popen(["wslview", url])
+    elif shutil.which("cmd.exe"):
+        subprocess.Popen(["cmd.exe", "/c", "start", url], stderr=subprocess.DEVNULL)
+    else:
+        webbrowser.open(url)

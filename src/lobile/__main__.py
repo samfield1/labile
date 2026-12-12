@@ -6,6 +6,7 @@
     lobile bonds ts.xyz                   # partial bonds, highlighted
     lobile compare before.xyz after.xyz   # which bonds are forming and breaking
     lobile orbitals ts.xyz                # frontier orbital table
+    lobile serve                          # the 3D editor, in a browser
 """
 
 from __future__ import annotations
@@ -122,6 +123,13 @@ def cmd_orbitals(args) -> int:
     return 0
 
 
+def cmd_serve(args) -> int:
+    from lobile.server import serve
+
+    serve(host=args.host, port=args.port, open_browser=not args.no_browser)
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="lobile", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -153,6 +161,12 @@ def main() -> None:
     p.add_argument("--depth", type=int, default=2)
     p.add_argument("--single-point", action="store_true")
     p.set_defaults(func=cmd_orbitals)
+
+    p = sub.add_parser("serve", help="open the 3D editor in a browser")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8771)
+    p.add_argument("--no-browser", action="store_true")
+    p.set_defaults(func=cmd_serve)
 
     args = parser.parse_args()
     raise SystemExit(args.func(args))

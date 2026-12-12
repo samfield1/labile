@@ -135,7 +135,9 @@ def test_tracking_follows_the_orbital_not_the_index(tmp_path: Path):
 
     matched, score = track(a, b, 1)
     assert matched == 1  # same coefficients, so still orbital 1 by overlap
-    assert score == pytest.approx(0.98, abs=0.01)
+    # unchanged coefficients give exactly 1: overlap_matrix is a normalised cosine since the
+    # overnight build (the raw dot product was 0.98 here only because the fixture is unnormalised)
+    assert score == pytest.approx(1.0, abs=1e-9)
 
     path = follow([a, b], 1)
     assert path[0] == (1, 1.0)

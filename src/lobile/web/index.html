@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lobile</title>
+<link rel="stylesheet" href="/static/style.css">
+<script type="importmap">{ "imports": { "three": "/static/vendor/three.module.js" } }</script>
+</head>
+<body>
+<header id="topbar">
+  <span class="brand">lobile</span>
+  <label>Controls <select id="scheme"></select></label>
+  <span id="tools" class="toolgroup"></span>
+  <span class="toolgroup">
+    <button id="undo" title="Undo (Ctrl+Z)">↶</button><button id="redo" title="Redo (Ctrl+Y)">↷</button>
+    <button id="fit" title="Fit (F)">⤢</button>
+  </span>
+  <span id="elementbar" class="toolgroup"></span>
+  <span class="spacer"></span>
+  <span id="energy" class="energy">—</span>
+</header>
+<main>
+  <aside id="left" class="sidebar"></aside>
+  <section id="viewport"><div id="help" class="help"></div><div id="busy" class="busy hidden">computing…</div></section>
+  <aside id="right" class="sidebar"></aside>
+</main>
+<footer id="statusbar"><span id="status">ready</span><span id="selinfo"></span></footer>
+<div id="modal" class="modal hidden"></div>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

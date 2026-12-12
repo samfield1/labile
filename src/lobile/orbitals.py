@@ -170,7 +170,12 @@ def overlap_matrix(a: OrbitalSet, b: OrbitalSet) -> np.ndarray:
     ca = np.array([o.coefficients for o in a.orbitals])
     cb = np.array([o.coefficients for o in b.orbitals])
     n = min(ca.shape[1], cb.shape[1])
-    return np.abs(ca[:, :n] @ cb[:, :n].T)
+    ca, cb = ca[:, :n], cb[:, :n]
+    # MOs are unit-normalised in the S metric, so identical orbitals do not have unit dot product
+    # under the identity. Normalise to make the proxy a cosine (1 for an unchanged orbital).
+    ca = ca / np.linalg.norm(ca, axis=1, keepdims=True)
+    cb = cb / np.linalg.norm(cb, axis=1, keepdims=True)
+    return np.abs(ca @ cb.T)
 
 
 def track(a: OrbitalSet, b: OrbitalSet, index: int) -> tuple[int, float]:

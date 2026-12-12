@@ -1,0 +1,96 @@
+{
+ "_comment": "Toggle tools on/off here (enabled), or move them between sidebars (side). Each is js/tools/<name>.js exporting mount(ctx, bodyEl). Order is display order.",
+ "schemes": [
+  "lobile",
+  "gaussview",
+  "iqmol",
+  "avogadro"
+ ],
+ "defaultScheme": "lobile",
+ "tools": [
+  {
+   "name": "builder",
+   "title": "Build",
+   "side": "left",
+   "enabled": true,
+   "open": true
+  },
+  {
+   "name": "geometry",
+   "title": "Geometry (selection)",
+   "side": "left",
+   "enabled": true,
+   "open": true
+  },
+  {
+   "name": "bonds",
+   "title": "Partial bonds",
+   "side": "left",
+   "enabled": true,
+   "open": true
+  },
+  {
+   "name": "restraints",
+   "title": "Restraints",
+   "side": "left",
+   "enabled": true,
+   "open": false
+  },
+  {
+   "name": "view",
+   "title": "View",
+   "side": "left",
+   "enabled": true,
+   "open": false
+  },
+  {
+   "name": "io",
+   "title": "Files & examples",
+   "side": "left",
+   "enabled": true,
+   "open": false
+  },
+  {
+   "name": "compute",
+   "title": "Compute (GFN2-xTB)",
+   "side": "right",
+   "enabled": true,
+   "open": true
+  },
+  {
+   "name": "orbitals",
+   "title": "Orbitals",
+   "side": "right",
+   "enabled": true,
+   "open": true
+  },
+  {
+   "name": "path",
+   "title": "Reaction path",
+   "side": "right",
+   "enabled": true,
+   "open": false
+  },
+  {
+   "name": "freq",
+   "title": "Vibrations",
+   "side": "right",
+   "enabled": true,
+   "open": false
+  },
+  {
+   "name": "scan",
+   "title": "Scan",
+   "side": "right",
+   "enabled": true,
+   "open": false
+  },
+  {
+   "name": "snapshots",
+   "title": "Snapshots & energies",
+   "side": "right",
+   "enabled": true,
+   "open": false
+  }
+ ]
+}

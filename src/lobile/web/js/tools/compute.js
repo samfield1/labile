@@ -1,0 +1,114 @@
+// Compute: GFN2-xTB in-process (tblite). Single point, relax, Quick clean (partial bonds ->
+// Pauling targets -> restrained relax), Auto-TS (assemble, clean, scan, Sella, freq), Sella,
+// and xtb GFN-FF through the binary. Optimiser frames stream back and animate the structure.
+// Every energy shown carries its method.
+import { h, row, btn, debounce, fmtE, PAULING } from './util.js';
+
+export function mount(ctx, body) {
+  const { core, post, job, ui } = ctx;
+  const method = h('select', {}, ...['GFN2-xTB', 'GFN1-xTB', 'IPEA1-xTB'].map((m) => h('option', { value: m }, m)));
+  const solvent = h('select', {}, h('option', { value: '' }, 'gas phase'),
+    ...['water', 'acetonitrile', 'methanol', 'dmso', 'thf', 'toluene', 'dichloromethane', 'chloroform', 'benzene', 'acetone', 'dmf'].map((s) => h('option', { value: s }, `ALPB ${s}`)));
+  method.onchange = () => { core.method = method.value; invalidate(); };
+  solvent.onchange = () => { core.solvent = solvent.value || null; invalidate(); };
+  const live = h('input', { type: 'checkbox' });
+  const k = h('input', { type: 'number', step: 1, value: 10, title: 'partial-bond restraint force constant, eV/Å²' });
+  const out = h('div', { class: 'mono' });
+  const logEl = h('div', { class: 'log' });
+  ui.on('log', (m) => { logEl.textContent += m + '\n'; logEl.scrollTop = 1e9; });
+  let busy = false;
+
+  function invalidate() { if (core.energy) core.energy.stale = true; showEnergy(); }
+  function showEnergy(extra = '') {
+    const e = core.energy;
+    ui.setEnergy(e ? `${e.stale ? '~' : ''}E = ${e.hartree.toFixed(6)} Eh  [${e.method}]${e.gap ? `  gap ${e.gap.toFixed(2)} eV` : ''}` : '—');
+    out.innerHTML = e ? `E ${fmtE(e.hartree)} Eh ${e.stale ? '<span class="warn">(stale: geometry changed)</span>' : ''}<br>method ${e.method}${e.gap ? `<br>HOMO–LUMO gap ${e.gap.toFixed(3)} eV` : ''}${e.gnorm !== undefined ? `<br>|grad| ${e.gnorm.toFixed(4)} Eh/a0` : ''}${extra}` : '';
+  }
+  const params = () => ({ molecule: core.toJSON(), method: method.value, solvent: solvent.value || null, restraints: core.restraints });
+
+  async function singlepoint({ quiet = false } = {}) {
+    try {
+      const r = await post('/api/singlepoint', params());
+      core.energy = { hartree: r.energy_hartree, method: r.method, gap: r.gap_ev, gnorm: r.gradient_norm, stale: false };
+      core.wbo = new Map(r.wbo.map((b) => [`${b.i}-${b.j}`, b.order]));
+      ctx.viewer.charges = r.charges;
+      ctx.lastSP = r;
+      showEnergy(`<br>${r.seconds * 1000 | 0} ms`);
+      ui.emit('sp', r);
+      ui.emit('wbo');
+      ctx.viewer.rebuild();
+      if (!quiet) ui.status(`single point ${r.method}: ${r.energy_hartree.toFixed(6)} Eh, ${(r.seconds * 1000).toFixed(0)} ms`);
+      return r;
+    } catch (e) { ui.error(e); }
+  }
+  ctx.singlepoint = singlepoint;
+
+  async function run(op, extra = {}, label = op) {
+    if (busy) return ui.status('busy', 'warn');
+    busy = true;
+    ui.busy(true, `${label}…`);
+    core.checkpoint(label);
+    core.streaming = true;
+    const t0 = performance.now();
+    let n = 0;
+    try {
+      const res = await job(op, { ...params(), params: extra }, (d) => {
+        if (d.type === 'frame') {
+          n++;
+          core.setCoords(d.coords);
+          ui.setEnergy(`${label} step ${d.step}: E ${d.energy_hartree.toFixed(6)} Eh  fmax ${d.fmax.toFixed(3)} eV/Å  [${d.method}]`);
+        } else if (d.type === 'scanpoint') ui.emit('scanpoint', d);
+      });
+      if (res.molecule) {
+        const keepRestraints = core.restraints;
+        core.setMolecule(res.molecule, { keepUndo: false });
+        core.restraints = keepRestraints;
+      }
+      if (res.energy_hartree !== undefined) {
+        core.energy = { hartree: res.energy_hartree, method: res.method, stale: false };
+      }
+      const secs = ((performance.now() - t0) / 1000).toFixed(2);
+      ui.log(`${label}: ${res.converged === false ? 'NOT converged' : 'done'} in ${secs}s, ${res.calls ?? '?'} gradient calls${res.note ? '\n  ' + res.note : ''}`);
+      if (res.frequencies) { ui.emit('freq', res.frequencies); ui.log(`  frequencies: ${res.frequencies.n_imaginary} imaginary; lowest ${res.frequencies.wavenumbers.slice(0, 3).map((x) => x.toFixed(0)).join(', ')} cm-1`); }
+      if (res.profile) ui.emit('profile', res.profile);
+      if (res.frames && res.ts_index !== undefined) core.setCoords(res.frames[res.ts_index]);
+      ui.status(`${label} finished (${secs}s) [${res.method || method.value}]`);
+      await singlepoint({ quiet: true });
+      return res;
+    } catch (e) { ui.error(e); } finally {
+      core.streaming = false;
+      busy = false;
+      ui.busy(false);
+    }
+  }
+  ctx.run = run;
+
+  const liveSP = debounce(() => { if (live.checked && !core.streaming && core.mol.atoms.length) singlepoint({ quiet: true }); }, 120);
+  core.on('change', (d) => { if (d?.meta || d?.geometry || d?.topology) invalidate(); if (!core.streaming) liveSP(); });
+
+  body.append(
+    row(method, solvent),
+    row(btn('Single point', () => singlepoint()), h('label', { title: 'recompute energy/orbitals after every edit' }, live, 'live')),
+    row(
+      btn('Relax', () => run('relax', {}, 'relax'), 'GFN2 minimisation with your restraints; partial bonds are NOT held'),
+      btn('Quick clean', () => run('clean', { k: parseFloat(k.value) }, 'quick clean'), 'partial bonds → Pauling distances → restrained GFN2 relax (Q)'),
+      btn('Auto TS', () => run('guidedts', {}, 'auto TS'), 'partial bonds → bounds-embedded conformers → clean → bracket → mode-following P-RFO → frequencies (T)'),
+      btn('Scan TS', () => run('autots', {}, 'scan TS'), 'older route: assemble + clean + same-direction scan + Sella'),
+    ),
+    row(
+      btn('Sella TS', () => run('sella', {}, 'Sella'), 'saddle search from the current structure'),
+      btn('Frequencies', async () => { ui.busy(true, 'Hessian…'); try { const f = await post('/api/freq', params()); ui.emit('freq', f); ui.log(`freq: ${f.n_imaginary} imaginary; lowest ${f.wavenumbers.slice(0, 4).map((x) => x.toFixed(0)).join(', ')} cm-1 [${f.method}]`); } catch (e) { ui.error(e); } finally { ui.busy(false); } }),
+      btn('GFN-FF opt', () => run('xtb_opt', { gfn: 'ff' }, 'GFN-FF (xtb)'), 'xtb binary, GFN-FF, partial bonds as $constrain'),
+      btn('Assemble', async () => { try { const d = await post('/api/assemble', { molecule: core.toJSON() }); core.setMolecule(d.molecule, { label: 'assemble' }); ui.log('assemble: ' + d.log.join('; ')); } catch (e) { ui.error(e); } }, 'place fragments joined by partial bonds face-on (no energy)'),
+    ),
+    row(h('label', { class: 'muted' }, 'partial-bond k', k)),
+    out, logEl,
+  );
+  ui.on('key', (e) => {
+    if (e.key === 'q') run('clean', { k: parseFloat(k.value) }, 'quick clean');
+    if (e.key === 't') run('guidedts', {}, 'auto TS');
+    if (e.key === 'e') singlepoint();
+    if (e.key === 'r') run('relax', {}, 'relax');
+  });
+  showEnergy();
+}
