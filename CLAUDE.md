@@ -3,8 +3,19 @@
 3D structure prep, fast energies, and live frontier orbitals, with **partial bonds as a first
 class feature**. This is Idea 1 from the hackathon bag. Name is lobe plus labile.
 
-Hackathon context (event, team, AWS and Bedrock state, the idea set and its prior-art ranking,
-data handling rules) lives in `~/claude-chemistry/docs/PREP.md`. Read it before planning work.
+**Read `docs/PREP.md` first** (a symlink to `~/claude-chemistry/docs/PREP.md`). It carries the
+hackathon context: event, team, verified AWS and Bedrock state, the idea set with its prior-art
+ranking, and the data handling rules. `docs/ideas/` symlinks the live idea documents.
+
+## Session memory does not follow you here
+
+Claude Code namespaces its memory by working directory, so a session started in this repo gets an
+empty memory and will not see the notes written while working in `~/claude-lab`. Those live in
+`~/.claude/projects/-home-smansfield-claude-lab/memory/` with an index at `MEMORY.md`. Read that
+index directly when context seems missing. The entries that matter here are the hackathon project
+note, SciQuest, Signals ELN access, and the PDF to ChemDraw toolkit. This file plus `docs/PREP.md`
+are meant to carry everything a cold start needs; if you find a gap, write it into one of them
+rather than relying on memory to fill it.
 
 ## Who you are working with
 
