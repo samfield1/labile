@@ -67,7 +67,7 @@ export function mount(ctx, body) {
       btn('Invert sel.', () => core.select(core.mol.atoms.map((_, i) => i).filter((i) => !core.selection.has(i)))),
     ),
     groupRow(ctx),
-    h('div', { class: 'muted' }, 'Keys: element letter over an atom changes it (h c n o f s p, l=Cl, b=Br), 0–4 over a bond sets order (0→0.5, 4→1.5), Del deletes hovered/selected, Ctrl+Z/Y.'),
+    h('div', { class: 'muted' }, 'Keys: element letter picks the drawing element (h c n o f s p, l=Cl, b=Br); click an H in Build to replace it. 0–4 over a bond sets order (0→0.5, 4→1.5), Del deletes hovered/selected, Ctrl+Z/Y.'),
   );
   electrons();
 }
@@ -89,16 +89,20 @@ export function appendMol(core, m) {
 function groupRow(ctx) {
   const { core, post, ui } = ctx;
   const sel = h('select', {}, ...Object.keys(GROUPS).map((k) => h('option', { value: GROUPS[k] }, k)));
-  const custom = h('input', { type: 'text', placeholder: 'or [*]SMILES', style: 'width:110px' });
+  const custom = h('input', { type: 'text', placeholder: 'or SMILES', style: 'width:110px',
+    title: 'Overrides the dropdown when filled. Attaches through the atom marked * (e.g. C(*)O), or the first atom if there is no * (CCO attaches as –CH2CH2OH).' });
+  const err = h('div', { class: 'warn', style: 'font-size:11px' });
+  custom.oninput = () => { err.textContent = ''; };
   const attach = async () => {
     const target = ctx.viewer.hover?.type === 'atom' ? ctx.viewer.hover.index : core.selectionOrdered()[0];
     if (target === undefined) return ui.status('select (or hover) an H or atom to attach to', 'warn');
     try {
       const frag = await post('/api/fragment', { smiles: custom.value.trim() || sel.value });
       core.attachFragment(target, frag);
+      err.textContent = '';
       ui.status(`attached ${custom.value.trim() || sel.selectedOptions[0].textContent}`);
-    } catch (e) { ui.error(e); }
+    } catch (e) { err.textContent = String(e.message || e); ui.error(e); }
   };
   ui.on('key', (e) => { if (e.key === 'g') attach(); });
-  return h('div', {}, row(h('span', { class: 'muted' }, 'group'), sel, custom, btn('Attach', attach, 'replace the selected/hovered H (or grow from a heavy atom); key G over an atom'))); 
+  return h('div', {}, row(h('span', { class: 'muted' }, 'group'), sel, custom, btn('Attach', attach, 'replace the selected/hovered H (or grow from a heavy atom); key G over an atom')), err); 
 }

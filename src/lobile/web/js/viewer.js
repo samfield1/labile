@@ -387,8 +387,9 @@ export class Viewer {
 
   // ---- surfaces -------------------------------------------------------------------------
   clearSurfaces() { this.clearGroup(this.surfaceGroup); }
-  setSurface(data, { posColor = 0x2f6bff, negColor = 0xff3b30, opacity = 0.75, wire = false } = {}) {
-    this.clearSurfaces();
+  // keep: add to what is shown (a second orbital, e.g. donor + acceptor) instead of replacing it
+  setSurface(data, { posColor = 0x2f6bff, negColor = 0xff3b30, opacity = 0.75, wire = false, keep = false } = {}) {
+    if (!keep) this.clearSurfaces();
     for (const [key, color] of [['positive', posColor], ['negative', negColor]]) {
       const s = data[key];
       if (!s) continue;

@@ -108,8 +108,8 @@ export class ControlScheme {
     if (hit?.type === 'atom') {
       const a = this.core.mol.atoms[hit.index];
       if (a.el === 'H' && el !== 'H') {
-        // replace hydrogen, Avogadro/GaussView style
-        this.core.setElement(hit.index, el);
+        // replace hydrogen, Avogadro/GaussView style (fills the new atom's valence with H)
+        this.core.replaceHydrogen(hit.index, el);
         this.ctx.ui?.status?.(`H → ${el}`);
       } else {
         const p = this.core.growPosition(hit.index, el);

@@ -112,13 +112,10 @@ function onKey(e) {
     ui.status(`bond ${hov.i + 1}–${hov.j + 1}: ${o}`);
     return;
   }
-  // element keys: over an atom change its element (Avogadro), otherwise pick drawing element
+  // element keys only pick the drawing element. They never change the atom under the cursor:
+  // a stray key over a TS sketch would silently mutate it.
   const el = ELEMENT_KEYS[k.toLowerCase()];
-  if (el && k.length === 1) {
-    if (hov?.type === 'atom') core.setElement(hov.index, el);
-    else setElement(el);
-    return;
-  }
+  if (el && k.length === 1) { setElement(el); return; }
   ui.emit('key', e);
 }
 

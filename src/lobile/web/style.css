@@ -52,3 +52,5 @@ canvas.plot { width: 100%; height: 120px; background: #111317; border-radius: 4p
 .ok { color: #9fd29f; }
 .kbd { font-family: ui-monospace, monospace; background: #2b303a; padding: 0 4px; border-radius: 3px; }
 .lbl-flow { background: rgba(0,229,160,.85); color: #111; }
+table.t tr.sel2 { background: #203a2a; }
+button.mini { padding: 0 6px; font-size: 11px; line-height: 16px; }

@@ -224,6 +224,23 @@ export class EditorCore extends Emitter {
     this.emit('change', { topology: true });
     return i;
   }
+  // GaussView/Avogadro-style: clicking an H with another element selected replaces it with that
+  // element at a proper bond length and fills the new atom's valence with H (one undo step).
+  replaceHydrogen(i, el) {
+    const parent = this.neighbors(i, 0.01)[0];
+    this.checkpoint(`H → ${el}`);
+    this.mol.atoms[i].el = el;
+    if (parent !== undefined) {
+      const pp = this.pos(parent);
+      const bl = elementInfo(this.mol.atoms[parent].el).r + elementInfo(el).r;
+      this.setPos(i, v.add(pp, v.scale(v.unit(v.sub(this.pos(i), pp)), bl)));
+    }
+    const have = this.mol.bonds.filter((b) => b.i === i || b.j === i).reduce((t, b) => t + b.order, 0);
+    const need = Math.max(0, Math.round((VALENCE[el] ?? 0) - have));
+    for (let k = 0; k < need; k++) this.addAtom('H', this.growPosition(i, 'H'), { bondTo: i, checkpoint: false });
+    this.emit('change', { topology: true });
+    return i;
+  }
   setElement(i, el) {
     this.checkpoint('element');
     this.mol.atoms[i].el = el;

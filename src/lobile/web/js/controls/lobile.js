@@ -5,7 +5,7 @@
 //   tool       'build' | 'select' | '*'
 //   button     0 left · 1 middle · 2 right
 //   modifiers  '' (none) · 'shift' · 'ctrl' · 'alt' · 'ctrl+shift' … in that order · '*' any
-//   target     'empty' · 'atom' · 'bond' · 'hit' (atom or bond) · 'any'
+//   target     'empty' · 'atom' · 'hatom' (an H) · 'bond' · 'hit' (atom or bond) · 'any'
 //              'selatom'   an atom that is selected
 //              'selection' a selected atom while 2–4 atoms are selected (a measurement)
 //              'selbond'   exactly one bonded pair is selected and the drag starts on it
@@ -40,6 +40,7 @@ export const DRAG = [
 export const CLICK = [
   ['select', R, '*', 'hit', (sc, s) => sc.selectClick(s), 'remove from selection'],
   ['select', L, '*', 'hit', (sc, s) => sc.selectClick(s, { add: true }), 'add to selection (shift/ctrl toggles)'],
+  ['build', L, '', 'hatom', (sc, s, ev) => (sc.core.element !== 'H' ? sc.placeAtomClick(s, ev) : null), 'replace it with the current element (+ its H)'],
   ['build', L, '*', 'hit', (sc, s) => sc.selectClick(s), 'select (shift/ctrl toggles)'],
   ['build', L, '', 'empty', (sc, s, ev) => sc.placeAtomClick(s, ev), 'place atom'],
   ['*', L, '*', 'empty', (sc, s) => sc.selectClick(s), 'clear selection (Build: with shift/ctrl held)'],
@@ -58,6 +59,7 @@ function targetMatches(want, sc, s) {
     case 'hit': return !!hit;
     case 'atom': return hit?.type === 'atom';
     case 'bond': return hit?.type === 'bond';
+    case 'hatom': return hit?.type === 'atom' && core.mol.atoms[hit.index].el === 'H';
     case 'selatom': return hit?.type === 'atom' && core.selection.has(hit.index);
     case 'selection': {
       const n = core.selection.size;
@@ -88,7 +90,7 @@ function dispatch(table, sc, s, ev) {
 }
 
 const BTN = ['left', 'middle', 'right'];
-const TARGET = { any: '', empty: ' space', atom: ' atom', bond: ' bond', hit: ' atom/bond', selatom: ' selected atom', selection: ' on selection', selbond: ' selected bond' };
+const TARGET = { any: '', empty: ' space', atom: ' atom', hatom: ' H', bond: ' bond', hit: ' atom/bond', selatom: ' selected atom', selection: ' on selection', selbond: ' selected bond' };
 function helpFor(tool) {
   const line = (kind) => ([t, b, m, target, , text]) => {
     if (t !== '*' && t !== tool) return null;

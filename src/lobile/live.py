@@ -16,7 +16,7 @@ import numpy as np
 from skimage.measure import marching_cubes
 
 from lobile import basis
-from lobile.elements import BOHR_TO_ANGSTROM, HARTREE_TO_EV
+from lobile.elements import BOHR_TO_ANGSTROM, HARTREE_TO_EV, HARTREE_TO_KCAL, symbol_of
 from lobile.engines import tb
 from lobile.molecule import Molecule
 
@@ -43,6 +43,7 @@ class Session:
     history: list[dict] = field(default_factory=list)
     overlap_kind: str = "exact"
     ibo: dict | None = None  # {"coords": ..., "C": ..., "q": ...}
+    anti_pairs: dict = field(default_factory=dict)  # "ANTI:k" -> [i, j] (atoms of the antibond)
 
     def compute(self, mol: Molecule, method="GFN2-xTB", solvent=None) -> tb.TBResult:
         same = (
@@ -83,6 +84,26 @@ class Session:
             self.overlap_kind = "proxy"
         Cibo = None
         for key, t in list(self.tracked.items()):
+            if key.upper().startswith("ANTI:"):
+                # rebuild the antibonds of the same atom pair at the new geometry, keep the best match
+                from lobile.integrals import bond_orbitals, ibos, orth_basis
+
+                if Cibo is None:
+                    Cibo, q = ibos(np.array(self.numbers), new_coords, C[:, r.occupations > 0.5])
+                    self.ibo = {"coords": new_coords.copy(), "C": Cibo, "q": q}
+                sh, smh, aoa = orth_basis(np.array(self.numbers), new_coords)
+                pair = self.anti_pairs.get(key)
+                cands = [d for d in bond_orbitals(np.array(self.numbers), new_coords, Cibo, self.ibo["q"], pair,
+                                                  s_half=sh, aoatom=aoa) if d["xs"] is not None]
+                if not cands:
+                    del self.tracked[key]
+                    continue
+                cs = [smh @ d["xs"] for d in cands]
+                ov = [abs(t.coeffs @ X @ c) if self.overlap_kind == "exact" else abs(t.coeffs @ c) for c in cs]
+                j = int(np.argmax(ov))
+                c = cs[j] if t.coeffs @ cs[j] >= 0 else -cs[j]
+                self.tracked[key] = Tracked(t.label, cands[j]["ibo"], c.copy(), float(ov[j]))
+                continue
             if key.upper().startswith("IBO"):
                 if Cibo is None:
                     from lobile.integrals import ibos
@@ -110,6 +131,16 @@ class Session:
             raise RuntimeError("no calculation yet")
         if label in self.tracked:
             return self.tracked[label]
+        if label.upper().startswith("ANTI:"):
+            k = int(label.split(":")[1])
+            d = self._bond_entry(k)
+            c = self._orth()["smh"] @ d["xs"]
+            if c[np.argmax(np.abs(c))] < 0:
+                c = -c
+            self.anti_pairs[label] = d["atoms"]
+            t = Tracked(label, k, c)
+            self.tracked[label] = t
+            return t
         if label.upper().startswith("IBO"):
             k = int(label.split(":")[1])
             ib = self.ibos()
@@ -129,6 +160,82 @@ class Session:
         return t
 
 
+def _session_orth(self) -> dict:
+    """S^(1/2), S^(-1/2), AO->atom map and the orthogonal-basis Fock matrix (cached per geometry)."""
+    from lobile.integrals import fock_orth, orth_basis
+
+    if getattr(self, "_orth_cache", None) is not None and np.array_equal(self._orth_cache["coords"], self.coords):
+        return self._orth_cache
+    sh, smh, aoa = orth_basis(np.array(self.numbers), self.coords)
+    r = self.result
+    self._orth_cache = {"coords": self.coords.copy(), "sh": sh, "smh": smh, "aoatom": aoa,
+                        "F": fock_orth(sh, r.coefficients, r.orbital_energies)}
+    return self._orth_cache
+
+
+def _session_bond_orbitals(self, atoms) -> list[dict]:
+    """Bonding / antibonding / lone-pair orbitals on the selected atoms, labelled for the UI."""
+    from lobile.integrals import bond_orbitals
+
+    ib, o = self.ibos(), self._orth()
+    sym = [symbol_of(int(z)) for z in self.numbers]
+    name = lambda d: "–".join(f"{sym[a]}{a + 1}" for a in d["atoms"])
+    greek = {"sigma": "σ", "pi": "π", "n": "n"}
+    out = []
+    for d in bond_orbitals(np.array(self.numbers), self.coords, ib["C"], ib["q"], atoms,
+                           s_half=o["sh"], aoatom=o["aoatom"]):
+        e = float(d["x"] @ o["F"] @ d["x"]) * HARTREE_TO_EV
+        out.append({"label": f"IBO:{d['ibo']}", "name": f"{greek[d['kind']]}({name(d)})", "kind": d["kind"],
+                    "occupied": True, "energy_ev": round(e, 3), "pol": d["pol"], "atoms": d["atoms"]})
+        if d["xs"] is not None:
+            es = float(d["xs"] @ o["F"] @ d["xs"]) * HARTREE_TO_EV
+            out.append({"label": f"ANTI:{d['ibo']}", "name": f"{greek[d['kind']]}*({name(d)})", "kind": d["kind"] + "*",
+                        "occupied": False, "energy_ev": round(es, 3), "pol": d["pol"][::-1], "atoms": d["atoms"]})
+    return out
+
+
+def _session_bond_entry(self, k: int) -> dict:
+    """The two-centre decomposition of IBO k (for building its antibond)."""
+    from lobile.integrals import bond_orbitals
+
+    ib, o = self.ibos(), self._orth()
+    pair = sorted(int(a) for a in np.argsort(-ib["q"][k])[:2])
+    for d in bond_orbitals(np.array(self.numbers), self.coords, ib["C"], ib["q"], pair,
+                           s_half=o["sh"], aoatom=o["aoatom"]):
+        if d["ibo"] == k and d["xs"] is not None:
+            return d
+    raise ValueError(f"IBO {k} is not a two-centre bond; it has no antibond")
+
+
+def _session_orbital_vector(self, label: str) -> np.ndarray:
+    """Orthogonal-basis vector of a tracked/bond orbital label (for couplings)."""
+    t = self.resolve(label)
+    return self._orth()["sh"] @ t.coeffs
+
+
+def _session_donor_acceptor(self, donor: str, acceptor: str) -> dict:
+    """NBO-style E(2) proxy between two orbital labels on the current GFN2 wavefunction."""
+    from lobile.integrals import e2
+
+    o = self._orth()
+    d = e2(o["F"], self._orbital_vector(donor), self._orbital_vector(acceptor))
+    return {"F_da_kcal": round(d["F_da"] * HARTREE_TO_KCAL, 2), "E2_kcal": round(d["E2"] * HARTREE_TO_KCAL, 2),
+            "e_donor_ev": round(d["e_donor"] * HARTREE_TO_EV, 3), "e_acceptor_ev": round(d["e_acceptor"] * HARTREE_TO_EV, 3),
+            "method": f"{self.result.method}, NBO-style E(2) proxy (IBO bonds, two-hybrid antibonds)"}
+
+
+def _session_orbital_info(self, label: str, t: Tracked) -> dict:
+    """Energy (eV), occupation and display name for any label the UI can show."""
+    r = self.result
+    up = label.upper()
+    if up.startswith(("IBO", "ANTI:")):
+        x = self._orth()["sh"] @ t.coeffs
+        e = float(x @ self._orth()["F"] @ x) * HARTREE_TO_EV
+        return {"energy_ev": round(e, 3), "occupation": 2.0 if up.startswith("IBO") else 0.0, "now_called": label}
+    return {"energy_ev": round(float(r.orbital_energies[t.index] * HARTREE_TO_EV), 3),
+            "occupation": float(r.occupations[t.index]), "now_called": orbital_label(r, t.index)}
+
+
 def _session_ibos(self) -> dict:
     """IBOs for the current geometry (cached per geometry)."""
     from lobile.integrals import ibos
@@ -143,6 +250,12 @@ def _session_ibos(self) -> dict:
 
 
 Session.ibos = _session_ibos
+Session._orth = _session_orth
+Session.bond_orbitals = _session_bond_orbitals
+Session._bond_entry = _session_bond_entry
+Session._orbital_vector = _session_orbital_vector
+Session.donor_acceptor = _session_donor_acceptor
+Session.orbital_info = _session_orbital_info
 
 
 def index_for_label(r: tb.TBResult, label: str) -> int:

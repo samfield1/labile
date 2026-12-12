@@ -17,6 +17,10 @@ export function mount(ctx, body) {
   const wire = h('input', { type: 'checkbox' });
   let current = null; // label being shown
   let lastData = null;
+  let second = null; // optional second orbital drawn with it (e.g. acceptor next to donor)
+  let secondData = null;
+  const pairInfo = h('div', { class: 'mono' });
+  const iboList = h('div');
   let inflight = false, queued = false;
 
   async function show(label, { recompute = true } = {}) {
@@ -36,10 +40,15 @@ export function mount(ctx, body) {
       draw();
       const ms = (performance.now() - t0).toFixed(0);
       const renamed = d.now_called !== label && !label.startsWith('#');
-      info.innerHTML = `${label}: #${d.index} · ${d.energy_ev.toFixed(3)} eV · occ ${d.occupation.toFixed(1)} · ${d.method}<br>` +
+      info.innerHTML = `${names[label] || label}: #${d.index} · ${d.energy_ev.toFixed(3)} eV · occ ${d.occupation.toFixed(1)} · ${d.method}<br>` +
         (renamed ? `<span class="warn">tracked orbital is now ${d.now_called} (rank changed; overlap ${d.overlap})</span><br>` : `overlap with previous frame ${d.overlap}<br>`) +
         `grid ${d.grid.shape.join('×')} · ${d.seconds_grid * 1000 | 0}+${d.seconds_mesh * 1000 | 0} ms server · ${ms} ms total`;
       ui.emit('orbital', d);
+      if (second && second !== label) {
+        secondData = await fetchOrbital(second);
+        draw();
+        await pairReport();
+      }
       highlight();
     } catch (e) { ui.error(e); } finally {
       inflight = false;
@@ -49,9 +58,46 @@ export function mount(ctx, body) {
   function draw() {
     if (!lastData) return;
     viewer.setSurface(lastData, { opacity: parseFloat(opacity.value), wire: wire.checked });
+    if (secondData) viewer.setSurface(secondData, { opacity: parseFloat(opacity.value), wire: wire.checked, keep: true, posColor: 0x22c55e, negColor: 0xfacc15 });
+  }
+  const fetchOrbital = (label) => post('/api/orbital', {
+    molecule: core.toJSON(), method: core.method, solvent: core.solvent, label,
+    iso: parseFloat(iso.value), spacing: parseFloat(quality.value), recompute: false,
+    max_points: quality.value === '0.2' ? 110 : 72,
+  });
+  // second orbital: drawn green/yellow on top of the first; if one is filled and the other empty,
+  // report the donor -> acceptor coupling (NBO-style E(2) proxy on the GFN2 wavefunction)
+  async function showSecond(label) {
+    if (!current) return show(label);
+    second = label;
+    try {
+      secondData = await fetchOrbital(label);
+      draw();
+      await pairReport();
+      highlight();
+    } catch (e) { ui.error(e); }
+  }
+  const nameOf = (label) => names[label] || label;
+  async function pairReport() {
+    pairInfo.innerHTML = '';
+    if (!lastData || !secondData) return;
+    const a = { label: current, d: lastData }, b = { label: second, d: secondData };
+    const filled = (x) => x.d.occupation > 1;
+    if (filled(a) === filled(b)) {
+      pairInfo.innerHTML = `<span class="muted">${nameOf(current)} (blue/red) + ${nameOf(second)} (green/yellow). Pick one filled and one empty orbital for a donor→acceptor number.</span>`;
+      return;
+    }
+    const [don, acc] = filled(a) ? [a, b] : [b, a];
+    try {
+      const r = await post('/api/donor_acceptor', { donor: don.label, acceptor: acc.label });
+      pairInfo.innerHTML = `<b>${nameOf(don.label)} → ${nameOf(acc.label)}</b>: E(2) ≈ ${r.E2_kcal.toFixed(2)} kcal/mol · |F| ${Math.abs(r.F_da_kcal).toFixed(1)} kcal/mol · gap ${(r.e_acceptor_ev - r.e_donor_ev).toFixed(2)} eV<br><span class="muted">${r.method}</span>`;
+    } catch (e) { ui.error(e); }
   }
   function highlight() {
-    for (const tr of table.querySelectorAll('tr[data-label]')) tr.classList.toggle('sel', tr.dataset.label === current);
+    for (const tr of [...table.querySelectorAll('tr[data-label]'), ...iboList.querySelectorAll('tr[data-label]')]) {
+      tr.classList.toggle('sel', tr.dataset.label === current);
+      tr.classList.toggle('sel2', tr.dataset.label === second);
+    }
   }
   function renderTable(sp) {
     table.innerHTML = '';
@@ -66,17 +112,39 @@ export function mount(ctx, body) {
   }
   ui.on('sp', renderTable);
   // IBOs
-  const iboList = h('div');
+  const names = {}; // label -> display name (σ(C1–N2), σ*(…), n(N2))
+  const clearSecond = () => { second = null; secondData = null; pairInfo.innerHTML = ''; };
+  const iboRow = (label, cells, title = '') => h('tr', { class: 'click', 'data-label': label, title, onclick: () => { clearSecond(); show(label); } },
+    ...cells.map((c) => h('td', {}, c)),
+    h('td', {}, h('button', { class: 'mini', title: 'add as a second orbital (green/yellow), e.g. the acceptor next to a donor', onclick: (e) => { e.stopPropagation(); showSecond(label); } }, '+')));
   async function listIBOs() {
+    const sel = core.selectionOrdered();
     try {
-      const d = await post('/api/ibos', { molecule: core.toJSON(), method: core.method, solvent: core.solvent });
       iboList.innerHTML = '';
-      const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'IBO'), h('th', {}, 'character'), h('th', {}, 'top IAO charges')));
-      for (const o of d.ibos) {
-        t.append(h('tr', { class: 'click', 'data-label': `IBO:${o.index}`, onclick: () => show(`IBO:${o.index}`) },
-          h('td', {}, o.index), h('td', {}, o.label), h('td', {}, o.top.map(([a, q]) => `${core.mol.atoms[a].el}${a + 1}:${q.toFixed(2)}`).join(' '))));
+      if (sel.length === 1 || sel.length === 2) {
+        const d = await post('/api/bond_orbitals', { molecule: core.toJSON(), atoms: sel, method: core.method, solvent: core.solvent });
+        const what = sel.map((i) => core.mol.atoms[i].el + (i + 1)).join('–');
+        const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'orbital'), h('th', {}, 'eV'), h('th', {}, 'polarisation'), h('th', {})));
+        for (const o of d.orbitals) {
+          names[o.label] = o.name;
+          t.append(iboRow(o.label, [o.name, o.energy_ev.toFixed(2), o.pol.map((x) => x.toFixed(2)).join(' / ')],
+            o.occupied ? 'filled (bond or lone pair): click to show' : 'empty antibond: click to show'));
+        }
+        if (!d.orbitals.length) t.append(h('tr', {}, h('td', { colspan: 4, class: 'muted' }, 'no two-centre bond here (partial bond, 3-centre or not bonded)')));
+        iboList.append(h('div', {}, h('b', {}, what), h('span', { class: 'muted' }, sel.length === 2 ? ' bond orbitals' : ' lone pairs and bonds')), t,
+          h('div', { class: 'muted' }, `Click a row to show it; "+" adds it in green/yellow. A filled + empty pair gives an E(2) estimate. IBOs on ${d.method}; σ*/π* are built from the same two hybrids (NBO construction); energies are Fock diagonals.`));
+        highlight();
+        return;
       }
-      iboList.append(t, h('div', { class: 'muted' }, `Intrinsic bond orbitals (Knizia 2013) on ${d.method}: IAOs = orthogonalised GFN2 minimal basis, Pipek–Mezey-type p=4 localisation. Click to draw; tracked across edits like canonical MOs.`));
+      const d = await post('/api/ibos', { molecule: core.toJSON(), method: core.method, solvent: core.solvent });
+      const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'IBO'), h('th', {}, 'character'), h('th', {}, 'top IAO charges'), h('th', {})));
+      for (const o of d.ibos) {
+        names[`IBO:${o.index}`] = o.label;
+        t.append(iboRow(`IBO:${o.index}`, [o.index, o.label, o.top.map(([a, q]) => `${core.mol.atoms[a].el}${a + 1}:${q.toFixed(2)}`).join(' ')]));
+      }
+      iboList.append(h('div', { class: 'muted' }, 'Tip: click a bond (or one atom) first to list just its σ/π, σ*/π* and lone pairs.'), t,
+        h('div', { class: 'muted' }, `Intrinsic bond orbitals (Knizia 2013) on ${d.method}: IAOs = orthogonalised GFN2 minimal basis, Pipek–Mezey-type p=4 localisation. Tracked across edits like canonical MOs.`));
+      highlight();
     } catch (e) { ui.error(e); }
   }
   iso.oninput = () => { isoV.textContent = (+iso.value).toFixed(3); };
@@ -86,20 +154,20 @@ export function mount(ctx, body) {
   quality.onchange = () => current && show(current, { recompute: false });
   const liveUpdate = debounce(() => { if (liveOrb.checked && current && !core.streaming) show(current); }, 60);
   core.on('change', (d) => {
-    if (d?.load) { current = null; lastData = null; viewer.clearSurfaces(); post('/api/untrack', {}); info.textContent = ''; return; }
+    if (d?.load) { current = null; lastData = null; clearSecond(); iboList.innerHTML = ''; viewer.clearSurfaces(); post('/api/untrack', {}); info.textContent = ''; return; }
     if (d?.geometry || d?.topology) liveUpdate();
   });
   // after a job finishes, refresh the shown orbital
   ui.on('sp', () => { if (current && liveOrb.checked) show(current, { recompute: false }); });
 
   body.append(
-    row(...['HOMO-1', 'HOMO', 'LUMO', 'LUMO+1'].map((l) => btn(l, () => show(l))), btn('Hide', () => { current = null; viewer.clearSurfaces(); info.textContent = ''; })),
+    row(...['HOMO-1', 'HOMO', 'LUMO', 'LUMO+1'].map((l) => btn(l, () => show(l))), btn('Hide', () => { current = null; clearSecond(); viewer.clearSurfaces(); info.textContent = ''; })),
     row(h('label', {}, 'iso', iso), isoV),
     row(h('label', {}, 'opacity', opacity)),
     row(h('label', {}, 'grid', quality), h('label', { title: 'follow identity and phase across edits' }, track, 'track'), h('label', { title: 'redraw while editing' }, liveOrb, 'live'), h('label', {}, wire, 'mesh')),
     info, table,
-    row(btn('IBOs (bond orbitals)', listIBOs, 'localised orbitals: bonds and lone pairs, IboView-style')),
-    iboList,
+    row(btn('IBOs (bond orbitals)', listIBOs, 'Localised orbitals. Select a bond (or one atom) first to list its σ/π, σ*/π* and lone pairs; with nothing selected, lists every IBO.')),
+    pairInfo, iboList,
     row(btn('Export Molden', async () => {
       try { const text = await post('/api/export', { molecule: core.toJSON(), fmt: 'molden', method: core.method }); const { download } = await import('./util.js'); download('lobile.molden', text); } catch (e) { ui.error(e); }
     }, 'GFN2 orbitals in Molden format: open in IboView, Multiwfn, Avogadro, IQmol')),

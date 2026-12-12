@@ -165,3 +165,89 @@ def ibo_label(q: np.ndarray, symbols, cutoff: float = 0.15) -> str:
     if len(idx) == 2:
         return f"{names[0]}–{names[1]} bond"
     return "–".join(names) + " 3c"
+
+
+# ---- bond-centred orbitals and donor -> acceptor couplings ----------------------------------
+#
+# A two-centre IBO in the orthogonalised minimal basis is, to good approximation,
+#   sigma = a h_A + b h_B        (h_A, h_B normalised hybrids on atoms A and B, a^2 + b^2 = 1)
+# and its antibond is the orthogonal combination of the same two hybrids,
+#   sigma* = b h_A - a h_B.
+# This is the NBO construction (Reed, Curtiss, Weinhold, Chem. Rev. 1988) applied to IBOs on
+# a GFN2 wavefunction. The donor -> acceptor stabilisation uses the NBO second-order formula
+#   E(2) = 2 F_da^2 / (F_aa - F_dd)
+# with F the GFN2 Fock matrix in the same orthogonal basis. It is a PROXY for NBO E(2): real
+# NBO uses NAOs from a full-basis SCF; here the basis is GFN2's minimal valence set and the
+# antibond has no delocalisation tails. Trends (anti vs syn, which bond donates) are the use.
+
+
+def orth_basis(numbers, coords_ang):
+    """S^(1/2), S^(-1/2) and the AO->atom map for the GFN2 basis at this geometry."""
+    S = overlap(numbers, coords_ang)
+    w, v = np.linalg.eigh(S)
+    return v @ np.diag(np.sqrt(w)) @ v.T, v @ np.diag(1 / np.sqrt(w)) @ v.T, ao_atom(numbers)
+
+
+def ao_l(numbers) -> np.ndarray:
+    """Angular momentum of each AO (tblite order)."""
+    out = []
+    for z in numbers:
+        for sh in basis.shells_for(int(z)):
+            out += [sh.l] * (2 * sh.l + 1)
+    return np.array(out)
+
+
+def fock_orth(s_half: np.ndarray, C: np.ndarray, eps: np.ndarray) -> np.ndarray:
+    """Fock matrix in the Lowdin-orthogonalised AO basis from the canonical MOs (C^T S C = 1)."""
+    U = s_half @ C
+    return U @ np.diag(eps) @ U.T
+
+
+def bond_orbitals(numbers, coords_ang, C_ibo: np.ndarray, q: np.ndarray, atoms, *,
+                  s_half=None, aoatom=None) -> list[dict]:
+    """Bonds (sigma/pi) and their antibonds on a selected pair, or lone pairs and bonds of one atom.
+
+    Returns dicts with kind ('sigma', 'pi', 'n'), ibo index, atoms, polarisation (a^2, b^2),
+    and orthogonal-basis vectors 'x' (bond) and 'xs' (antibond, None for lone pairs).
+    """
+    if s_half is None or aoatom is None:
+        s_half, _, aoatom = orth_basis(numbers, coords_ang)
+    lmask = ao_l(numbers)
+    atoms = [int(a) for a in atoms]
+    out = []
+    for k in range(q.shape[0]):
+        top = [int(a) for a in np.argsort(-q[k])[:2]]
+        x = s_half @ C_ibo[:, k]
+        if q[k, top[0]] > 0.8:  # one-centre: lone pair
+            if top[0] in atoms and len(atoms) == 1:
+                out.append({"kind": "n", "ibo": k, "atoms": [top[0]], "pol": [1.0], "x": x, "xs": None})
+            continue
+        if q[k, top[0]] + q[k, top[1]] < 0.8 or q[k, top[1]] < 0.1:
+            continue  # three-centre or diffuse: not a two-centre bond
+        pair = sorted(top)
+        if len(atoms) == 2 and pair != sorted(atoms):
+            continue
+        if len(atoms) == 1 and atoms[0] not in pair:
+            continue
+        i, j = pair
+        xa = np.where(aoatom == i, x, 0.0)
+        xb = np.where(aoatom == j, x, 0.0)
+        a, b = np.linalg.norm(xa), np.linalg.norm(xb)
+        ha, hb = xa / a, xb / b
+        n = np.hypot(a, b)
+        a, b = a / n, b / n
+        s_char = max(float((ha[lmask == 0] ** 2).sum()), float((hb[lmask == 0] ** 2).sum()))
+        out.append({"kind": "sigma" if s_char > 0.05 else "pi", "ibo": k, "atoms": [i, j],
+                    "pol": [round(a * a, 3), round(b * b, 3)], "x": x, "xs": b * ha - a * hb})
+    order = {"sigma": 0, "pi": 1, "n": 2}
+    out.sort(key=lambda d: (order[d["kind"]], d["ibo"]))
+    return out
+
+
+def e2(F: np.ndarray, x_donor: np.ndarray, x_acceptor: np.ndarray) -> dict:
+    """NBO-style second-order donor -> acceptor estimate (Hartree). See the note above: a proxy."""
+    fda = float(x_donor @ F @ x_acceptor)
+    ed = float(x_donor @ F @ x_donor)
+    ea = float(x_acceptor @ F @ x_acceptor)
+    gap = ea - ed
+    return {"F_da": fda, "e_donor": ed, "e_acceptor": ea, "E2": 2 * fda * fda / gap if gap > 1e-6 else float("nan")}

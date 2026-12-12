@@ -166,13 +166,19 @@ def fragment(body: dict):
     from rdkit import Chem
     from rdkit.Chem import AllChem
 
-    smi = body["smiles"]
+    smi = body["smiles"].strip()
     rd = Chem.MolFromSmiles(smi)
     if rd is None:
         raise HTTPException(400, f"bad SMILES {smi}")
     dummies = [a.GetIdx() for a in rd.GetAtoms() if a.GetAtomicNum() == 0]
+    if not dummies:  # no attachment point given: attach through the first atom written
+        smi = "[*]" + smi
+        rd = Chem.MolFromSmiles(smi)
+        if rd is None:
+            raise HTTPException(400, f"cannot attach through the first atom of {body['smiles']}; mark the attachment with *")
+        dummies = [a.GetIdx() for a in rd.GetAtoms() if a.GetAtomicNum() == 0]
     if len(dummies) != 1:
-        raise HTTPException(400, "fragment SMILES needs exactly one [*] attachment point")
+        raise HTTPException(400, f"{len(dummies)} attachment points (*) in {smi}; use exactly one")
     rdh = Chem.AddHs(rd)
     for a in rdh.GetAtoms():  # embed the dummy as an H stand-in
         if a.GetAtomicNum() == 0:
@@ -286,14 +292,37 @@ def orbital(body: dict):
     meshes.update({
         "label": label,
         "index": t.index,
-        "now_called": live.orbital_label(r, t.index),
         "overlap": round(t.overlap, 3),
-        "energy_ev": round(float(r.orbital_energies[t.index] * 27.211386245988), 3),
-        "occupation": float(r.occupations[t.index]),
         "method": r.method,
-        "atom_share": live.atom_contributions(r, m.numbers, t.index),
+        **s.orbital_info(label, t),
     })
+    if not label.upper().startswith(("IBO", "ANTI:")):
+        meshes["atom_share"] = live.atom_contributions(r, m.numbers, t.index)
     return meshes
+
+
+@app.post("/api/bond_orbitals")
+def api_bond_orbitals(body: dict):
+    """Bonding/antibonding orbitals of a selected bond (2 atoms), or lone pairs + bonds of 1 atom."""
+    m = _mol(body["molecule"])
+    atoms = [int(a) for a in body.get("atoms", [])]
+    if len(atoms) not in (1, 2):
+        raise HTTPException(400, "select one atom or one bond (two atoms)")
+    s = _session(body.get("client"))
+    if body.get("recompute", True) or s.result is None:
+        s.compute(m, body.get("method", "GFN2-xTB"), body.get("solvent"))
+    return {"orbitals": s.bond_orbitals(atoms), "method": s.result.method,
+            "note": "IBOs on GFN2 (IAO = orthogonalised minimal basis); antibonds are the orthogonal "
+                    "two-hybrid combination (NBO construction); energies are Fock diagonals."}
+
+
+@app.post("/api/donor_acceptor")
+def api_donor_acceptor(body: dict):
+    """NBO-style E(2) proxy between two shown orbitals (donor occupied, acceptor empty)."""
+    s = _session(body.get("client"))
+    if s.result is None:
+        raise HTTPException(400, "no calculation yet")
+    return s.donor_acceptor(body["donor"], body["acceptor"])
 
 
 @app.post("/api/ibos")
