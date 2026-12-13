@@ -3,7 +3,7 @@
 Full write-up is in `benchmarks/ts20/RESULTS.md`, with draft figures in `figures/ts20_*.png`. The
 night's timeline is in `docs/NIGHT-LOG.md`. Everything is on branch `overnight-viewer`.
 
-## Headline (87 published DFT TSs; 12 competing pairs from 9 total syntheses; xTB + r2SCAN-3c, gas phase)
+## Headline (87 published DFT TSs; 12 competing pairs from 8 total syntheses; xTB + r2SCAN-3c, gas phase)
 
 1. **Partly true: the theory holds once the conformer is right.** A restrained minimum with the
    half bonds held is the DFT TS to within 0.08 Å on the reaction centre (0.13 Å for all heavy

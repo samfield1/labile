@@ -47,7 +47,7 @@ These are the design, not preferences. Changing one changes the project.
   because shared xtb restart files are the classic way to corrupt a parallel run.
 - `src/lobile/orbitals.py` — Molden parsing, frontier selection, phase alignment, tracking.
 - `src/lobile/__main__.py` — `lobile energy | bonds | compare | orbitals`.
-- `tests/test_core.py` — 12 tests. The xtb ones skip automatically when xtb is absent.
+- `tests/` — 29 tests. The xtb ones skip automatically when xtb is absent.
 
 ## Environment
 
@@ -69,24 +69,26 @@ psi4, orca, pyscf or openbabel; do not write code that assumes them without inst
 - When a method is a proxy for the real quantity, the docstring says so and says what the real
   one is. `overlap_matrix` is the current example.
 
-## Known gaps, roughly in value order
+## Status and known gaps (updated 2026-12-13)
 
-- **No viewer.** This is the whole point of the project and none of it exists. Rendering a lobe
-  needs the `[GTO]` block from the Molden file plus a grid; the parser currently reads `[MO]`
-  only. Three.js or py3Dmol in a browser, driven by a small local server.
-- **No transition state search and no IRC driver.** `compare` differences two geometries you
-  already have. Nothing finds a saddle point. xtb has `--path`, which is the cheap first move.
+Built: the browser editor (`lobile serve`, three.js, float bonds drawn dotted), the partial-bond
+force field and TS minimize (`tsff.py`), the GFN1 restrained relax with calibrated half bonds
+(`tsclean.py`), in-process tblite, tracked orbitals from the `[GTO]` block, and the 87-TS
+benchmark (`benchmarks/ts20/`). The headline result and its caveats live in
+`benchmarks/ts20/RESULTS.md` and `docs/SUBMISSION.md`; quote numbers from there, not from memory.
+The `demo` branch hides everything except Minimize, GFN TS and the major/minor box
+(`web/features.json`).
+
+Gaps, roughly in value order:
+
+- **Conformer choice from a bare drawing.** Big flexible TSs land in other conformers (9/12,
+  noisy). Counter-ions move because metal contacts are not drawn; next step is drawn metal
+  contacts as float bonds, plus r2SCAN-3c rescoring of the last few candidates.
 - **No structure-from-image.** `prep.from_image` raises with the candidates named (MolScribe,
-  DECIMER). The path that works today is ChemDraw CDXML, or `~/claude-lab/scripts/pdf2cdxml.py`
-  for vector figures in PDFs.
-- **Orbital overlap is a proxy** (identity for `S`). Good between adjacent frames, not across a
-  coarse scan.
-- **No AO decomposition.** The regiochemistry argument in the ideas bag needs per-atom orbital
-  amplitude, which needs the basis block too.
-- **No fragment-orbital mixing, no NBO E(2), no EDA-NOCV.** These were in the original sketch and
-  none of them are started.
-- `PARTIAL_LO = 0.15` currently flags some 1,3 interactions as partial bonds. Tune against real
-  transition states before trusting the count.
+  DECIMER). CDXML works today.
+- **Orbital overlap is a proxy** (identity for `S`). Good between adjacent frames only.
+- **No fragment-orbital mixing, no NBO E(2), no EDA-NOCV.**
+- `PARTIAL_LO = 0.15` flags some 1,3 interactions as partial bonds.
 
 ## Related
 

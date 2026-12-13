@@ -14,9 +14,9 @@ energy should rank competing diastereomeric TSs.
 ## Data
 
 - 87 published DFT TSs. 28 are older references (Boger/Houk tetrazine cascade, two Diels–Alders, a
-  Beckmann). 59 come from 18 total syntheses of 2025–26 (JACS, JACS Au, Angew, Org Lett, Chem Sci,
+  Beckmann). 59 come from 12 total syntheses of 2025–26 (20 screened) (JACS, JACS Au, Angew, Org Lett, Chem Sci,
   Science), extracted from SI PDFs and XYZ files by `extract_si.py` + `build_refs.py`.
-- 12 competing pairs come from 9 papers, with the published ΔΔG‡ (10 numeric, 2 sign-only) and the
+- 12 competing pairs come from 8 papers, with the published ΔΔG‡ (10 numeric, 2 sign-only) and the
   experimental ratio (`data/ts20/pairs.json`).
 - Train/test split by paper, fixed before any engine ran:
   - test = leptosphin, cyclolignans, pseudolaric, spiroaspertrione, acaulone, daphnepapytone;

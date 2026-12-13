@@ -194,7 +194,7 @@ energies are compared against the authors' DFT ΔΔG‡.
   JACS/Angew/OL/Chem Sci/Science papers with computed d.r.-determining TSs, 2 publish no TS
   coordinates at all (laetevirenol, arnicenone), 1 prints two structures side by side so the
   columns interleave (owerreine), 1 splits a TS across a page break with headers mid-block
-  (spiroaspertrione), and none states charge/multiplicity next to every structure. 18 papers ->
+  (spiroaspertrione), and none states charge/multiplicity next to every structure. 12 papers ->
   59 usable TSs after an automatic extractor plus per-paper checks.
 - **xtb's open-shell bond orders** (lobile bug, found by the ts20 radicals): tblite returns the
   spin-resolved Wiberg matrix with a mislabelled shape; summing the "spin" axis gave nonsense for

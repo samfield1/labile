@@ -1,93 +1,117 @@
 # lobile
 
-**lobe** + **labile**. Orbital lobes, and bonds that are neither there nor not there.
+**lobe** + **labile**: orbital lobes, and bonds that are neither there nor not there.
 
-A structure goes in. Seconds later you have an energy, a table of *partial* bond orders, and
-frontier orbitals you can watch move. Built for the moment in group meeting when someone asks
-"is that step even downhill" and the honest answer is currently "I'll run it tonight".
+lobile is a 3D molecular editor where a bond order is a float. You draw a transition state the way
+it appears in a mechanism scheme, with forming and breaking bonds as half bonds, and one button
+turns it into a 3D structure and an energy in seconds.
 
-Three things it treats as first class, which the usual stack does not:
+## The result
 
-1. **Partial bonds.** A bond order is a float. A transition state is not made of single and
-   double bonds, it is made of a bond at 0.42 and another at 0.61, and that pair *is* the step.
-   `bonds.py` has no integer bond type anywhere in it.
-2. **Live frontier orbitals.** HOMO, HOMO-1, LUMO, LUMO+1 along a path, with the phase pinned
-   and the identity tracked by maximum overlap, so an avoided crossing shows up as a crossing
-   rather than as a mislabelled frame.
-3. **Preparation.** Getting from what a chemist has (a drawing, a SMILES, a figure in a PDF) to
-   something an engine will accept, including the charge, which nothing carries reliably.
+lobile was tested on **87 published DFT transition states**. 59 of them come from **12 total
+syntheses published in 2025–26**, out of 20 papers screened and taken as found (not chosen for
+how well lobile did on them). Those papers contain **12 pairs of competing diastereomeric
+transition states**, from 8 papers, and in each pair experiment says which product wins.
 
-## Status
+For each TS, lobile builds a **restrained minimum** (GFN1-xTB, half bonds held at calibrated
+lengths, about 3 s). It is not a saddle point. We then asked one question: does that structure
+predict which diastereomer wins?
 
-Working today: SMILES / mol / sdf / CDXML to 3D, GFN2-xTB energies and optimizations, Wiberg
-bond orders with partial-bond classification, bond-order differencing between two geometries,
-Molden parsing, frontier selection, phase alignment, and overlap tracking. 12 tests pass.
+| energy evaluated on lobile's structure | right winner | one-sided sign test | MAE vs published ΔΔG‡ |
+|---|---|---|---|
+| GFN2-xTB single point (instant) | **10 / 12** | p = 0.019 | 1.3 kcal/mol |
+| r2SCAN-3c DFT single point (~1.5 min) | **12 / 12** | **p = 0.00024** | 1.5 kcal/mol |
+| *for comparison:* r2SCAN-3c on the authors' published DFT TS | 10 / 12 | p = 0.019 | 1.5 kcal/mol |
 
-Not built: the viewer, transition state search, the IRC driver, and structure-from-image. See
-the gaps section of `CLAUDE.md`.
+- The restrained structure sits **0.08 Å** from the published saddle on the reacting atoms and
+  0.13 Å over all heavy atoms (median, n = 85).
+- At the DFT level it is as good an input as the published TS: same MAE, and every sign right.
 
-## Install
+These are **DFT-ready transition state structures in seconds**: a 2D drawing in, and a structure
+out that a DFT single point turns into the right selectivity call.
+
+Scope: the structures start from the authors' conformer. This project tests the ladder of theory
+(how cheap can the TS structure be before the answer changes), not conformer search. From a
+drawing with no 3D input, conformer choice is the remaining gap, and it is measured and reported
+in [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md).
+
+![12 competing pairs: lobile instant energies vs published DFT](figures/ts20_pairs.png)
+
+## Read next
+
+| document | for |
+|---|---|
+| [`docs/SUBMISSION.md`](docs/SUBMISSION.md) | The project write-up: question, gap, method, results, rigour, limits |
+| [`docs/PRIOR-ART.md`](docs/PRIOR-ART.md) | What exists, what we measured of it, and where the gap is |
+| [`docs/PRESENTATION.md`](docs/PRESENTATION.md) | Talk outline, demo script, Q&A prep |
+| [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md) | Every table and number from the benchmark, generated from the raw results |
+| [`docs/GAP-EVIDENCE.md`](docs/GAP-EVIDENCE.md) | Every prior-art evaluation and every failure, logged as it happened |
+
+## Run the demo
 
 ```bash
 uv sync
+uv run lobile serve          # opens http://127.0.0.1:8771
 ```
 
-Needs [xtb](https://github.com/grimme-lab/xtb) on PATH (`crest` too, for conformers later).
-Both are already installed on this machine.
+1. Open **Files & examples** and pick a transition state from the **TS benchmark** groups. Pair
+   members are listed first, tagged "(pair N major/minor)". The paper's reaction class and a DOI
+   link appear under the picker.
+2. Press **GFN TS** (key `T`): this runs the GFN1-xTB restrained relax with calibrated half bonds,
+   then a GFN2-xTB single point, which is exactly the benchmark protocol.
+   **Minimize** (key `M`) is the partial-bond force field: a TS-shaped structure in under a
+   second, with no quantum chemistry.
+3. Press **Store as major**, load the other member of the pair, press GFN TS, then **Store as
+   minor**. The box shows ΔE = E(minor) − E(major) in kcal/mol, whether the sign is right, and
+   the published ΔΔG‡ and experimental ratio.
 
-## Use
+The `demo` branch shows only these two buttons. The full editor, with tracked frontier orbitals,
+reaction paths, frequencies, scans and restraints, is on `overnight-viewer`.
+
+Requires `xtb` on PATH for the command-line tools. The editor uses tblite in-process.
+
+## Command line
 
 ```bash
 lobile energy "CC(=O)OC"                 # SMILES in, optimized energy and partial bonds out
 lobile energy drawn.cdxml --solvent thf
-lobile energy mol.sdf --charge -1 --single-point
-lobile bonds ts.xyz                      # the partial bond table
-lobile compare reactant.xyz product.xyz  # which bonds are forming and breaking
-lobile orbitals ts.xyz --depth 3         # frontier orbital table
+lobile bonds ts.xyz                      # partial bond table (Wiberg orders as floats)
+lobile compare reactant.xyz product.xyz  # which bonds form and break
+lobile orbitals ts.xyz --depth 3         # tracked frontier orbitals
 ```
 
-```
-$ lobile energy "CC(=O)OC"
-prepared : prepared.xyz  charge +0  uhf 0  COC(C)=O
-energy   : -17.619762 Eh
-gap      : 5.19 eV
-bonds    : 11 above the noise floor, 1 partial
-```
+## Design commitments
 
-As a library:
+1. **A bond order is a float.** There is no integer bond type anywhere in the code. A transition
+   state is a bond at 0.42 and another at 0.61, and that pair *is* the step.
+2. **Orbitals are tracked, not indexed.** "HOMO" is a position in a sorted list, and it changes
+   hands at avoided crossings. lobile follows orbitals by maximum overlap and pins their phase.
+3. **Preparation is the product.** The quantum chemistry takes seconds. The half hour goes to
+   drawing the molecule and getting the charge right. Charge is always explicit, never guessed.
 
-```python
-from lobile import prep
-from lobile.engines import xtb
-from lobile.orbitals import OrbitalSet, follow
+## Repository map
 
-p = prep.from_smiles("C=CC=C", out="s/diene.xyz")
-r = xtb.run(p.xyz, charge=p.charge)
-print(r.energy_hartree, [str(b) for b in r.bonds.partial()])
-
-orbs = OrbitalSet.from_molden(r.molden)
-print(orbs.frontier(depth=2), orbs.gap_ev)
-```
+| path | what |
+|---|---|
+| `src/lobile/tsff.py` | partial-bond force field, TS minimize, spectator-topology guard |
+| `src/lobile/tsclean.py` | GFN1 restrained relax with calibrated half-bond lengths; Sella refinement |
+| `src/lobile/bonds.py` | float bond orders, partial-bond classification |
+| `src/lobile/embed.py`, `prep.py` | drawing / SMILES / CDXML → 3D with explicit charge and multiplicity |
+| `src/lobile/engines/` | tblite (in-process GFN1/GFN2) and the xtb driver |
+| `src/lobile/orbitals.py`, `basis.py` | Molden parsing, GTO evaluation, orbital tracking and phase |
+| `src/lobile/server.py`, `web/` | the browser editor (three.js) |
+| `benchmarks/ts20/` | the 87-TS benchmark: SI extraction, drawings, engines, DFT single points, figures |
+| `benchmarks/methods/` | prior-art evaluations (fast methods, ReaxFF, EVB/SEAM, Q2MM) |
+| `data/ts20/` | reference TSs, competing pairs, paper metadata (DOIs) |
+| `tests/` | 29 tests: `uv run pytest` |
 
 ## Honest limits
 
-- **GFN2 is a screen, not a result.** Semiempirical energies are for ranking and for deciding
-  what deserves DFT. Do not put one in a paper.
-- **Bond orders are method dependent.** A GFN2 Wiberg order is not comparable to a DFT one.
-  Compare numbers computed the same way or do not compare them.
-- **The partial window is a convention.** `PARTIAL_LO = 0.15` currently flags some 1,3
-  interactions as partial bonds, which is a tuning question, not physics. Methyl acetate reports
-  one.
-- **Orbital tracking uses a proxy overlap.** The real quantity is `c_i^T S c_j`; this uses the
-  identity for `S`, which assumes the basis functions did not move. Fine between adjacent IRC
-  frames, not fine across a coarse scan. Fixing it means reading the `[GTO]` block and doing the
-  two-centre integrals.
-- **The conformer search is crude.** ETKDG plus MMFF ranking exists to hand xtb something
-  reasonable. For a flexible molecule, run CREST, or this will quietly give you a mediocre one.
-
-## Why this and not a transition state predictor
-
-Because that race is already crowded. React-OT, Duan's MLIP benchmark work, Heid's barrier
-prediction and Reiher's continual-learning reaction networks are all live, and none of them has
-an interactive front end. The opening is the interaction and evaluation layer, not another
-predictor. `~/hackathon-winter-2026/ideas/PRIOR-ART-REPORT.md` has the citations.
+- **Electronic energies, gas phase, single points.** The published numbers are free energies in
+  solvent. The structures were checked by DFT single points, not re-optimised to the saddle.
+- **12 pairs is a small sample.** The p-values are one-sided sign tests against coin flipping.
+  They say the signal is real; they do not give the error bars of a large benchmark.
+- **The conformer comes from the authors.** From a drawing alone, the button gets 9/12 with a
+  noisy MAE of 5 kcal/mol, because large flexible TSs land in other conformers.
+- **The half-bond lengths are a calibration**, fitted on a training split of papers and reported
+  on held-out papers.
