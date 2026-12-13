@@ -118,11 +118,29 @@ kcal/mol vs DFT ΔΔG‡):
 | M4 + M6 | 6/12, 4.9 | 6/12, 6.8 |
 | ceiling + M4 + M6 | 6/12, 4.2 | 5/12, 3.8 |
 
-Adding the authors' own conformer to the pool and letting xTB pick drops 10/12 to 6/12. So the
-bottleneck for instant selectivity is **conformer ranking by xTB**, not the TS-shaping step and
-not the search. More search makes it worse. M4's 9/12 is partly luck: a shallower search that
-happens to stay near drawn-in conformers. The next step is a better conformer-ranking energy for
-the final few candidates (a DFT or ML single point on 5–10 structures), not a better embedder.
+Adding the authors' own conformer to the pool and letting xTB pick drops 10/12 to 6/12. So
+instant selectivity is limited by **conformer choice**, not by the TS-shaping step. M4's 9/12
+partly reflects a shallower search that stays near the drawn-in conformers.
+
+**Whose conformer ranking is wrong?** As an independent check, AIMNet2 (an ML potential trained on
+ωB97M-D3, closed-shell, H/B/C/N/O/F/Si/P/S/Cl/As/Se/Br/I) rescored the same structures as single
+points (`results/aimnet2/`):
+
+| M6 (CREST) vs authors' conformer, both GFN2-relaxed | n | CREST conformer lower | within 0.5 | authors' lower |
+|---|---|---|---|---|
+| AIMNet2 SP | 51 | 26 | 8 | 17 |
+| GFN2 SP | 51 | 27 | 8 | 16 |
+
+The two methods agree almost one for one. So "xTB ranks conformers wrongly" is **not** shown. The
+equally likely reading is that the published TS is often not the lowest conformer under these
+restraints. In that case the DFT ΔΔG‡ we score against depends on the authors' conformer choice,
+and a broader search would revise it.
+
+Only DFT on the CREST conformers can separate the two readings. That is the decisive follow-up:
+r2SCAN-3c or the authors' functional, about 5 structures × 12 pairs.
+
+AIMNet2 covers only 4 of the 12 pairs (Li, Na, K reagents and radicals fall outside it), so its
+pair-level selectivity (4/4 on every pool) is not informative.
 
 ## Measurement 3: basin check (Sella from the structure)
 

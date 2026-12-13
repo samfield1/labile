@@ -18,11 +18,15 @@ night's timeline is in `docs/NIGHT-LOG.md`. Everything is on branch `overnight-v
    - Selectivity from the drawing: 9/12 sign, 5.3 kcal/mol MAE (M4, GFN2 SP). That is a real but
      noisy signal.
    - Constrained CREST improves the structure (core 0.46 → 0.37 Å) but not the selectivity (6/12).
-   - **The bottleneck is xTB conformer ranking, not search.**
-     - After CREST, GFN2 puts 41 of 75 wrong conformers *below* the authors'.
-     - Put the authors' conformer into the pool and let GFN2 pick the lowest: selectivity drops
+   - **The bottleneck is conformer choice, and it is not clear that xTB is the one at fault.**
+     - After CREST, GFN2 puts 41 of 75 "wrong" conformers *below* the authors'.
+     - AIMNet2 (ωB97M-D3-trained ML) agrees with GFN2 case by case (26 vs 27 of 51).
+     - Put the authors' conformer into the pool and let xTB pick the lowest: selectivity drops
        10/12 → 6/12.
-     - Fix: rescore the final 5–10 candidates with a better energy. See "Search or method?" in
+     - Two readings remain: xTB and AIMNet2 share a bias, or the published TS conformers are often
+       not the lowest, which would make the reference ΔΔG‡ conformer-dependent.
+     - Deciding between them needs DFT single points on about 60 structures (CREST conformers of
+       the 12 pairs). That is worth asking for as the first job today. See "Search or method?" in
        RESULTS.md.
 3. **Speed.** The partial-bond FF alone gives a TS-shaped structure in 0.35 s, with the same core
    error as the 15 s GFN1 button.
@@ -62,9 +66,9 @@ worth it.
 3. **Evidence.** 87 TSs from 2025–26 total syntheses. With the right conformer the instant energy
    calls the diastereoselectivity 10/12, beating GFN2 at the DFT geometries.
 4. **Honest gap.** From the drawing alone, conformer choice in big flexible systems costs you
-   (9/12, noisy). We showed the gap is xTB's conformer ranking, not search: hand it the authors'
-   conformer among others and it picks wrong. So the next build is a better rescoring energy on a
-   handful of candidates. The prior art (SEAM, EVB, ReaxFF, Q2MM) either
+   (9/12, noisy). The gap is conformer choice. Two independent cheap methods (GFN2 and AIMNet2)
+   both say many published TS conformers are not the lowest. That is either a shared bias or a
+   finding about the references; a few DFT single points decide which. The prior art (SEAM, EVB, ReaxFF, Q2MM) either
    needs per-reaction parameters or cannot type half the molecules (`docs/GAP-EVIDENCE.md`).
 5. **Demo.** Draw Diels–Alder endo and exo, press M, compare energies.
 
