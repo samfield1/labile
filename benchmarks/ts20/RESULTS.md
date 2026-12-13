@@ -364,3 +364,21 @@ dE = E(minor) - E(major), GFN1-xTB electronic energy, gas phase, kcal/mol, lowes
 | M6/GFN2 | train | 6 | 3/6 | 6.6 | -0.80 |
 | M6/GFN2 | test | 6 | 3/6 | 3.8 | 0.43 |
 | M6/GFN2 | all | 12 | 6/12 | 4.9 | -0.04 |
+
+## Figure: `figures/ts20_pairs.png`
+
+**(a)** The 12 competing pairs. ΔE = E(minor) − E(major) from restrained minima started in the
+authors' conformer, plotted against the published DFT ΔΔG‡. The lowest TS is taken on each side.
+- Blue: GFN2 single point on the GFN1 restrained minimum.
+- Green: r2SCAN-3c single point on the GFN2 restrained minimum.
+- Grey lines join the two levels for each pair.
+- Open markers are wrong-sign predictions.
+- The two aogacillin pairs report only which product is favoured, so they sit in their own panel.
+
+**(b)** Four pairs drawn from the GFN1 restrained minima that give the blue values. Major and minor
+are aligned on the reaction core and use one scale per column. Dashed bonds are forming or
+breaking. C–H hydrogens are hidden except on and next to the reacting atoms. The RMSD is
+reaction-centre RMSD to the published TS.
+
+Pair 4 (pgd2 5l, reversed selectivity) is the case GFN2 misses and r2SCAN-3c recovers. All
+energies are electronic, gas phase.

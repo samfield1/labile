@@ -164,9 +164,212 @@ def fig_overlay(res):
     return fig
 
 
+# ---------------------------------------------------------------- selectivity with the structures
+CPK = {"C": "#4a4a4a", "H": "#f2f2f2", "O": "#d23c3c", "N": "#3060c8", "Si": "#c8a064", "B": "#e8a0a0",
+       "Li": "#8a4fbf", "Na": "#8a4fbf", "K": "#8a4fbf", "S": "#d8b830", "Cl": "#40a040", "Br": "#8a3a1a",
+       "I": "#6a2a8a", "F": "#80c080"}
+RAD = {"H": 0.31, "Li": 1.28, "B": 0.84, "C": 0.76, "N": 0.71, "O": 0.66, "F": 0.57, "Na": 1.66, "Si": 1.11,
+       "S": 1.05, "Cl": 1.02, "K": 2.03, "Br": 1.20, "I": 1.39}
+R2_C = CEIL_C  # r2SCAN-3c, one rung up
+SHOW = [("04-leptosphin", "HPESW aldol", "aldol, 19:1"),
+        ("07-pgd2", "5-exo radical cyclization (5a)", "radical 5-exo, ≥20:1"),
+        ("06-cyclolignans", "radical cyclization 7q (tBu)", "radical cyclization, >20:1"),
+        ("07-pgd2", "5-exo radical cyclization (5l, rev", "radical 5-exo, reversed")]
+
+
+def _xyz(r):
+    L = [ln.split() for ln in r["xyz"].strip().split("\n")]
+    return [x[0] for x in L], np.array([[float(v) for v in x[1:]] for x in L])
+
+
+def _pair_numbers():
+    """Per pair: published ddG, GFN2 SP on the GFN1 restrained minimum (oracle), r2SCAN-3c SP on the
+    GFN2 restrained minimum (oracle2); both minima start in the authors' conformer. Lowest TS per side."""
+    pairs = json.loads((HERE.parents[1] / "data" / "ts20" / "pairs.json").read_text())
+    g = {json.loads(x)["ts"]: json.loads(x) for x in (HERE / "results" / "gfn2" / "oracle.jsonl").read_text().splitlines()}
+    r2 = {}
+    for ln in (HERE / "dftsp" / "energies.txt").read_text().splitlines():
+        n, *_, v = ln.split()
+        t, e = n.rsplit("__", 1)
+        if e == "oracle2":
+            r2[t] = float(v)
+    out = []
+    for p in pairs:
+        def side(ks, f):
+            return min(ks, key=f)
+        fg = lambda k: g[k]["E_GFN2-xTB"]  # noqa: E731
+        ma, mi = side(p["major"], fg), side(p["minor"], fg)
+        ma2, mi2 = side(p["major"], r2.get), side(p["minor"], r2.get)
+        out.append({**p, "gfn2": (fg(mi) - fg(ma)) * HARTREE_KCAL, "r2": (r2[mi2] - r2[ma2]) * HARTREE_KCAL,
+                    "ts_major": ma, "ts_minor": mi, "rec_major": g[ma], "rec_minor": g[mi]})
+    return out
+
+
+def _draw_ts(ax, el, X, pairs, R, c0, title, sub):
+    """Ball-and-stick in a fixed projection R (3x3) about c0, depth-sorted. Forming/breaking bonds dashed
+    in the focal colour; C-H hydrogens hidden."""
+    n = len(el)
+    D = np.linalg.norm(X[:, None] - X[None], axis=-1)
+    rc = np.array([RAD.get(e, 1.0) for e in el])
+    pset = {tuple(sorted(p)) for p in pairs}
+    bond = (D < 1.2 * (rc[:, None] + rc[None])) & ~np.eye(n, dtype=bool)
+    for i, j in pset:
+        bond[i, j] = bond[j, i] = False
+    react = {a for p in pset for a in p}
+    near = react | {j for a in react for j in range(n) if bond[a, j]}
+    hide = {i for i in range(n) if el[i] == "H" and any(bond[i, j] and el[j] == "C" for j in range(n))
+            and not any(bond[i, j] for j in near) and i not in react}
+    Q = (X - c0) @ R.T
+    items = []
+    for i in range(n):
+        if i not in hide:
+            items.append((Q[i, 2], "a", i))
+    for i in range(n):
+        for j in range(i + 1, n):
+            if bond[i, j] and i not in hide and j not in hide:
+                items.append(((Q[i, 2] + Q[j, 2]) / 2 - 0.01, "b", (i, j)))
+    for d, kind, k in sorted(items, key=lambda t: t[0]):
+        if kind == "b":
+            i, j = k
+            m = (Q[i, :2] + Q[j, :2]) / 2
+            for a, end in ((i, m), (j, m)):
+                ax.plot([Q[a, 0], end[0]], [Q[a, 1], end[1]], color=CPK.get(el[a], "#999"), lw=2.2,
+                        solid_capstyle="round", zorder=2 + d * 0.01)
+            ax.plot(Q[[i, j], 0], Q[[i, j], 1], color="k", lw=2.9, zorder=1.9 + d * 0.01, alpha=0.35)
+        else:
+            e = el[k]
+            ax.scatter(Q[k, 0], Q[k, 1], s=(9 if e == "H" else 22) * (1 + 0.04 * d), color=CPK.get(e, "#999"),
+                       edgecolor="k", linewidth=0.35, zorder=2.005 + d * 0.01)
+    for i, j in pset:
+        ax.plot(Q[[i, j], 0], Q[[i, j], 1], color=FOCAL_C, lw=1.6, ls=(0, (1.6, 1.2)), zorder=50)
+    vis = [i for i in range(n) if i not in hide]
+    ax._q = Q[vis, :2]
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title(title, loc="center", fontsize=6, pad=1)
+    ax.text(0.5, -0.02, sub, transform=ax.transAxes, ha="center", va="top", fontsize=6)
+
+
+def _frame(Xa, core, el=None):
+    """View down the lowest-variance axis of the heavy atoms (least overlap), centred on the core."""
+    c0 = Xa[core].mean(0)
+    heavy = [i for i in range(len(Xa)) if el is None or el[i] != "H"]
+    _, _, vt = np.linalg.svd(Xa[heavy] - Xa[heavy].mean(0))
+    R = np.array([vt[0], vt[1], np.cross(vt[0], vt[1])])
+    return R, c0
+
+
+def _kabsch_onto(Y, X, idx):
+    a, b = Y[idx] - Y[idx].mean(0), X[idx] - X[idx].mean(0)
+    u, _, vt = np.linalg.svd(a.T @ b)
+    Rm = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ vt))]) @ vt
+    return (Y - Y[idx].mean(0)) @ Rm + X[idx].mean(0)
+
+
+def fig_pairs():
+    apply_figure_style(sizes=(8, 7, 6))
+    rows = _pair_numbers()
+    refs = json.loads((HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
+    fig = plt.figure(figsize=(7.2, 6.8))
+    gs = fig.add_gridspec(2, 1, height_ratios=[1.0, 1.15], hspace=0.32)
+    top = gs[0].subgridspec(1, 2, width_ratios=[2.2, 1.0], wspace=0.08)
+    a = fig.add_subplot(top[0])
+    s_ax = fig.add_subplot(top[1], sharey=a)
+    num = [r for r in rows if r["ddG"] is not None]
+    sgn = [r for r in rows if r["ddG"] is None]
+    a.axhspan(-6, 0, color="#eeeeee", zorder=0)
+    a.text(13.8, -0.5, "wrong sign", ha="right", va="top", fontsize=6, color="#555555")
+    a.plot([0, 14], [0, 14], color="k", lw=0.6, ls=":", zorder=1)
+    a.text(12.2, 12.9, "y = x", fontsize=6, ha="right", va="bottom", rotation=0)
+    show_idx = {}
+    for k, (paper, step, _) in enumerate(SHOW, 1):
+        for r in rows:
+            if r["paper"] == paper and r["step"].startswith(step):
+                show_idx[id(r)] = k
+    for r in num:
+        a.plot([r["ddG"]] * 2, [r["gfn2"], r["r2"]], color="#bbbbbb", lw=0.7, zorder=2)
+        a.scatter(r["ddG"], r["r2"], s=20, marker="D", color=R2_C if r["r2"] > 0 else "white",
+                  edgecolor=R2_C, linewidth=1.0, zorder=3)
+        a.scatter(r["ddG"], r["gfn2"], s=24, color=FOCAL_C if r["gfn2"] > 0 else "white",
+                  edgecolor=FOCAL_C, linewidth=1.1, zorder=4)
+        if id(r) in show_idx:
+            k = show_idx[id(r)]
+            txt = {1: (7.3, 3.0), 2: (3.6, 3.3), 3: (3.6, 5.6), 4: (0.5, -2.9)}[k]
+            a.annotate(str(k), (r["ddG"], r["gfn2"]), xytext=txt, textcoords="data", fontsize=7,
+                       fontweight="bold", ha="center", va="center",
+                       arrowprops=dict(arrowstyle="-", lw=0.5, color="#444444", shrinkA=4, shrinkB=3))
+    a.set_xlim(-0.3, 14.2)
+    a.set_ylim(-4.5, 20)
+    a.set_xlabel("published DFT ΔΔG‡ (kcal/mol)")
+    a.set_ylabel("ΔE minor − major (kcal/mol)")
+    a.set_title("Restrained minima in the authors' conformer reproduce the published selectivity",
+                loc="left")
+    gn = sum(r["gfn2"] > 0 for r in rows)
+    rn = sum(r["r2"] > 0 for r in rows)
+    gm = np.mean([abs(r["gfn2"] - r["ddG"]) for r in num])
+    rm = np.mean([abs(r["r2"] - r["ddG"]) for r in num])
+    a.scatter([], [], s=24, color=FOCAL_C, label=f"GFN2 single point: {gn}/{len(rows)} signs, MAE {gm:.1f}")
+    a.scatter([], [], s=20, marker="D", color=R2_C, label=f"r2SCAN-3c single point: {rn}/{len(rows)}, MAE {rm:.1f}")
+    a.scatter([], [], s=24, color="white", edgecolor="#666666", label="open = wrong sign")
+    a.legend(loc="upper left", frameon=False, fontsize=6, handletextpad=0.3)
+    for k, r in enumerate(sgn):
+        x = k
+        s_ax.scatter(x, r["r2"], s=20, marker="D", color=R2_C if r["r2"] > 0 else "white", edgecolor=R2_C, lw=1.0, zorder=3)
+        s_ax.scatter(x, r["gfn2"], s=24, color=FOCAL_C if r["gfn2"] > 0 else "white", edgecolor=FOCAL_C, lw=1.1, zorder=4)
+        s_ax.plot([x, x], [r["gfn2"], r["r2"]], color="#bbbbbb", lw=0.7, zorder=2)
+    s_ax.axhspan(-6, 0, color="#eeeeee", zorder=0)
+    s_ax.set_xlim(-0.7, len(sgn) - 0.3)
+    s_ax.set_xticks(range(len(sgn)), [r["step"].split("(")[-1].rstrip(")") for r in sgn])
+    s_ax.set_xlabel("aogacillin aldol\n(sign only, no ΔΔG‡)")
+    s_ax.tick_params(axis="y", labelleft=False)
+    panel_letter(a, "a", dx=-0.09, dy=1.04)
+    # structures
+    bot = gs[1].subgridspec(2, 4, hspace=0.32, wspace=0.08)
+    for c, (paper, step, label) in enumerate(SHOW):
+        r = next(x for x in rows if x["paper"] == paper and x["step"].startswith(step))
+        ref = refs[r["ts_major"]]
+        elA, XA = _xyz(r["rec_major"])
+        elB, XB = _xyz(r["rec_minor"])
+        core = ref["core"]
+        refB = refs[r["ts_minor"]]
+        same = elA == elB
+        if same:
+            XB = _kabsch_onto(XB, XA, core)
+        R, c0 = _frame(XA, core, elA)
+        Rb, cb = (R, c0) if same else _frame(XB, refB["core"], elB)
+        for row, (el, X, rr, RR, cc, prs) in enumerate(
+                ((elA, XA, r["rec_major"], R, c0, ref["pairs"]),
+                 (elB, XB, r["rec_minor"], Rb, cb, refB["pairs"] if not same else ref["pairs"]))):
+            ax = fig.add_subplot(bot[row, c])
+            title = f"{c + 1}  {label}" if row == 0 else ""
+            sub = f"{rr['ts'].split('__')[-1]}\n{rr['core_rmsd']:.2f} Å from DFT TS"
+            _draw_ts(ax, el, X, prs, RR, cc, title, sub)
+            ax._col = c
+            if c == 0:
+                ax.text(-0.04, 0.5, ["major", "minor"][row], transform=ax.transAxes, rotation=90,
+                        ha="right", va="center", fontsize=7)
+            if row == 0 and c == 0:
+                panel_letter(ax, "b", dx=-0.12, dy=1.1)
+        wrong = " ✗" if r["gfn2"] <= 0 else ""
+        ax.text(0.5, -0.24, f"DFT ΔΔG‡ {r['ddG']:.1f}\nGFN2 {r['gfn2']:+.1f}{wrong} · r2SCAN-3c {r['r2']:+.1f}",
+                transform=ax.transAxes, ha="center", va="top", fontsize=6)
+    # one scale per column (major and minor directly comparable); boxes fixed so captions align
+    for col in range(len(SHOW)):
+        pair_ax = [x for x in fig.axes if getattr(x, "_col", None) == col]
+        span = max(float(np.ptp(x._q, axis=0).max()) for x in pair_ax) / 2 + 0.5
+        for x in pair_ax:
+            c = (x._q.max(0) + x._q.min(0)) / 2
+            x.set_adjustable("datalim")
+            x.set_xlim(c[0] - span, c[0] + span)
+            x.set_ylim(c[1] - span, c[1] + span)
+    fig.savefig(OUT / "ts20_pairs.png", dpi=300, bbox_inches="tight")
+    return fig
+
+
 if __name__ == "__main__":
     res = load()
     fig_fidelity(res)
     fig_selectivity()
     fig_overlay(res)
+    fig_pairs()
     print("wrote", sorted(p.name for p in OUT.glob("ts20_*.png")))
