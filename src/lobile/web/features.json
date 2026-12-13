@@ -52,7 +52,7 @@
   },
   {
    "name": "compute",
-   "title": "Compute (GFN2-xTB)",
+   "title": "Compute (GFN1-xTB default)",
    "side": "right",
    "enabled": true,
    "open": true

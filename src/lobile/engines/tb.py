@@ -8,7 +8,7 @@ orbitals move" possible.
 Threading: tblite's OpenMP pool costs seconds to spin up on WSL and buys nothing for molecules
 this size, so OMP_NUM_THREADS is pinned to 1 here unless the caller set it.
 
-Method label for every number out of this module: the `method` field ("GFN2-xTB" by default).
+Method label for every number out of this module: the `method` field ("GFN1-xTB" by default).
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from dataclasses import dataclass
 import numpy as np
 from tblite.interface import Calculator
 
+from lobile import basis
 from lobile.elements import ANGSTROM_TO_BOHR, BOHR_TO_ANGSTROM
 from lobile.molecule import Molecule
 
@@ -89,7 +90,7 @@ class TB:
         *,
         charge: int = 0,
         uhf: int = 0,
-        method: str = "GFN2-xTB",
+        method: str = "GFN1-xTB",
         solvent: str | None = None,
         accuracy: float = 1.0,
         etemp: float = 300.0,
@@ -116,6 +117,7 @@ class TB:
         return calc
 
     def compute(self, coords_ang: np.ndarray) -> TBResult:
+        basis.use(self.method)  # coefficients and the real-space basis must come from one method
         xyz = np.asarray(coords_ang, dtype=float).reshape(-1, 3) * ANGSTROM_TO_BOHR
         with _LOCK:
             if self._calc is None:
@@ -158,7 +160,7 @@ def _wbo(raw) -> np.ndarray:
 _CACHE: dict[tuple, TB] = {}
 
 
-def calculator_for(mol: Molecule, method: str = "GFN2-xTB", solvent: str | None = None) -> TB:
+def calculator_for(mol: Molecule, method: str = "GFN1-xTB", solvent: str | None = None) -> TB:
     key = (tuple(mol.numbers.tolist()), mol.charge, mol.uhf, method, solvent)
     tb = _CACHE.get(key)
     if tb is None:
@@ -169,5 +171,5 @@ def calculator_for(mol: Molecule, method: str = "GFN2-xTB", solvent: str | None 
     return tb
 
 
-def singlepoint(mol: Molecule, method: str = "GFN2-xTB", solvent: str | None = None) -> TBResult:
+def singlepoint(mol: Molecule, method: str = "GFN1-xTB", solvent: str | None = None) -> TBResult:
     return calculator_for(mol, method, solvent).compute(mol.coords)

@@ -1,21 +1,28 @@
-"""GFN2-xTB basis functions in real space, so orbitals can be drawn.
+"""GFN1-/GFN2-xTB basis functions in real space, so orbitals can be drawn.
 
 tblite returns MO coefficients but not the basis. The basis is per element and fixed by the
-method, so it is pulled once from an xtb Molden file per element and cached under
-`~/.cache/lobile/`. GFN2 uses a minimal valence STO-nG basis; xtb writes the contracted Gaussians
-it actually uses in the `[GTO]` block.
+method (GFN1 and GFN2 differ: GFN1 gives H a 1s + 2s pair, GFN2 a single 1s), so it is pulled once
+per element and method from an xtb Molden file (`--gfn 1` or `--gfn 2`) and cached under
+`~/.cache/lobile/gfn<n>-basis.json`. xtb writes the contracted Gaussians it actually uses in the
+`[GTO]` block.
+
+Which basis is active is a context variable (`use`, `using`), set by `tb.singlepoint` and the live
+session, so coefficients and basis can't silently disagree. IPEA1-xTB has its own, larger basis
+(21 AOs on formamide vs 18 for GFN1) that xtb does not export, so orbitals are not drawn for it.
 
 AO order follows tblite: per shell, s; p as (y, z, x), i.e. real spherical m = -1, 0, +1; d as
 m = -2..2, i.e. (xy, yz, z2, xz, x2-y2). Verified against xtb's own Molden coefficients for
-formamide (identical up to a global sign).
+formamide (identical up to a global sign), for both GFN1 and GFN2 (2026-12-12).
 """
 
 from __future__ import annotations
 
+import contextvars
 import json
 import shutil
 import subprocess
 import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,7 +30,39 @@ import numpy as np
 
 from lobile.elements import ANGSTROM_TO_BOHR, symbol_of
 
-CACHE = Path.home() / ".cache" / "lobile" / "gfn2-basis.json"
+CACHE_DIR = Path.home() / ".cache" / "lobile"
+_LEVEL: contextvars.ContextVar[int] = contextvars.ContextVar("lobile_basis_level", default=1)
+_SHELLS: dict[tuple[int, int], list] = {}
+
+
+def level_of(method: str | None) -> int:
+    """GFN basis level for a method label: 1 for GFN1-xTB, 2 for GFN2-xTB, 0 = no basis (IPEA1)."""
+    m = (method or "").upper()
+    if m.startswith("IPEA"):
+        return 0
+    return 1 if m.startswith("GFN1") else 2
+
+
+def use(method: str | None) -> None:
+    """Make `method`'s basis the active one in the current context (request/thread)."""
+    _LEVEL.set(level_of(method))
+
+
+@contextmanager
+def using(method: str | None):
+    tok = _LEVEL.set(level_of(method))
+    try:
+        yield
+    finally:
+        _LEVEL.reset(tok)
+
+
+def current() -> int:
+    return _LEVEL.get()
+
+
+def _cache_path(level: int) -> Path:
+    return CACHE_DIR / f"gfn{level}-basis.json"
 L_OF = {"s": 0, "p": 1, "d": 2, "f": 3}
 
 
@@ -59,16 +98,16 @@ def _parse_gto_first_atom(text: str) -> list[tuple[int, list[float], list[float]
     return shells
 
 
-def _fetch_element(z: int) -> list[tuple[int, list[float], list[float]]]:
+def _fetch_element(z: int, level: int) -> list[tuple[int, list[float], list[float]]]:
     exe = shutil.which("xtb")
     if exe is None:
-        raise RuntimeError("xtb is needed once per element to read the GFN2 basis")
+        raise RuntimeError(f"xtb is needed once per element to read the GFN{level} basis")
     with tempfile.TemporaryDirectory(prefix="lobile-basis-") as tmp:
         t = Path(tmp)
         (t / "a.xyz").write_text(f"1\n\n{symbol_of(z)} 0 0 0\n")
         uhf = z % 2
         subprocess.run(
-            [exe, "a.xyz", "--gfn", "2", "--uhf", str(uhf), "--molden"],
+            [exe, "a.xyz", "--gfn", str(level), "--uhf", str(uhf), "--molden"],
             cwd=t, capture_output=True, text=True, timeout=120, check=False,
             env={"OMP_NUM_THREADS": "1", "PATH": "/usr/local/bin:/usr/bin:/bin"},
         )
@@ -78,9 +117,10 @@ def _fetch_element(z: int) -> list[tuple[int, list[float], list[float]]]:
         return _parse_gto_first_atom(molden.read_text())
 
 
-def _load_cache() -> dict:
-    if CACHE.exists():
-        return json.loads(CACHE.read_text())
+def _load_cache(level: int) -> dict:
+    path = _cache_path(level)
+    if path.exists():
+        return json.loads(path.read_text())
     return {}
 
 
@@ -90,13 +130,21 @@ def _primitive_overlap(a: np.ndarray, l: int) -> np.ndarray:
     return (2 * s / np.add.outer(a, a)) ** (l + 1.5)
 
 
-def shells_for(z: int) -> list[Shell]:
-    cache = _load_cache()
+def shells_for(z: int, level: int | None = None) -> list[Shell]:
+    """Contracted shells of element z in the active (or given) GFN basis."""
+    level = current() if level is None else level
+    if level == 0:
+        raise ValueError("orbitals can't be drawn for IPEA1-xTB: its basis isn't exported by xtb; "
+                         "use GFN1-xTB or GFN2-xTB for orbitals")
+    hit = _SHELLS.get((level, z))
+    if hit is not None:
+        return hit
+    cache = _load_cache(level)
     key = str(z)
     if key not in cache:
-        cache[key] = _fetch_element(z)
-        CACHE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE.write_text(json.dumps(cache))
+        cache[key] = _fetch_element(z, level)
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        _cache_path(level).write_text(json.dumps(cache))
     out = []
     for l, exps, cs in cache[key]:
         e = np.array(exps)
@@ -105,6 +153,7 @@ def shells_for(z: int) -> list[Shell]:
         c = np.array(cs) / _prim_norm(e, l)
         norm = float(c @ _primitive_overlap(e, l) @ c)
         out.append(Shell(l, e, c / np.sqrt(norm)))
+    _SHELLS[(level, z)] = out
     return out
 
 
@@ -131,7 +180,7 @@ def _angular(l: int, x, y, z) -> list[np.ndarray]:
         s3 = np.sqrt(3.0)
         return [s3 * x * y, s3 * y * z, (2 * z * z - x * x - y * y) / 2, s3 * x * z,
                 s3 / 2 * (x * x - y * y)]
-    raise NotImplementedError("f functions do not occur in GFN2 for supported elements")
+    raise NotImplementedError("f functions do not occur in GFN1/GFN2 for supported elements")
 
 
 def ao_values(numbers, coords_ang, points_bohr: np.ndarray) -> np.ndarray:
@@ -188,7 +237,7 @@ def mo_on_grid(numbers, coords_ang, coefficients: np.ndarray, grid: Grid, chunk=
 
 def write_cube(path, numbers, coords_ang, grid: Grid, values: np.ndarray, comment="lobile") -> None:
     c = np.asarray(coords_ang) * ANGSTROM_TO_BOHR
-    lines = [comment, "MO values, GFN2-xTB", f"{len(numbers):5d} " + " ".join(
+    lines = [comment, f"MO values, GFN{current()}-xTB", f"{len(numbers):5d} " + " ".join(
         f"{v:12.6f}" for v in grid.origin)]
     for k in range(3):
         vec = [0.0, 0.0, 0.0]

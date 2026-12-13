@@ -25,10 +25,14 @@ from lobile.elements import symbol_of
 _L = {0: 0, 1: 1, 2: 2}
 
 
-@cache
 def _pyscf_basis(z: int):
+    return _pyscf_basis_level(z, basis.current())
+
+
+@cache
+def _pyscf_basis_level(z: int, level: int):
     out = []
-    for sh in basis.shells_for(z):
+    for sh in basis.shells_for(z, level):
         out.append([sh.l] + [[float(e), float(c)] for e, c in zip(sh.exps, sh.coefs)])
     return out
 

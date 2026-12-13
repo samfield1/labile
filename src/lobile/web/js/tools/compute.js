@@ -1,4 +1,4 @@
-// Compute: GFN2-xTB in-process (tblite). Single point, relax, Quick clean (partial bonds ->
+// Compute: GFN1-xTB (default) in-process (tblite). Single point, relax, Quick clean (partial bonds ->
 // Pauling targets -> restrained relax), Auto-TS (assemble, clean, scan, Sella, freq), Sella,
 // and xtb GFN-FF through the binary. Optimiser frames stream back and animate the structure.
 // Every energy shown carries its method.
@@ -6,7 +6,7 @@ import { h, row, btn, debounce, fmtE, PAULING } from './util.js';
 
 export function mount(ctx, body) {
   const { core, post, job, ui } = ctx;
-  const method = h('select', { title: 'Level of theory for every number in this panel. GFN2-xTB is semi-empirical tight binding: fast, fine for geometries and qualitative orbitals, not parameterised for TS energies.' }, ...['GFN2-xTB', 'GFN1-xTB', 'IPEA1-xTB'].map((m) => h('option', { value: m }, m)));
+  const method = h('select', { title: 'Level of theory for every number in this panel. GFN1-xTB is the default: in our 28-TS benchmark it held 17 DFT saddles vs 9 for GFN2. Both are semi-empirical tight binding, fine for geometries and qualitative orbitals, not parameterised for TS energies.' }, ...['GFN1-xTB', 'GFN2-xTB', 'IPEA1-xTB'].map((m) => h('option', { value: m }, m)));
   const solvent = h('select', { title: 'Implicit solvent (ALPB continuum model) for every calculation here' }, h('option', { value: '' }, 'gas phase'),
     ...['water', 'acetonitrile', 'methanol', 'dmso', 'thf', 'toluene', 'dichloromethane', 'chloroform', 'benzene', 'acetone', 'dmf'].map((s) => h('option', { value: s }, `ALPB ${s}`)));
   method.onchange = () => { core.method = method.value; invalidate(); };
@@ -88,7 +88,7 @@ export function mount(ctx, body) {
 
   body.append(
     row(method, solvent),
-    row(btn('Single point', () => singlepoint(), 'Energy, charges, Wiberg orders and orbitals at the current geometry. Nothing moves. ~ms with GFN2-xTB. Key: E'), h('label', { title: 'Recompute the single point (energy, orbitals) after every edit' }, live, 'live')),
+    row(btn('Single point', () => singlepoint(), 'Energy, charges, Wiberg orders and orbitals at the current geometry. Nothing moves. ~ms with GFN1-xTB. Key: E'), h('label', { title: 'Recompute the single point (energy, orbitals) after every edit' }, live, 'live')),
     row(
       btn('Relax', () => run('relax', {}, 'relax'), 'Minimise to the nearest energy minimum (reactant, product, intermediate). Partial bonds are NOT held, so a TS sketch will collapse. Pinned restraints are kept.'),
       btn('Quick clean', () => run('clean', { k: parseFloat(k.value) }, 'quick clean'), 'Tidy a TS sketch: each partial bond is held at the length its order implies (fitted Pauling relation) while everything else relaxes. Fast; does not find the saddle point. Key: Q'),

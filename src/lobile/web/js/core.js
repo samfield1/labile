@@ -118,7 +118,7 @@ export class EditorCore extends Emitter {
     this.undoStack = [];
     this.redoStack = [];
     this.element = 'C';
-    this.method = 'GFN2-xTB';
+    this.method = 'GFN1-xTB';
     this.solvent = null;
     this.wbo = null; // last computed Wiberg orders: Map "i-j" -> order
     this.energy = null; // {hartree, method}

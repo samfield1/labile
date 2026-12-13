@@ -52,7 +52,9 @@ def _session(cid: str | None) -> live.Session:
     cid = cid or "default"
     if cid not in SESSIONS:
         SESSIONS[cid] = live.Session()
-    return SESSIONS[cid]
+    s = SESSIONS[cid]
+    basis.use(s.method)  # orbital endpoints that skip recompute still draw in the session's basis
+    return s
 
 
 def _mol(d: dict) -> Molecule:
@@ -81,7 +83,7 @@ def index():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "methods": ["GFN2-xTB", "GFN1-xTB", "IPEA1-xTB"]}
+    return {"ok": True, "methods": ["GFN1-xTB", "GFN2-xTB", "IPEA1-xTB"]}
 
 
 # -- molecule I/O -------------------------------------------------------------------
@@ -116,7 +118,7 @@ def export(body: dict):
         rs = _restraints(body.get("restraints")) + tsclean.partial_bond_restraints(m)
         return PlainTextResponse(xtb_input(m, rs))
     if fmt == "molden":
-        r = tb.singlepoint(m, body.get("method", "GFN2-xTB"))
+        r = tb.singlepoint(m, body.get("method", "GFN1-xTB"))
         p = RUNS / f"export-{int(time.time() * 1000)}.molden"
         p.parent.mkdir(exist_ok=True)
         basis.write_molden(p, m.numbers, m.coords, r.coefficients, r.orbital_energies,
@@ -274,7 +276,7 @@ def singlepoint(body: dict):
     m = _mol(body["molecule"])
     s = _session(body.get("client"))
     t0 = time.time()
-    r = s.compute(m, body.get("method", "GFN2-xTB"), body.get("solvent"))
+    r = s.compute(m, body.get("method", "GFN1-xTB"), body.get("solvent"))
     out = r.summary()
     out["seconds"] = round(time.time() - t0, 4)
     out["wbo"] = [{"i": i, "j": j, "order": round(o, 3)} for (i, j), o in r.bond_orders(0.1).items()]
@@ -291,7 +293,7 @@ def orbital(body: dict):
     m = _mol(body["molecule"])
     s = _session(body.get("client"))
     if body.get("recompute", True) or s.result is None:
-        s.compute(m, body.get("method", "GFN2-xTB"), body.get("solvent"))
+        s.compute(m, body.get("method", "GFN1-xTB"), body.get("solvent"))
     label = body.get("label", "HOMO")
     t = s.resolve(label)
     meshes = live.isosurfaces(m, t.coeffs, iso=float(body.get("iso", 0.05)),
@@ -319,9 +321,9 @@ def api_bond_orbitals(body: dict):
         raise HTTPException(400, "select one atom or one bond (two atoms)")
     s = _session(body.get("client"))
     if body.get("recompute", True) or s.result is None:
-        s.compute(m, body.get("method", "GFN2-xTB"), body.get("solvent"))
+        s.compute(m, body.get("method", "GFN1-xTB"), body.get("solvent"))
     return {"orbitals": s.bond_orbitals(atoms), "method": s.result.method,
-            "note": "IBOs on GFN2 (IAO = orthogonalised minimal basis); antibonds are the orthogonal "
+            "note": f"IBOs on {s.result.method} (IAO = orthogonalised minimal basis); antibonds are the orthogonal "
                     "two-hybrid combination (NBO construction); energies are Fock diagonals."}
 
 
@@ -336,13 +338,13 @@ def api_donor_acceptor(body: dict):
 
 @app.post("/api/ibos")
 def api_ibos(body: dict):
-    """Intrinsic bond orbitals on GFN2 (IAO = orthogonalised minimal basis), labelled."""
+    """Intrinsic bond orbitals on the session method (IAO = orthogonalised minimal basis), labelled."""
     from lobile.integrals import ibo_label
 
     m = _mol(body["molecule"])
     s = _session(body.get("client"))
     if body.get("recompute", True) or s.result is None:
-        s.compute(m, body.get("method", "GFN2-xTB"), body.get("solvent"))
+        s.compute(m, body.get("method", "GFN1-xTB"), body.get("solvent"))
     ib = s.ibos()
     out = []
     for k in range(ib["C"].shape[1]):
@@ -357,13 +359,13 @@ def api_ibos(body: dict):
 def ibo_flow(body: dict):
     """Electron flow between two geometries (e.g. the ends of an IRC): match IBOs by exact
     overlap, return the ones whose charge centroid moved most, as arrows (Knizia & Klein,
-    Angew. Chem. 2015, but on GFN2 rather than DFT)."""
+    Angew. Chem. 2015, but on xTB rather than DFT)."""
     from lobile.integrals import cross_overlap, ibo_label, ibos
 
     m = _mol(body["molecule"])
     xa = np.array(body["from"])
     xb = np.array(body["to"])
-    method = body.get("method", "GFN2-xTB")
+    method = body.get("method", "GFN1-xTB")
     solvent = body.get("solvent")
     res = []
     sets = []
@@ -407,14 +409,14 @@ def untrack(body: dict):
 @app.post("/api/freq")
 def freq(body: dict):
     m = _mol(body["molecule"])
-    f = tsclean.frequencies(m, method=body.get("method", "GFN2-xTB"), solvent=body.get("solvent"))
+    f = tsclean.frequencies(m, method=body.get("method", "GFN1-xTB"), solvent=body.get("solvent"))
     return f.to_json(nmodes=int(body.get("nmodes", 20)))
 
 
 @app.post("/api/energy_rel")
 def energy_rel(body: dict):
-    a = tb.singlepoint(_mol(body["a"]), body.get("method", "GFN2-xTB"))
-    b = tb.singlepoint(_mol(body["b"]), body.get("method", "GFN2-xTB"))
+    a = tb.singlepoint(_mol(body["a"]), body.get("method", "GFN1-xTB"))
+    b = tb.singlepoint(_mol(body["b"]), body.get("method", "GFN1-xTB"))
     return {"delta_kcal": (b.energy - a.energy) * HARTREE_TO_KCAL, "method": a.method}
 
 
@@ -423,7 +425,7 @@ def energy_rel(body: dict):
 
 def _run_job(op: str, msg: dict, emit) -> dict:
     m = _mol(msg["molecule"])
-    method = msg.get("method", "GFN2-xTB")
+    method = msg.get("method", "GFN1-xTB")
     solvent = msg.get("solvent")
     rs = _restraints(msg.get("restraints"))
     params = msg.get("params", {})

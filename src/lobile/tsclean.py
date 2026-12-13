@@ -197,7 +197,7 @@ def partial_bond_restraints(
 class Potential:
     """Energy/forces in eV and eV/A, GFN2 (or GFN1) plus restraints. Counts calls."""
 
-    def __init__(self, mol: Molecule, restraints: list[Restraint], method="GFN2-xTB",
+    def __init__(self, mol: Molecule, restraints: list[Restraint], method="GFN1-xTB",
                  solvent=None):
         self.mol = mol
         self.restraints = restraints
@@ -237,7 +237,7 @@ class OptResult:
     converged: bool = False
     calls: int = 0
     seconds: float = 0.0
-    method: str = "GFN2-xTB"
+    method: str = "GFN1-xTB"
     energy_hartree: float = float("nan")
     wbo: dict = field(default_factory=dict)
     note: str = ""
@@ -340,7 +340,7 @@ def relax(
     mol: Molecule,
     restraints: list[Restraint] | None = None,
     *,
-    method: str = "GFN2-xTB",
+    method: str = "GFN1-xTB",
     solvent: str | None = None,
     fmax: float = 0.02,
     max_steps: int = 400,
@@ -364,7 +364,7 @@ def quick_clean(
     *,
     k: float = 10.0,
     c: float | None = None,
-    method: str = "GFN2-xTB",
+    method: str = "GFN1-xTB",
     solvent: str | None = None,
     fmax: float = 0.03,
     max_steps: int = 300,
@@ -384,7 +384,7 @@ def quick_clean(
 # -- Hessian, frequencies -----------------------------------------------------------
 
 
-def hessian(mol: Molecule, *, method="GFN2-xTB", solvent=None, h: float = 0.005) -> np.ndarray:
+def hessian(mol: Molecule, *, method="GFN1-xTB", solvent=None, h: float = 0.005) -> np.ndarray:
     """Central-difference Hessian, eV/A^2, (3n,3n). 6n gradient calls; ms each in tblite."""
     calc = tb.calculator_for(mol, method, solvent)
     x0 = mol.coords.copy()
@@ -445,7 +445,7 @@ class Frequencies:
         }
 
 
-def frequencies(mol: Molecule, *, method="GFN2-xTB", solvent=None, H=None) -> Frequencies:
+def frequencies(mol: Molecule, *, method="GFN1-xTB", solvent=None, H=None) -> Frequencies:
     if H is None:
         H = hessian(mol, method=method, solvent=solvent)
     m = np.repeat([mass(int(z)) for z in mol.numbers], 3)
@@ -474,7 +474,7 @@ def frequencies(mol: Molecule, *, method="GFN2-xTB", solvent=None, H=None) -> Fr
 def sella_ts(
     mol: Molecule,
     *,
-    method: str = "GFN2-xTB",
+    method: str = "GFN1-xTB",
     solvent: str | None = None,
     fmax: float = 0.01,
     steps: int = 300,
@@ -550,7 +550,7 @@ def scan_orders(
     orders: list[float],
     *,
     k: float = 10.0,
-    method: str = "GFN2-xTB",
+    method: str = "GFN1-xTB",
     solvent=None,
     user_restraints=None,
 ) -> Iterator[tuple[float, OptResult]]:
@@ -577,7 +577,7 @@ def scan_distances(
     distances: list[list[float]] | list[float],
     *,
     k: float = 20.0,
-    method: str = "GFN2-xTB",
+    method: str = "GFN1-xTB",
     solvent=None,
     user_restraints=None,
 ):
@@ -640,7 +640,7 @@ def auto_ts(
     mol: Molecule,
     user_restraints: list[Restraint] | None = None,
     *,
-    method: str = "GFN2-xTB",
+    method: str = "GFN1-xTB",
     solvent: str | None = None,
     c: float | None = None,
     scan_from: float = 0.5,
@@ -700,7 +700,7 @@ def auto_ts(
 def irc_lite(
     ts: Molecule,
     *,
-    method: str = "GFN2-xTB",
+    method: str = "GFN1-xTB",
     solvent: str | None = None,
     step: float = 0.15,
     max_steps: int = 300,
@@ -756,7 +756,7 @@ def _stretch_vectors(x: np.ndarray, pairs) -> list[np.ndarray]:
     return out
 
 
-def guide_coefficients(mol: Molecule, pairs, H=None, method="GFN2-xTB", solvent=None):
+def guide_coefficients(mol: Molecule, pairs, H=None, method="GFN1-xTB", solvent=None):
     """Relative signs/weights of the partial-bond stretches along the softest combined mode."""
     if H is None:
         H = hessian(mol, method=method, solvent=solvent)
@@ -773,7 +773,7 @@ def prfo_ts(
     mol: Molecule,
     guide_pairs: list[tuple[int, int]],
     *,
-    method: str = "GFN2-xTB",
+    method: str = "GFN1-xTB",
     solvent: str | None = None,
     fmax: float = 0.02,
     max_steps: int = 150,
@@ -900,7 +900,7 @@ def guided_ts(
     mol: Molecule,
     user_restraints: list[Restraint] | None = None,
     *,
-    method: str = "GFN2-xTB",
+    method: str = "GFN1-xTB",
     solvent: str | None = None,
     c: float | None = None,
     callback=None,

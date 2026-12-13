@@ -37,7 +37,7 @@ class Session:
     numbers: tuple | None = None
     charge: int = 0
     mult: int = 1
-    method: str = "GFN2-xTB"
+    method: str = "GFN1-xTB"
     coords: np.ndarray | None = None
     result: tb.TBResult | None = None
     tracked: dict[str, Tracked] = field(default_factory=dict)
@@ -47,7 +47,8 @@ class Session:
     solvent: str | None = None
     anti_pairs: dict = field(default_factory=dict)  # "ANTI:k" -> [i, j] (atoms of the antibond)
 
-    def compute(self, mol: Molecule, method="GFN2-xTB", solvent=None) -> tb.TBResult:
+    def compute(self, mol: Molecule, method="GFN1-xTB", solvent=None) -> tb.TBResult:
+        basis.use(method)
         same = (
             self.numbers == tuple(mol.numbers.tolist())
             and self.charge == mol.charge
@@ -320,7 +321,8 @@ def _grid_blocks(mol: Molecule, pad: float, spacing: float, max_points: int):
     Switching orbitals at a fixed geometry is then a 5-20 ms matrix-vector product. A drag asks
     for each geometry once, so it keeps the cheaper direct evaluation (A would cost ~0.5 s).
     """
-    key = (mol.numbers.tobytes(), np.round(mol.coords, 6).tobytes(), pad, spacing, max_points)
+    key = (basis.current(), mol.numbers.tobytes(), np.round(mol.coords, 6).tobytes(), pad, spacing,
+           max_points)
     grid = basis.Grid.around(mol.coords, pad=pad, spacing=spacing, max_points=max_points)
     if key not in _AO:
         while len(_AO) >= 4:
@@ -375,7 +377,7 @@ def orbital_table(r: tb.TBResult, window: int = 6) -> list[dict]:
 def atom_contributions(r: tb.TBResult, numbers, idx: int) -> list[float]:
     """Per-atom share of an MO, Lowdin-free proxy: sum of squared coefficients per atom.
 
-    PROXY: the real quantity needs the AO overlap (Mulliken/Lowdin). In GFN2's minimal basis the
+    PROXY: the real quantity needs the AO overlap (Mulliken/Lowdin). In the GFN minimal bases the
     squared-coefficient share is close for valence orbitals but not exact.
     """
     c = r.coefficients[:, idx]

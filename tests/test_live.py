@@ -125,7 +125,7 @@ def test_server_endpoints():
     m = c.post("/api/smiles", json={"smiles": "C=C"}).json()
     assert len(m["atoms"]) == 6
     sp = c.post("/api/singlepoint", json={"molecule": m}).json()
-    assert sp["method"] == "GFN2-xTB" and sp["homo"] == 5
+    assert sp["method"] == "GFN1-xTB" and sp["homo"] == 5
     orb = c.post("/api/orbital", json={"molecule": m, "label": "HOMO"}).json()
     assert orb["positive"] and orb["negative"]
     frag = c.post("/api/fragment", json={"smiles": "[*]C(=O)OC"}).json()
