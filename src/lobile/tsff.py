@@ -142,6 +142,38 @@ def face_labels(numbers, bonds, x) -> dict[int, int]:
     return out
 
 
+# Atoms whose contacts are ionic or dative and so legitimately rearrange: not checked by the guard.
+_GUARD_SKIP_Z = {3, 4, 5, 11, 12, 13, 19, 20, 29, 30, 46}
+
+
+def topology_changed(numbers, bonds, x, new_f: float = 1.15, broken_f: float = 1.5) -> list:
+    """Spectator-topology guard. Returns the pairs (i, j, '+'/'-') where `x` forms a bond the drawing
+    does not have (d < new_f * rcov sum) or breaks a drawn full bond (order >= 1, d > broken_f * rcov
+    sum). Partial bonds and contacts to metals and boron are ignored. A restrained minimisation
+    can otherwise slide into different chemistry, e.g. a silyl hop or a new C-O bond (ts20
+    benchmark, palhinine 33a and pseudolaric), and its lower energy then wins the ranking."""
+    from rdkit import Chem
+
+    pt = Chem.GetPeriodicTable()
+    z = np.asarray(numbers)
+    n = len(z)
+    rc = np.array([pt.GetRcovalent(int(a)) for a in z])
+    rs = rc[:, None] + rc[None]
+    d = np.linalg.norm(np.asarray(x)[:, None] - np.asarray(x)[None], axis=-1)
+    drawn = np.zeros((n, n), bool)
+    full = np.zeros((n, n), bool)
+    for (i, j), o in bonds.items():
+        drawn[i, j] = drawn[j, i] = True
+        if o >= 1:
+            full[i, j] = full[j, i] = True
+    skip = np.isin(z, list(_GUARD_SKIP_Z))
+    ok = ~(skip[:, None] | skip[None])
+    new = np.triu((d < new_f * rs) & ~drawn & ok, 1)
+    brk = np.triu(full & (d > broken_f * rs) & ok, 1)
+    return ([(int(i), int(j), "+") for i, j in zip(*np.where(new))]
+            + [(int(i), int(j), "-") for i, j in zip(*np.where(brk))])
+
+
 def ts_minimize(mol: Molecule, *, method: str = "GFN1-xTB", solvent: str | None = None,
                 n_conformers: int = 30, polish: int = 3, k_restraint: float = 30.0,
                 seed: int = 0xC0FFEE, callback=None) -> dict:
@@ -174,12 +206,14 @@ def ts_minimize(mol: Molecule, *, method: str = "GFN1-xTB", solvent: str | None 
         got = face_labels(mol.numbers, mol.bonds, x)
         if any(got.get(a) != s for a, s in face.items()):
             continue
+        if topology_changed(mol.numbers, mol.bonds, x):
+            continue
         try:
             ranked.append((calc.compute(x).energy, x))
         except Exception:  # noqa: BLE001, S112
             continue
     if not ranked:
-        raise RuntimeError(f"none of {len(confs)} embedded starts kept the drawn face")
+        raise RuntimeError(f"none of {len(confs)} embedded starts kept the drawn face and topology")
     ranked.sort(key=lambda t: t[0])
     t_ff = time.time() - t0
     best_e, best_x = ranked[0]
@@ -192,11 +226,15 @@ def ts_minimize(mol: Molecule, *, method: str = "GFN1-xTB", solvent: str | None 
             res = tsclean.relax(trial, rs, method=method, solvent=solvent, fmax=0.05, max_steps=80,
                                 callback=callback)
             polished.append((res.energy_hartree, res.mol.coords))
-        best_e, best_x = min(polished, key=lambda t: t[0])
+        clean = [p for p in polished if not topology_changed(mol.numbers, mol.bonds, p[1])]
+        best_e, best_x = min(clean or polished, key=lambda t: t[0])
+    changed = topology_changed(mol.numbers, mol.bonds, best_x)
     out = mol.copy()
     out.coords = np.asarray(best_x)
     return {"molecule": out, "energy_hartree": float(best_e), "method": calc.compute(best_x).method,
             "seconds": round(time.time() - t0, 2), "seconds_ff": round(t_ff, 2),
             "n_starts": len(confs), "n_face_ok": len(ranked), "polished": polish,
             "targets": {f"{i}-{j}": round(t, 3) for (i, j), t in targets.items()},
-            "note": "restrained minimum (not a saddle); energy = GFN1 single point, gas phase"}
+            "topology_changed": changed,
+            "note": "restrained minimum (not a saddle); energy = GFN1 single point, gas phase"
+                    + ("; WARNING spectator bonds changed: " + str(changed) if changed else "")}

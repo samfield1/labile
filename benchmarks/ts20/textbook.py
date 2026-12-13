@@ -348,6 +348,27 @@ def m4(d: Drawing, seed=0xC0FFEE, n_polish=3):
     return best.mol.coords, info
 
 
+def m4g(d: Drawing, seed=0xC0FFEE, n_polish=3):
+    """M4 with the spectator-topology guard (tsff.topology_changed) on FF candidates and on the
+    polished structures; falls back to unguarded if nothing passes. This is what ts_minimize ships."""
+    from lobile import tsclean, tsff
+
+    ranked, info = _ff_ensemble(d, 30, seed)
+    mol0 = d.molecule()
+    good = [r for r in ranked if not tsff.topology_changed(mol0.numbers, mol0.bonds, r[1])]
+    info["n_guard_ok"] = len(good)
+    pol = []
+    for _, x in (good or ranked)[:n_polish]:
+        mol = d.molecule()
+        mol.coords = x
+        pol.append(tsclean.relax(mol, _cal_restraints(d), method=METHOD, fmax=0.05, max_steps=80))
+    clean = [r for r in pol if not tsff.topology_changed(mol0.numbers, mol0.bonds, r.mol.coords)]
+    best = min(clean or pol, key=lambda r: r.energy_hartree)
+    info["converged"] = bool(best.converged)
+    info["topology_changed"] = tsff.topology_changed(mol0.numbers, mol0.bonds, best.mol.coords)
+    return best.mol.coords, info
+
+
 def _diabats(d: Drawing):
     """Reactant and product graphs from the drawing alone: forming pairs absent/present, breaking
     pairs present/absent, integer orders by RDKit's xyz2mol assignment on connectivity + charge."""
@@ -467,7 +488,7 @@ def m5(d: Drawing, seed=0xC0FFEE, n_keep=8, threads=4, polish_method=METHOD):
         shutil.rmtree(work, ignore_errors=True)
 
 
-ENGINES = {"M6": m6, "M5": m5, "SEAM": seam, "M0": m0, "M1": m1, "M0c": m0c, "M2": m2, "M3": m3, "M2e": m2e, "M4": m4}
+ENGINES = {"M6": m6, "M5": m5, "SEAM": seam, "M0": m0, "M1": m1, "M0c": m0c, "M2": m2, "M3": m3, "M2e": m2e, "M4": m4, "M4g": m4g}
 
 
 # -- scoring ---------------------------------------------------------------------------

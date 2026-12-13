@@ -3,7 +3,7 @@
 Full write-up is in `benchmarks/ts20/RESULTS.md`, with draft figures in `figures/ts20_*.png`. The
 night's timeline is in `docs/NIGHT-LOG.md`. Everything is on branch `overnight-viewer`.
 
-## Headline (87 published DFT TSs; 12 competing pairs from 9 total syntheses; GFN1/GFN2-xTB, gas phase)
+## Headline (87 published DFT TSs; 12 competing pairs from 9 total syntheses; xTB + r2SCAN-3c, gas phase)
 
 1. **Partly true: the theory holds once the conformer is right.** A restrained minimum with the
    half bonds held is the DFT TS to within 0.08 Å on the reaction centre (0.13 Å for all heavy
@@ -18,16 +18,18 @@ night's timeline is in `docs/NIGHT-LOG.md`. Everything is on branch `overnight-v
    - Selectivity from the drawing: 9/12 sign, 5.3 kcal/mol MAE (M4, GFN2 SP). That is a real but
      noisy signal.
    - Constrained CREST improves the structure (core 0.46 → 0.37 Å) but not the selectivity (6/12).
-   - **The bottleneck is conformer choice, and it is not clear that xTB is the one at fault.**
-     - After CREST, GFN2 puts 41 of 75 "wrong" conformers *below* the authors'.
-     - AIMNet2 (ωB97M-D3-trained ML) agrees with GFN2 case by case (26 vs 27 of 51).
-     - Put the authors' conformer into the pool and let xTB pick the lowest: selectivity drops
-       10/12 → 6/12.
-     - Two readings remain: xTB and AIMNet2 share a bias, or the published TS conformers are often
-       not the lowest, which would make the reference ΔΔG‡ conformer-dependent.
-     - Deciding between them needs DFT single points on about 60 structures (CREST conformers of
-       the 12 pairs). That is worth asking for as the first job today. See "Search or method?" in
-       RESULTS.md.
+   - **Settled by DFT (r2SCAN-3c single points, 140 structures, ORCA on garibaldi):**
+     - A restrained minimum in the authors' conformer scored at r2SCAN-3c gives 10/12, MAE 1.6,
+       the same as the published TS itself (10/12, 1.5). The restrained structure is DFT-grade.
+     - GFN2 is biased toward CREST conformers (23 vs 9 against r2SCAN-3c's 16 vs 19). That is why
+       an xTB pick from a pool loses selectivity (6/12), while an r2SCAN-3c pick loses one pair
+       (9/12).
+     - Most of the big "button is lower" cases are **not conformers**. Either the counter-ion moved
+       (K, Li, Na; the drawing has no metal contacts) or spectator bonds changed (palhinine new
+       C–O, pseudolaric silyl swap).
+     - New: the spectator-topology guard in `ts_minimize` (engine M4g in the benchmark).
+     - pgd2 and the cyclolignan tBu TSs may have published conformers 1–4 kcal/mol above the lowest
+       at r2SCAN-3c. Worth a look, not a claim.
 3. **Speed.** The partial-bond FF alone gives a TS-shaped structure in 0.35 s, with the same core
    error as the 15 s GFN1 button.
 4. **Basin check (Sella at GFN1 from the button's structure).**
@@ -63,19 +65,23 @@ worth it.
 1. **Problem.** Getting a TS takes half an hour of preparation for seconds of QM.
 2. **Claim.** A textbook drawing with float bonds is enough, because a restrained minimum *is* the
    TS (0.08 Å).
-3. **Evidence.** 87 TSs from 2025–26 total syntheses. With the right conformer the instant energy
-   calls the diastereoselectivity 10/12, beating GFN2 at the DFT geometries.
+3. **Evidence.** 87 TSs from 2025–26 total syntheses.
+   - With the right conformer, the instant energy calls the diastereoselectivity 10/12, beating
+     GFN2 at the DFT geometries.
+   - At r2SCAN-3c the restrained structure matches the real saddle's selectivity (10/12, 1.6 vs
+     1.5 kcal/mol).
 4. **Honest gap.** From the drawing alone, conformer choice in big flexible systems costs you
-   (9/12, noisy). The gap is conformer choice. Two independent cheap methods (GFN2 and AIMNet2)
-   both say many published TS conformers are not the lowest. That is either a shared bias or a
-   finding about the references; a few DFT single points decide which. The prior art (SEAM, EVB, ReaxFF, Q2MM) either
+   (9/12, noisy). DFT single points show why: xTB ranks conformers with a bias, and the button
+   can move a counter-ion or a silyl group. Both fixes are concrete: metal contacts as drawn
+   float bonds, a topology guard (done), and r2SCAN-3c rescoring of the last 3–5 candidates
+   (minutes). The prior art (SEAM, EVB, ReaxFF, Q2MM) either
    needs per-reaction parameters or cannot type half the molecules (`docs/GAP-EVIDENCE.md`).
 5. **Demo.** Draw Diels–Alder endo and exo, press M, compare energies.
 
 ## Housekeeping
 
-- **EC2.** Two m8azn boxes were used: i-0df224efbdcbaf3b9 and i-030632de0ef2a0e7c. Both were set
-  to self-terminate at 16:50 UTC; see NIGHT-LOG for when they were actually terminated.
+- **EC2.** Two m8azn boxes were used: i-0df224efbdcbaf3b9 and i-030632de0ef2a0e7c. Both were
+  terminated at about 00:30 once the work finished.
 - **EC2 vs garibaldi.** EC2 was 4.3× faster per core than garibaldi on the same job, with no
   queue.
 - **Garibaldi.** No jobs of mine are left.

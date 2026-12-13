@@ -190,3 +190,22 @@ def test_ts_minimize_closes_diels_alder_ring():
     assert np.linalg.norm(x[0] - x[3]) < 3.05
     for i, j in [(0, 5), (3, 4)]:
         assert abs(np.linalg.norm(x[i] - x[j]) - 2.22) < 0.1
+
+
+def test_topology_guard_flags_new_and_broken_bonds():
+    """The guard fires on an undrawn bond and on a stretched drawn bond, and ignores half bonds."""
+    import numpy as np
+
+    from lobile import tsff
+
+    # ethane-like C-C (drawn 1.0) plus a third carbon with a drawn half bond to C1
+    z = [6, 6, 6]
+    bonds = {(0, 1): 1.0, (1, 2): 0.5}
+    x = np.array([[0, 0, 0], [1.53, 0, 0], [3.7, 0, 0]], float)
+    assert tsff.topology_changed(z, bonds, x) == []
+    x_new = x.copy()
+    x_new[2] = [0.75, 1.3, 0]            # C2 now 1.5 A from C0: undrawn bond
+    assert (0, 2, "+") in tsff.topology_changed(z, bonds, x_new)
+    x_brk = x.copy()
+    x_brk[1] = [2.6, 0, 0]               # drawn C0-C1 stretched to 2.6 A
+    assert (0, 1, "-") in tsff.topology_changed(z, bonds, x_brk)

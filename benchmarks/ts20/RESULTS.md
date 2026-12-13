@@ -136,8 +136,53 @@ equally likely reading is that the published TS is often not the lowest conforme
 restraints. In that case the DFT ΔΔG‡ we score against depends on the authors' conformer choice,
 and a broader search would revise it.
 
-Only DFT on the CREST conformers can separate the two readings. That is the decisive follow-up:
-r2SCAN-3c or the authors' functional, about 5 structures × 12 pairs.
+### The DFT tiebreak: r2SCAN-3c single points (ORCA 6.1, garibaldi, `dftsp/`)
+
+The run covered 140 single points: 35 TSs in the 12 pairs, each in 4 geometries (the published DFT
+TS, the GFN2 restrained relax of the authors' conformer = oracle2, M6, M4). Median time was 89 s
+on 16 cores. Gas phase, electronic energies.
+
+**Is the restrained structure good enough for a DFT energy?** Yes.
+
+| geometry, scored by r2SCAN-3c | sign right | MAE vs published ΔΔG‡ |
+|---|---|---|
+| published DFT TS | 10/12 | 1.5 |
+| **oracle2: GFN2 restrained minimum, authors' conformer** | **10/12** | **1.6** |
+| M4 button | 6/12 | 3.6 |
+| M6 button (CREST) | 7/12 | 6.9 |
+| pool oracle2 + M6, lowest r2SCAN-3c per side | 9/12 | 2.5 |
+| pool oracle2 + M6, lowest GFN2 per side (for comparison) | 6/12 | 3.7 |
+
+A restrained minimum that takes seconds to make stands in for the saddle point at DFT quality
+when its conformer is right. That is the core claim, now tested at a DFT level.
+
+**Who is right about the conformers?** On the 35 paired TSs where M6 lands in another conformer:
+- r2SCAN-3c puts the CREST conformer lower in 16 cases and the authors' lower in 19;
+- GFN2 says 23 and 9;
+- GFN2 and r2SCAN-3c agree on the sign of the difference in 63% of cases, r = 0.73.
+
+So GFN2 is biased toward the CREST conformers. That is why letting xTB pick from a pool costs
+selectivity, while r2SCAN-3c picking from the same pool loses only one pair.
+
+**What the large differences are.** Comparing bonded connectivity between oracle2 and M6 shows
+that most of the big "button is lower" cases are not conformers:
+- **The counter-ion moved:** K⁺ in glauconic (−15 kcal/mol), Li⁺ in aogacillin TS-II (−19.5),
+  Na⁺ in daphnepapytone. The drawing carries no metal contacts, so the button places the cation
+  freely.
+- **The spectator chemistry changed:** a new C21–O39 bond in palhinine 33a (−11.4), and a silyl
+  Si–O swap in pseudolaric under CREST.
+- **Pure conformer differences:** pgd2 and the cyclolignan tBu series. Here r2SCAN-3c puts the
+  CREST conformer 1–4 kcal/mol below the published one. These are candidate cases where the
+  published conformer is not the lowest, and they are worth a re-optimisation before anyone
+  claims it.
+
+**Consequences for the button:**
+1. The drawing needs **metal coordination as drawn contacts**, which is a float-bond-order
+   feature: Li···O at 0.25.
+2. A **spectator-topology guard**. Now in `tsff.topology_changed`, used by `ts_minimize`;
+   benchmark engine M4g.
+3. **Rescore the last few candidates at r2SCAN-3c** (about 1.5 min each on 16 cores). It is not
+   instant, but it is what makes a pool safe.
 
 AIMNet2 covers only 4 of the 12 pairs (Li, Na, K reagents and radicals fall outside it), so its
 pair-level selectivity (4/4 on every pool) is not informative.
