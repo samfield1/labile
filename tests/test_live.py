@@ -168,8 +168,8 @@ def test_tsff_holds_half_bonds_at_ts_length():
     t = {p: tsff.ts_length(6, 6) for p in [(0, 5), (3, 4)]}
     x0 = ts_conformers(m, t, n=1, keep_stereo=False)[0]
     x, info = tsff.minimize(m, x0, t)
-    for i, j in t:
-        assert abs(np.linalg.norm(x[i] - x[j]) - t[(i, j)]) < 0.08, info
+    for (i, j), target in t.items():
+        assert abs(np.linalg.norm(x[i] - x[j]) - target) < 0.08, info
 
 
 def test_ts_minimize_closes_diels_alder_ring():
