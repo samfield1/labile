@@ -17,7 +17,7 @@ For each reference DFT TS the script plays the user:
      Basin test, no drawing: DFT TS + Gaussian noise of RMS s per Cartesian coordinate
        perturb<s>   -> Sella
   3. SCORE against DFT: imaginary count (GFN1 FD Hessian), max |d| over forming/breaking pairs,
-     reaction-centre Kabsch RMSD (no reflection, so the wrong face shows up). hit = 1 imaginary,
+     reaction-centre Kabsch RMSD (reflection allowed; wrong faces are diastereomeric and still show up). hit = 1 imaginary,
      pairs within 0.20 A, core RMSD <= 0.30 A.
 
     python prepbench.py refs.json PIPELINE VARIANT out.jsonl [-j 16]
@@ -36,10 +36,17 @@ METHOD = "GFN1-xTB"
 
 
 def kabsch(a, b):
+    """Best-fit RMSD allowing reflection: a labelled mirror image of the same TS is the same TS
+    (no chiral environment here). Endo/exo, chair/boat and wrong faces are diastereomeric, not
+    mirror images, so they still score badly."""
     pa, pb = a - a.mean(0), b - b.mean(0)
-    u, _, vt = np.linalg.svd(pa.T @ pb)
-    r = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ vt))]) @ vt
-    return float(np.sqrt(((pa @ r - pb) ** 2).sum(1).mean()))
+    best = np.inf
+    for m in (np.eye(3), np.diag([1.0, 1.0, -1.0])):
+        q = pa @ m
+        u, _, vt = np.linalg.svd(q.T @ pb)
+        r = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ vt))]) @ vt
+        best = min(best, float(np.sqrt(((q @ r - pb) ** 2).sum(1).mean())))
+    return best
 
 
 def drawn_order(w):

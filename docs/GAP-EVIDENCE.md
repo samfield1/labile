@@ -70,9 +70,17 @@ asynchronicity. Useful as a seed, not an answer.
   TS) became an RDKit aromatic bond, which RDKit refuses outside rings, so every drawing → TS
   route died before any chemistry. Fixed (Kekulé pattern off-ring). Shows why the benchmark has
   to run automatically: by-hand testing never drew that bond as 1.5.
+- **lobile's embedder ignored every partial bond between separate molecules** (2026-12-12,
+  benchmark smoke run 2): RDKit embeds disconnected fragments one at a time by default, which
+  throws away inter-fragment distance bounds, i.e. the forming bonds of any bimolecular TS. Drawn
+  Diels–Alder pairs came back 3–6 Å apart. Fixing that exposed a third failure: RDKit's van der
+  Waals lower bounds between the fragments contradict a 2.2 Å partial bond ("bad bounds"), so
+  those bounds are now relaxed until triangle smoothing succeeds. All 28 references now embed in
+  under 0.5 s (first conformer 0.16–0.8 Å core RMSD from DFT; best of 12, 0.10–0.36 Å).
 - **Basin of attraction is small**: Sella at GFN1 from the DFT TS plus 0.2 Å RMS Cartesian noise
-  lost both Diels–Alder saddles (0 imaginaries). A starting geometry has to be good, which is the
-  case for better preparation.
+  lost both Diels–Alder saddles (0 imaginaries); 0.05 and 0.1 Å recover both. Sella's catchment is
+  roughly 0.1–0.2 Å RMS per coordinate, tighter than what a drawing gives, which is the case for
+  better preparation.
 - **Tooling for TS trajectories**: Avogadro shows one ORCA optimisation frame at a time with no
   energy plot (GaussView-style trajectory view is missing in the free tools); lobile's path panel
   was re-enabled to cover it.

@@ -15,7 +15,7 @@ export PYTHONPATH=~/claude-jobs/tsbench/lobile_src
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 mkdir -p prep_smoke
 ONLY=DA-butadiene-ethylene,DA-cp-acrolein-endo
-for pv in "embed_sella auto" "embed_sella face" "qc_sella auto" "qc_sella face" "guided auto" "auto_ts auto" "perturb0.2 -"; do
+for pv in "embed_sella auto" "embed_sella face" "qc_sella auto" "qc_sella face" "guided auto" "auto_ts auto" "perturb0.0 -" "perturb0.05 -" "perturb0.1 -" "perturb0.2 -"; do
   set -- $pv
   python prepbench.py refs.json $1 $2 prep_smoke/$1_$2.jsonl -j 2 --only $ONLY
 done

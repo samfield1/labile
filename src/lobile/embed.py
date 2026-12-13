@@ -111,13 +111,28 @@ def ts_conformers(mol: Molecule, targets: dict[tuple[int, int], float], *, n: in
 
 def _embed(mol, targets, rd, n, seed, slack, keep_stereo):
     stereo = keep_stereo and _stereo_from_coords(rd, mol.coords)
-    bm = rdDistGeom.GetMoleculeBoundsMatrix(rd)
-    for (i, j), t in targets.items():
-        a, b = (i, j) if i < j else (j, i)
-        bm[a][b] = t + slack  # upper triangle = upper bound
-        bm[b][a] = max(0.5, t - slack)  # lower triangle = lower bound
-    # 1,3 neighbours across a partial bond: keep them out of each other's way
-    DoTriangleSmoothing(bm)
+    base = rdDistGeom.GetMoleculeBoundsMatrix(rd)
+    # Atoms that only meet through partial bonds (other fragment, or the far side of a forming
+    # ring) carry van der Waals lower bounds, ~3 A for C...C. Triangle smoothing pushes those
+    # against the ~2.2 A partial-bond targets and RDKit stops with "bad bounds". Relax those lower
+    # bounds, more each round, until the matrix is consistent.
+    frag = {k: f for f, atoms in enumerate(Chem.GetMolFrags(rd)) for k in atoms}
+    near = {a for pair in targets for a in pair}
+    near |= {nb.GetIdx() for a in list(near) for nb in rd.GetAtomWithIdx(int(a)).GetNeighbors()}
+    n_at = rd.GetNumAtoms()
+    bm = None
+    for scale in (1.0, 0.85, 0.7, 0.55, 0.4):
+        bm = base.copy()
+        for i in range(n_at):
+            for j in range(i + 1, n_at):
+                if frag[i] != frag[j] or (i in near and j in near):
+                    bm[j][i] = min(bm[j][i], max(1.0, bm[j][i] * scale))
+        for (i, j), t in targets.items():
+            a, b = (i, j) if i < j else (j, i)
+            bm[a][b] = t + slack  # upper triangle = upper bound
+            bm[b][a] = max(0.5, t - slack)  # lower triangle = lower bound
+        if DoTriangleSmoothing(bm):
+            break
     ps = AllChem.ETKDGv3()
     ps.randomSeed = seed
     ps.useRandomCoords = True
@@ -125,6 +140,9 @@ def _embed(mol, targets, rd, n, seed, slack, keep_stereo):
     ps.enforceChirality = stereo
     ps.useExpTorsionAnglePrefs = True
     ps.pruneRmsThresh = 0.3
+    # RDKit embeds disconnected fragments one at a time by default, which throws away every
+    # inter-fragment bound, i.e. exactly the partial bonds of a bimolecular TS.
+    ps.embedFragmentsSeparately = False
     cids = list(AllChem.EmbedMultipleConfs(rd, numConfs=n, params=ps))
     out = []
     for cid in cids:
