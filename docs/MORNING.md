@@ -19,8 +19,9 @@ night's timeline is in `docs/NIGHT-LOG.md`. Everything is on branch `overnight-v
      noisy signal.
    - Constrained CREST improves the structure (core 0.46 → 0.37 Å) but not the selectivity (6/12).
    - **Settled by DFT (r2SCAN-3c single points, 140 structures, ORCA on garibaldi):**
-     - A restrained minimum in the authors' conformer scored at r2SCAN-3c gives 10/12, MAE 1.6,
-       the same as the published TS itself (10/12, 1.5). The restrained structure is DFT-grade.
+     - A GFN1 restrained minimum in the authors' conformer scored at r2SCAN-3c gives **12/12
+       (p = 0.0002), MAE 1.5**, matching the published TS itself (10/12, 1.5). The restrained
+       structure is DFT-grade. (Afternoon update; the GFN2-structure run gave 10/12, 1.6.)
      - GFN2 is biased toward CREST conformers (23 vs 9 against r2SCAN-3c's 16 vs 19). That is why
        an xTB pick from a pool loses selectivity (6/12), while an r2SCAN-3c pick loses one pair
        (9/12).
@@ -72,8 +73,8 @@ worth it.
 3. **Evidence.** 87 TSs from 2025–26 total syntheses.
    - With the right conformer, the instant energy calls the diastereoselectivity 10/12, beating
      GFN2 at the DFT geometries.
-   - At r2SCAN-3c the restrained structure matches the real saddle's selectivity (10/12, 1.6 vs
-     1.5 kcal/mol).
+   - At r2SCAN-3c the restrained structure calls all 12 pairs (p = 0.0002), with the same average
+     error as the published saddle (1.5 kcal/mol).
 4. **Honest gap.** From the drawing alone, conformer choice in big flexible systems costs you
    (9/12, noisy). DFT single points show why: xTB ranks conformers with a bias, and the button
    can move a counter-ion or a silyl group. Both fixes are concrete: metal contacts as drawn

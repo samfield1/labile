@@ -183,15 +183,15 @@ def _xyz(r):
 
 
 def _pair_numbers():
-    """Per pair: published ddG, GFN2 SP on the GFN1 restrained minimum (oracle), r2SCAN-3c SP on the
-    GFN2 restrained minimum (oracle2); both minima start in the authors' conformer. Lowest TS per side."""
+    """Per pair: published ddG, and GFN2 and r2SCAN-3c single points on the same GFN1 restrained minimum
+    (oracle), started in the authors' conformer. Lowest TS per side."""
     pairs = json.loads((HERE.parents[1] / "data" / "ts20" / "pairs.json").read_text())
     g = {json.loads(x)["ts"]: json.loads(x) for x in (HERE / "results" / "gfn2" / "oracle.jsonl").read_text().splitlines()}
     r2 = {}
     for ln in (HERE / "dftsp" / "energies.txt").read_text().splitlines():
         n, *_, v = ln.split()
         t, e = n.rsplit("__", 1)
-        if e == "oracle2":
+        if e == "oracle":  # same GFN1 restrained structures as the GFN2 points
             r2[t] = float(v)
     out = []
     for p in pairs:
@@ -330,7 +330,7 @@ def fig_pairs_all():
             fig.axes[-1].text(0.5, -0.6, textwrap.fill("also computed: " + ", ".join(others), 38),
                               transform=fig.axes[-1].transAxes, ha="center", va="top", fontsize=5.5, color="#555555")
     _rescale(fig)
-    fig.suptitle("All 12 competing pairs: restrained minima in the authors' conformer (GFN1), lowest TS per side",
+    fig.suptitle("All 12 competing pairs: GFN1 restrained minima in the authors' conformer, lowest TS per side",
                  x=0.06, ha="left", y=0.99, fontsize=8)
     fig.savefig(OUT / "ts20_pairs_all.png", dpi=200, bbox_inches="tight")
     return fig
@@ -378,8 +378,13 @@ def fig_pairs():
     rn = sum(r["r2"] > 0 for r in rows)
     gm = np.mean([abs(r["gfn2"] - r["ddG"]) for r in num])
     rm = np.mean([abs(r["r2"] - r["ddG"]) for r in num])
-    a.scatter([], [], s=24, color=FOCAL_C, label=f"GFN2 single point: {gn}/{len(rows)} signs, MAE {gm:.1f}")
-    a.scatter([], [], s=20, marker="D", color=R2_C, label=f"r2SCAN-3c single point: {rn}/{len(rows)}, MAE {rm:.1f}")
+    from math import comb
+    pv = lambda k, n: sum(comb(n, j) for j in range(k, n + 1)) / 2 ** n  # noqa: E731 one-sided sign test
+    fp = lambda x: f"p = {x:.2f}" if x >= 0.01 else f"p = {x:.4f}"  # noqa: E731
+    a.scatter([], [], s=24, color=FOCAL_C,
+              label=f"GFN2 single point: {gn}/{len(rows)} signs ({fp(pv(gn, len(rows)))}), MAE {gm:.1f}")
+    a.scatter([], [], s=20, marker="D", color=R2_C,
+              label=f"r2SCAN-3c single point: {rn}/{len(rows)} signs ({fp(pv(rn, len(rows)))}), MAE {rm:.1f}")
     a.scatter([], [], s=24, color="white", edgecolor="#666666", label="open = wrong sign")
     a.legend(loc="upper left", frameon=False, fontsize=6, handletextpad=0.3)
     for k, r in enumerate(sgn):
