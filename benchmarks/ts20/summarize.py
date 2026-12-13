@@ -11,11 +11,12 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "data" / "ts20"
 TEST = set(json.loads((HERE / "calib.json").read_text())["test_papers"])
 HARTREE_KCAL = 627.509474
-ENGINE_ORDER = ["dft", "oracle", "M0", "M1", "M0c", "M2", "M3", "M2e", "M4", "SEAM"]
+ENGINE_ORDER = ["dft", "oracle", "oracle2", "M0", "M1", "M0c", "M2", "M3", "M2e", "M4", "M5", "M6", "SEAM"]
 ENGINE_NAME = {"dft": "GFN1 at DFT TS (no engine)", "oracle": "CEILING: M0c relax from DFT TS", "M0": "M0 quick_clean (as shipped)",
                "M1": "M1 guided front half", "M0c": "M0c calibrated quick_clean",
                "M2": "M2 partial-bond FF (no QM)", "M3": "M3 FF + GFN1 polish",
-               "M2e": "M2e FF ensemble, GFN1-ranked", "M4": "M4 FF ensemble + GFN1 polish",
+               "M2e": "M2e FF ensemble, GFN1-ranked", "M4": "M4 FF ensemble + GFN1 polish", "M5": "M5 M4 + CREST (GFN-FF, constrained)", "M6": "M6 M5 ranked + relaxed at GFN2",
+               "oracle2": "CEILING: GFN2 restrained relax from DFT TS",
                "SEAM": "SEAM, MMFF diabats (prior art)"}
 
 

@@ -393,7 +393,81 @@ def seam(d: Drawing, seed=0xC0FFEE):
                                   "n_breaking": len(d.breaking)}
 
 
-ENGINES = {"SEAM": seam, "M0": m0, "M1": m1, "M0c": m0c, "M2": m2, "M3": m3, "M2e": m2e, "M4": m4}
+CREST = os.environ.get("CREST_BIN", "crest")
+CREST_LEVEL = os.environ.get("CREST_LEVEL", "--gfnff")
+CREST_MODE = os.environ.get("CREST_MODE", "--quick")
+
+
+def _read_multixyz(text):
+    lines, out, k = text.splitlines(), [], 0
+    while k < len(lines) and lines[k].strip():
+        n = int(lines[k].split()[0])
+        out.append(np.array([[float(v) for v in ln.split()[1:4]] for ln in lines[k + 2:k + 2 + n]]))
+        k += n + 2
+    return out
+
+
+def m6(d: Drawing, seed=0xC0FFEE):
+    """M5 with the conformer re-relaxation and ranking done at GFN2 (the ceiling showed GFN2 ranks
+    the diastereomeric TSs far better than GFN1: 10/12 vs 7/12 signs)."""
+    return m5(d, seed, polish_method="GFN2-xTB")
+
+
+def oracle2(d: Drawing, x_ref):
+    from lobile import tsclean
+
+    mol0 = d.molecule()
+    mol0.coords = x_ref.copy()
+    o = tsclean.relax(mol0, _cal_restraints(d), method="GFN2-xTB", fmax=0.03, max_steps=300)
+    return o.mol.coords, {"converged": bool(o.converged)}
+
+
+def m5(d: Drawing, seed=0xC0FFEE, n_keep=8, threads=4, polish_method=METHOD):
+    """M4, then a CREST conformer search (GFN-FF, half bonds constrained at their calibrated
+    lengths), then the n_keep best CREST conformers re-relaxed under the GFN1 restraints; keep the
+    lowest GFN1 energy. Each run in its own directory (never two xtb/crest runs in one cwd)."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    from lobile import tsclean
+    from lobile.elements import symbol_of
+
+    x0, info = m4(d, seed)
+    work = Path(tempfile.mkdtemp(prefix="crest-", dir=os.environ.get("CREST_SCRATCH", None)))
+    try:
+        (work / "start.xyz").write_text(f"{len(d.numbers)}\n\n" + "".join(
+            f"{symbol_of(z)} {p[0]:.6f} {p[1]:.6f} {p[2]:.6f}\n" for z, p in zip(d.numbers, x0)))
+        cons = "$constrain\n  force constant=1.0\n" + "".join(
+            f"  distance: {i + 1}, {j + 1}, {t:.4f}\n" for (i, j), t in _targets_cal(d).items()) + "$end\n"
+        (work / "constrain.inp").write_text(cons)
+        cmd = [CREST, "start.xyz", "--cinp", "constrain.inp", CREST_LEVEL, CREST_MODE,
+               "--chrg", str(d.charge), "--uhf", str(d.mult - 1), "-T", str(threads), "--noreftopo",
+               "--legacy"]  # CREST 3.0.2 native parser crashes on $constrain blocks
+        t0 = time.time()
+        p = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=3600, check=False)
+        info["crest_s"] = round(time.time() - t0, 1)
+        f = work / "crest_conformers.xyz"
+        if not f.exists():
+            info["crest_error"] = (p.stdout[-300:] + p.stderr[-300:]).strip()
+            return x0, info
+        confs = _read_multixyz(f.read_text())
+        info["crest_n"] = len(confs)
+        best = None
+        for x in [x0] + confs[:n_keep]:
+            mol = d.molecule()
+            mol.coords = x
+            if face_match(d.face, d.numbers, d.bonds, x) < 1.0:
+                continue
+            res = tsclean.relax(mol, _cal_restraints(d), method=polish_method, fmax=0.03, max_steps=150)
+            if best is None or res.energy_hartree < best.energy_hartree:
+                best = res
+        return best.mol.coords, info
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+ENGINES = {"M6": m6, "M5": m5, "SEAM": seam, "M0": m0, "M1": m1, "M0c": m0c, "M2": m2, "M3": m3, "M2e": m2e, "M4": m4}
 
 
 # -- scoring ---------------------------------------------------------------------------
@@ -430,6 +504,8 @@ def run(label, ref, engine, base):
         t0 = time.time()
         if engine == "dft":
             x, info = x_ref, {}
+        elif engine == "oracle2":
+            x, info = oracle2(d, x_ref)
         elif engine == "oracle":
             # CEILING, not an engine: M0c's restrained relax started from the DFT TS itself. Says
             # whether the restrained surface has its minimum at the DFT TS, i.e. whether the
@@ -460,7 +536,7 @@ def run(label, ref, engine, base):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("refs")
-    ap.add_argument("engine", choices=[*ENGINES, "dft", "oracle"])
+    ap.add_argument("engine", choices=[*ENGINES, "dft", "oracle", "oracle2"])
     ap.add_argument("out")
     ap.add_argument("-j", type=int, default=16)
     ap.add_argument("--only", default="")

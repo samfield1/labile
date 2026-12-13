@@ -28,6 +28,9 @@ Pass = core RMSD <= 0.25 A and every forming/breaking bond within 0.15 A. Median
 | M4 FF ensemble + GFN1 polish | train | 57/57 | 0.26 | 1.64 | 0.17 | 47% | 47% | 26% | 98% | 8.14 |
 | M4 FF ensemble + GFN1 polish | test | 28/30 | 0.58 | 2.51 | 0.22 | 14% | 32% | 4% | 100% | 24.01 |
 | M4 FF ensemble + GFN1 polish | all | 85/87 | 0.46 | 1.84 | 0.19 | 36% | 42% | 19% | 99% | 14.62 |
+| M5 M4 + CREST (GFN-FF, constrained) | train | 56/57 | 0.20 | 1.55 | 0.17 | 57% | 46% | 27% | 100% | 49.92 |
+| M5 M4 + CREST (GFN-FF, constrained) | test | 28/30 | 0.54 | 2.34 | 0.22 | 14% | 32% | 7% | 100% | 270.70 |
+| M5 M4 + CREST (GFN-FF, constrained) | all | 84/87 | 0.38 | 1.87 | 0.19 | 43% | 42% | 20% | 100% | 75.59 |
 | SEAM, MMFF diabats (prior art) | train | 38/57 | 0.27 | 1.44 | 0.16 | 47% | 45% | 18% | 95% | 1.88 |
 | SEAM, MMFF diabats (prior art) | test | 9/30 | 0.64 | 2.57 | 0.13 | 11% | 56% | 0% | 100% | 4.75 |
 | SEAM, MMFF diabats (prior art) | all | 47/87 | 0.32 | 1.77 | 0.16 | 40% | 47% | 15% | 96% | 2.12 |
@@ -36,20 +39,20 @@ Pass = core RMSD <= 0.25 A and every forming/breaking bond within 0.15 A. Median
 
 dE = E(minor) - E(major), GFN1-xTB electronic energy, gas phase, kcal/mol, lowest structure per side. Positive = major favoured (right sign). ddG is the paper's DFT Gibbs difference in its solvent model: not the same quantity.
 
-| paper | step | split | DFT ddG | expt | dft | oracle | M0 | M1 | M0c | M2 | M3 | M2e | M4 | SEAM |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 01-glauconic | 9-ring enolate C-alkylation | train | 2.3 | epimer not observed | +7.6 | +0.9 | +20.4 | -1.7 | +1.7 | -4.9 | +1.6 | -2.8 | +6.5 |  |
-| 02-daphnepapytone | NaBH4 axial vs equatorial | test | 1.55 | epimer not observed | -0.8 | -1.4 | -38.9 | -1.0 | -38.9 | +31.9 | -50.8 | +0.5 | -5.3 |  |
-| 03-palhinine | L-Selectride reduction | train | 13.2 | major only | +17.3 | +16.0 | +2.1 | -11.2 | +2.6 | +19.1 | +22.3 | +14.8 | +2.3 |  |
-| 04-leptosphin | HPESW aldol | test | 6.36 | 19:1 | +2.4 | +4.1 | -0.2 | +1.0 | -37.5 | -165.7 | +56.7 | +2132.6 | +0.7 |  |
-| 05-aogacillin | dioxolanone aldol (19a) | train | None | 19a favoured | +6.2 | +13.6 | +1.5 | +4.8 | -3.0 | +4.8 | +2.8 | -9.2 | -5.9 |  |
-| 05-aogacillin | dioxolanone aldol (19b) | train | None | 19b favoured | -2.8 | -1.9 | +2.5 | +0.5 | +1.5 | +4.2 | +8.9 | -7.2 | -4.8 |  |
-| 06-cyclolignans | radical cyclization 7a | test | 0.6 | 2.6:1 | +0.5 | +0.1 | -119.6 | +0.9 | +7.3 | -3.2 | -3.6 | +0.2 | +1.7 |  |
-| 06-cyclolignans | radical cyclization 7q (tBu) | test | 1.4 | >20:1 | +0.5 | +0.0 | +2.9 | +3.0 | +2.7 | +0.9 | +0.8 | +0.1 | +0.1 |  |
-| 07-pgd2 | 5-exo radical cyclization (5a) | train | 1.5 | >=20:1 | +3.0 | +2.9 | +4.2 | -1.1 | -3.8 | +5.7 | +6.0 | +2.5 | +3.4 |  |
-| 07-pgd2 | 5-exo radical cyclization (5l, reversed) | train | 1.5 | reversed selectivity | -2.3 | -3.2 | +5.3 | +5.1 | +8.9 | +8.0 | +9.7 | +5.5 | +4.7 |  |
-| 08-pseudolaric | (4+3) exo vs endo (11') | test | 1.9 | >100:1 (matches dr) | +9.9 | -0.1 | -10.7 | +12.7 | +0.0 | +0.0 | +0.0 | +11.6 | +18.2 |  |
-| 08-pseudolaric | (4+3) exo vs endo (21') | test | 1.1 | n/a | -3.3 | -0.1 | -41.5 | -2.4 | +56.5 | -303.6 | -12.7 | +6.8 | -0.2 |  |
+| paper | step | split | DFT ddG | expt | dft | oracle | M0 | M1 | M0c | M2 | M3 | M2e | M4 | M5 | SEAM |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01-glauconic | 9-ring enolate C-alkylation | train | 2.3 | epimer not observed | +7.6 | +0.9 | +20.4 | -1.7 | +1.7 | -4.9 | +1.6 | -2.8 | +6.5 | +1.8 |  |
+| 02-daphnepapytone | NaBH4 axial vs equatorial | test | 1.55 | epimer not observed | -0.8 | -1.4 | -38.9 | -1.0 | -38.9 | +31.9 | -50.8 | +0.5 | -5.3 | -15.2 |  |
+| 03-palhinine | L-Selectride reduction | train | 13.2 | major only | +17.3 | +16.0 | +2.1 | -11.2 | +2.6 | +19.1 | +22.3 | +14.8 | +2.3 | -11.4 |  |
+| 04-leptosphin | HPESW aldol | test | 6.36 | 19:1 | +2.4 | +4.1 | -0.2 | +1.0 | -37.5 | -165.7 | +56.7 | +2132.6 | +0.7 | -5.1 |  |
+| 05-aogacillin | dioxolanone aldol (19a) | train | None | 19a favoured | +6.2 | +13.6 | +1.5 | +4.8 | -3.0 | +4.8 | +2.8 | -9.2 | -5.9 | -5.9 |  |
+| 05-aogacillin | dioxolanone aldol (19b) | train | None | 19b favoured | -2.8 | -1.9 | +2.5 | +0.5 | +1.5 | +4.2 | +8.9 | -7.2 | -4.8 | -4.8 |  |
+| 06-cyclolignans | radical cyclization 7a | test | 0.6 | 2.6:1 | +0.5 | +0.1 | -119.6 | +0.9 | +7.3 | -3.2 | -3.6 | +0.2 | +1.7 | -0.1 |  |
+| 06-cyclolignans | radical cyclization 7q (tBu) | test | 1.4 | >20:1 | +0.5 | +0.0 | +2.9 | +3.0 | +2.7 | +0.9 | +0.8 | +0.1 | +0.1 | -0.2 |  |
+| 07-pgd2 | 5-exo radical cyclization (5a) | train | 1.5 | >=20:1 | +3.0 | +2.9 | +4.2 | -1.1 | -3.8 | +5.7 | +6.0 | +2.5 | +3.4 | -1.3 |  |
+| 07-pgd2 | 5-exo radical cyclization (5l, reversed) | train | 1.5 | reversed selectivity | -2.3 | -3.2 | +5.3 | +5.1 | +8.9 | +8.0 | +9.7 | +5.5 | +4.7 | +2.6 |  |
+| 08-pseudolaric | (4+3) exo vs endo (11') | test | 1.9 | >100:1 (matches dr) | +9.9 | -0.1 | -10.7 | +12.7 | +0.0 | +0.0 | +0.0 | +11.6 | +18.2 | +12.3 |  |
+| 08-pseudolaric | (4+3) exo vs endo (21') | test | 1.1 | n/a | -3.3 | -0.1 | -41.5 | -2.4 | +56.5 | -303.6 | -12.7 | +6.8 | -0.2 | +1.5 |  |
 
 | engine | split | pairs | sign right | MAE vs DFT ddG | Spearman |
 |---|---|---|---|---|---|
@@ -80,6 +83,9 @@ dE = E(minor) - E(major), GFN1-xTB electronic energy, gas phase, kcal/mol, lowes
 | M4 | train | 6 | 4/6 | 5.0 | -0.40 |
 | M4 | test | 6 | 4/6 | 5.4 | 0.14 |
 | M4 | all | 12 | 8/12 | 5.3 | 0.32 |
+| M5 | train | 6 | 2/6 | 7.3 | -0.80 |
+| M5 | test | 6 | 2/6 | 6.9 | -0.26 |
+| M5 | all | 12 | 4/12 | 7.0 | -0.30 |
 | dft/GFN2 | train | 6 | 4/6 | 1.6 | 1.00 |
 | dft/GFN2 | test | 6 | 4/6 | 2.2 | 0.66 |
 | dft/GFN2 | all | 12 | 8/12 | 2.0 | 0.73 |
@@ -107,3 +113,6 @@ dE = E(minor) - E(major), GFN1-xTB electronic energy, gas phase, kcal/mol, lowes
 | M4/GFN2 | train | 6 | 5/6 | 3.9 | -0.20 |
 | M4/GFN2 | test | 6 | 4/6 | 6.3 | 0.09 |
 | M4/GFN2 | all | 12 | 9/12 | 5.3 | 0.35 |
+| M5/GFN2 | train | 6 | 3/6 | 7.2 | -0.80 |
+| M5/GFN2 | test | 6 | 3/6 | 6.3 | -0.43 |
+| M5/GFN2 | all | 12 | 6/12 | 6.6 | -0.45 |

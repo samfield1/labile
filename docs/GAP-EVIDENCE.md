@@ -173,6 +173,27 @@ Failures where GFN1 itself holds the saddle (153; these are preparation failures
 - **Tooling for TS trajectories**: Avogadro shows one ORCA optimisation frame at a time with no
   energy plot (GaussView-style trajectory view is missing in the free tools); lobile's path panel
   was re-enabled to cover it.
+- **Published SI coordinates are hard to reuse** (2026-12-12 night, ts20 set): of 20 recent
+  JACS/Angew/OL/Chem Sci/Science papers with computed d.r.-determining TSs, 2 publish no TS
+  coordinates at all (laetevirenol, arnicenone), 1 prints two structures side by side so the
+  columns interleave (owerreine), 1 splits a TS across a page break with headers mid-block
+  (spiroaspertrione), and none states charge/multiplicity next to every structure. 18 papers ->
+  59 usable TSs after an automatic extractor plus per-paper checks.
+- **xtb's open-shell bond orders** (lobile bug, found by the ts20 radicals): tblite returns the
+  spin-resolved Wiberg matrix with a mislabelled shape; summing the "spin" axis gave nonsense for
+  every doublet (C-C 1.65 at 2.6 A). Fixed in `engines/tb.py`, test added.
+- **A drawn 0.5 is not a TS bond length** (ts20): Pauling at order 0.5 puts a forming C-C at
+  1.85 A; the 65 published forming C-C bonds have median 2.22 A (spread 0.2 A, early vs late).
+  The as-shipped button came out 0.3-0.4 A short on every forming bond until calibrated.
+- **Restrained minimisation finds the right TS shape only from the right basin** (ts20): started
+  from the DFT TS, the restrained GFN1 minimum is 0.08 A (core) from it; started from an embedded
+  drawing it is in another conformer 1.6-2.6 A (heavy-atom RMSD) away, and those conformer
+  differences swamp the diastereomeric energy gap (tens of kcal/mol of noise).
+- **SEAM/EVB cannot take most drawings**: MMFF94 diabats need integer valences, so radicals,
+  Li/K/Na salts and B-H transfers are out: SEAM ran on 47 of 87 TSs. EVB additionally needs a
+  fitted coupling and offset per reaction, so it is not a drawing-to-structure tool at all.
+- **CREST 3.0.2 crashes on a constraint file** (Fortran allocation of 2 PB in its new xcontrol
+  parser); `--legacy` (old xtb-driven mode) works.
 - **UMA** untested: gated weights, no access during the event.
 - **Process failure**: hours spent benchmarking ground-state methods when the target was the
   partial-bond force fields. Worth one line in the talk: even the evaluation is easy to misaim
