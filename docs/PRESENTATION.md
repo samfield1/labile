@@ -66,8 +66,9 @@ context, so attach `SUBMISSION.md` and `PRIOR-ART.md` even if the slides are sho
 
 ### 6. The data: unselected current literature (30 s)
 
-- 12 total-synthesis papers from 2025–26 (Science, JACS, Angew, Chem Sci, Org Lett …), fixed
-  before any result existed. That gives 59 TSs, plus 28 older references: 87 in total.
+- 20 total-synthesis papers from 2025–26 collected (Science, JACS, Angew, Chem Sci, Org Lett …);
+  12 processed in the time available, fixed before any result existed (2 of the rest have no TS
+  coordinates). That gives 59 TSs, plus 28 older references: 87 in total.
 - **12 competing pairs from 8 papers**: aldols, hydride reductions, radical cyclisations, an
   enolate alkylation, a (4+3) cycloaddition. They are big (35–85 atoms) and messy (Li, Na, K,
   boron, radicals).

@@ -21,3 +21,4 @@ data/ts20/text/
 # private context (symlinks to notes outside the repo)
 docs/PREP.md
 docs/ideas
+CLAUDE.md

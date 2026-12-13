@@ -84,10 +84,12 @@ has no integer bond type) and the user interface (partial bonds are drawn dotted
 
 87 published DFT transition states were collected:
 
-- **59 from 12 total syntheses published in 2025–26.** Papers with computed
-  selectivity-determining TSs in Science, JACS, JACS Au, Angewandte, Chem Sci, Org Lett and JOC.
-  The reference set was fixed before any lobile result existed (night log, 22:25), so no paper
-  was dropped for doing badly.
+- **59 from 12 total syntheses published in 2025–26.** 20 recent papers with computed
+  selectivity-determining TSs were collected (Science, JACS, JACS Au, Angewandte, Chem Sci,
+  Org Lett, JOC). In the time available, 12 were processed into references: 2 of the 20 publish
+  no TS coordinates, and the other 6 were not reached overnight. The 12 were fixed before any
+  lobile result existed (night log, 22:25), so no paper was dropped for doing badly. Adding the
+  remaining papers is straightforward future work.
 - **28 older references:** 26 from the Boger/Houk tetrazine cascade
   (doi:10.1021/jacs.2c03726) and 2 in-house Diels–Alder TSs.
 
@@ -170,7 +172,7 @@ All twelve pairs: `figures/ts20_pairs_all.png`.
 
 ### Disciplines combined
 
-- **Organic chemistry:** reaction mechanisms, stereochemistry, reading 12 total-synthesis papers.
+- **Organic chemistry:** reaction mechanisms, stereochemistry, reading 20 total-synthesis papers.
 - **Quantum chemistry:** GFN1/GFN2-xTB, r2SCAN-3c DFT (ORCA 6.1), saddle refinement (Sella).
 - **Force-field design:** a new partial-bond force field (bond length set by fractional order, via
   the Pauling relation), with hybridisation-blended angles.
