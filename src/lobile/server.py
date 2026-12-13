@@ -447,6 +447,15 @@ def _run_job(op: str, msg: dict, emit) -> dict:
         res = tsclean.quick_clean(m, rs, k=float(params.get("k", 10.0)),
                                   c=params.get("c"), method=method, solvent=solvent, callback=cb)
         return res.to_json()
+    if op == "tsmin":
+        # the TS-minimize button: drawing -> restrained minimum shaped like the DFT TS (lobile.tsff)
+        from lobile import tsff
+
+        r = tsff.ts_minimize(m, method=method, solvent=solvent,
+                             n_conformers=int(params.get("n_conformers", 30)),
+                             polish=int(params.get("polish", 3)), callback=cb)
+        r["molecule"] = r["molecule"].to_json()
+        return r
     if op == "sella":
         res = tsclean.sella_ts(m, method=method, solvent=solvent, callback=cb,
                                fmax=float(params.get("fmax", 0.01)))

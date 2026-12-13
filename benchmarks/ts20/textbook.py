@@ -52,6 +52,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 import numpy as np  # noqa: E402
 
 METHOD = "GFN1-xTB"
+GRAPH = os.environ.get("TB_GRAPH", "both")  # embedding graph: drawn | product | both
 HARTREE_KCAL = 627.509474
 
 
@@ -139,6 +140,7 @@ class Drawing:
     stereo: dict = field(default_factory=dict)  # wedges on the non-partial graph
     face: dict[int, int] = field(default_factory=dict)  # parity at half-bond centres
     pairs: list[tuple[int, int]] = field(default_factory=list)
+    breaking: list[tuple[int, int]] = field(default_factory=list)  # the scheme's arrows; the rest form
 
     def molecule(self):
         from lobile.molecule import Molecule
@@ -176,8 +178,10 @@ def draw(ref_mol, pairs) -> Drawing:
         bonds[p] = 0.5
     m = ref_mol.copy()
     m.bonds = bonds
+    breaking = [p for p in pairs if r.wbo[p[0], p[1]] >= 0.45]
     return Drawing([int(z) for z in ref_mol.numbers], bonds, ref_mol.charge, ref_mol.mult,
-                   stereo_tags(m), face_labels(ref_mol.numbers, bonds, ref_mol.coords), pairs)
+                   stereo_tags(m), face_labels(ref_mol.numbers, bonds, ref_mol.coords), pairs,
+                   breaking)
 
 
 # -- engines ---------------------------------------------------------------------------
@@ -198,7 +202,8 @@ def _targets_cal(d: Drawing):
 def _candidates(d: Drawing, n: int, seed: int, targets=None):
     from lobile.embed import ts_conformers
 
-    confs = ts_conformers(d.molecule(), targets or _targets(d), n=n, seed=seed, stereo=d.stereo)
+    confs = ts_conformers(d.molecule(), targets or _targets(d), n=n, seed=seed, stereo=d.stereo,
+                          graph=GRAPH)
     if not confs:
         raise RuntimeError("embedding produced no conformer")
     scored = [(face_match(d.face, d.numbers, d.bonds, x), k, x) for k, x in enumerate(confs)]
@@ -343,7 +348,52 @@ def m4(d: Drawing, seed=0xC0FFEE, n_polish=3):
     return best.mol.coords, info
 
 
-ENGINES = {"M0": m0, "M1": m1, "M0c": m0c, "M2": m2, "M3": m3, "M2e": m2e, "M4": m4}
+def _diabats(d: Drawing):
+    """Reactant and product graphs from the drawing alone: forming pairs absent/present, breaking
+    pairs present/absent, integer orders by RDKit's xyz2mol assignment on connectivity + charge."""
+    from rdkit import Chem
+    from rdkit.Chem import rdDetermineBonds
+
+    brk = set(d.breaking)
+    out = []
+    for side in ("R", "P"):
+        m = Chem.RWMol()
+        for z in d.numbers:
+            m.AddAtom(Chem.Atom(int(z)))
+        for (i, j), o in d.bonds.items():
+            if o >= 0.75:
+                m.AddBond(int(i), int(j), Chem.BondType.SINGLE)
+            elif ((i, j) in brk) == (side == "R"):
+                m.AddBond(int(i), int(j), Chem.BondType.SINGLE)
+        m = m.GetMol()
+        # RDKit wants a conformer present; the assignment itself reads only connectivity + charge
+        m.AddConformer(Chem.Conformer(m.GetNumAtoms()), assignId=True)
+        rdDetermineBonds.DetermineBondOrders(m, charge=d.charge, allowChargedFragments=True)
+        Chem.SanitizeMol(m)
+        out.append(m)
+    return out
+
+
+def seam(d: Drawing, seed=0xC0FFEE):
+    """Prior art: Jensen's SEAM on MMFF94 diabats built from the drawing (offset 0, nothing fitted).
+    Start = the same embedded conformer M2 starts from."""
+    import sys
+
+    from scipy.optimize import minimize
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "methods"))
+    from evb_calc import SeamObjective
+
+    cands, fm, ncf = _candidates(d, 12, seed, _targets_cal(d))
+    obj = SeamObjective(*_diabats(d), de_p=0.0, k=50.0)
+    res = minimize(lambda v: obj(v.reshape(-1, 3))[:2], np.asarray(cands[0]).ravel(), jac=True,
+                   method="L-BFGS-B", options={"maxiter": 5000})
+    return res.x.reshape(-1, 3), {"face_match_embed": fm, "converged": bool(res.success),
+                                  "n_breaking": len(d.breaking)}
+
+
+ENGINES = {"SEAM": seam, "M0": m0, "M1": m1, "M0c": m0c, "M2": m2, "M3": m3, "M2e": m2e, "M4": m4}
 
 
 # -- scoring ---------------------------------------------------------------------------
@@ -376,10 +426,20 @@ def run(label, ref, engine, base):
         rm = ref_molecule(ref, base)
         x_ref = rm.coords.copy()
         d = draw(rm, ref.get("pairs", []))
-        del rm  # the engines never see the reference geometry
+        del rm  # the engines never see the reference geometry (only "dft"/"oracle" use x_ref)
         t0 = time.time()
         if engine == "dft":
             x, info = x_ref, {}
+        elif engine == "oracle":
+            # CEILING, not an engine: M0c's restrained relax started from the DFT TS itself. Says
+            # whether the restrained surface has its minimum at the DFT TS, i.e. whether the
+            # button's target is right independent of finding the basin.
+            from lobile import tsclean
+
+            mol0 = d.molecule()
+            mol0.coords = x_ref.copy()
+            o = tsclean.relax(mol0, _cal_restraints(d), method=METHOD, fmax=0.03, max_steps=300)
+            x, info = o.mol.coords, {"converged": bool(o.converged)}
         else:
             x, info = ENGINES[engine](d)
         out["s"] = round(time.time() - t0, 2)
@@ -400,7 +460,7 @@ def run(label, ref, engine, base):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("refs")
-    ap.add_argument("engine", choices=[*ENGINES, "dft"])
+    ap.add_argument("engine", choices=[*ENGINES, "dft", "oracle"])
     ap.add_argument("out")
     ap.add_argument("-j", type=int, default=16)
     ap.add_argument("--only", default="")

@@ -110,3 +110,93 @@ def minimize(mol: Molecule, coords: np.ndarray, targets: dict[tuple[int, int], f
     x = np.array(ff.Positions()).reshape(-1, 3)
     return x, {"ff": kind, "ff_converged": conv == 0, "n_angle_terms": n_ang,
                "ff_energy": float(ff.CalcEnergy())}
+
+
+# -- the button ------------------------------------------------------------------------
+
+
+def face_labels(numbers, bonds, x) -> dict[int, int]:
+    """Parity (+1/-1) at each centre with >= 4 drawn neighbours, at least one of them through a
+    half bond, and pairwise-distinct neighbour environments (Weisfeiler-Lehman colours). It is the
+    face the user drew (endo/exo, which side is attacked) as labels; see benchmarks/ts20/textbook.py."""
+    n = len(numbers)
+    nb = [[] for _ in range(n)]
+    for (i, j), o in bonds.items():
+        nb[i].append((j, o))
+        nb[j].append((i, o))
+    col = [str(int(z)) for z in numbers]
+    for _ in range(8):
+        col = [col[i] + "|" + ",".join(sorted(f"{col[j]}:{o:g}" for j, o in nb[i])) for i in range(n)]
+        uniq = {c: k for k, c in enumerate(sorted(set(col)))}
+        col = [str(uniq[c]) for c in col]
+    out = {}
+    for c in range(n):
+        nbs = sorted(j for j, _ in nb[c])
+        if len(nbs) < 4 or not any(o < 0.75 for _, o in nb[c]) or len({col[j] for j in nbs}) < len(nbs):
+            continue
+        a, b, c3, d = (x[k] for k in nbs[:4])
+        m = np.array([a - d, b - d, c3 - d])
+        v = np.linalg.det(m) / max(1e-9, np.prod(np.linalg.norm(m, axis=1)))
+        if abs(v) > 0.1:
+            out[c] = int(np.sign(v))
+    return out
+
+
+def ts_minimize(mol: Molecule, *, method: str = "GFN1-xTB", solvent: str | None = None,
+                n_conformers: int = 30, polish: int = 3, k_restraint: float = 30.0,
+                seed: int = 0xC0FFEE, callback=None) -> dict:
+    """Drawing in, lobile TS structure out (a restrained minimum, not a saddle).
+
+    1. targets: every half bond at its calibrated TS length (`ts_length`);
+    2. n_conformers bounds-embedded starts, half on the product-like graph (forming ring closed),
+       configuration and face taken from the drawn coordinates as labels;
+    3. partial-bond FF on each, ranked by a GFN1 single point (the 'instant energy');
+    4. the best `polish` get <= 80 GFN1 steps under the half-bond restraints (polish=0: FF only).
+    Returns the lowest by GFN1 energy, with that energy, timings and how many starts kept the face.
+    """
+    import time
+
+    from lobile import tsclean
+    from lobile.embed import ts_conformers
+    from lobile.engines import tb
+
+    t0 = time.time()
+    partial = [(i, j) for (i, j), o in mol.bonds.items() if 0 < o < PARTIAL_HI]
+    if not partial:
+        raise ValueError("no half bonds: draw the forming/breaking bonds as partial first")
+    targets = {p: ts_length(mol.numbers[p[0]], mol.numbers[p[1]]) for p in partial}
+    face = face_labels(mol.numbers, mol.bonds, mol.coords)
+    confs = ts_conformers(mol, targets, n=n_conformers, seed=seed, graph="both")
+    calc = tb.calculator_for(mol, method, solvent)
+    ranked = []
+    for c in confs:
+        x, _ = minimize(mol, c, targets)
+        got = face_labels(mol.numbers, mol.bonds, x)
+        if any(got.get(a) != s for a, s in face.items()):
+            continue
+        try:
+            ranked.append((calc.compute(x).energy, x))
+        except Exception:  # noqa: BLE001, S112
+            continue
+    if not ranked:
+        raise RuntimeError(f"none of {len(confs)} embedded starts kept the drawn face")
+    ranked.sort(key=lambda t: t[0])
+    t_ff = time.time() - t0
+    best_e, best_x = ranked[0]
+    if polish:
+        rs = [tsclean.Restraint("distance", p, t, k_restraint, "partial-bond") for p, t in targets.items()]
+        polished = []
+        for _, x in ranked[:polish]:
+            trial = mol.copy()
+            trial.coords = x
+            res = tsclean.relax(trial, rs, method=method, solvent=solvent, fmax=0.05, max_steps=80,
+                                callback=callback)
+            polished.append((res.energy_hartree, res.mol.coords))
+        best_e, best_x = min(polished, key=lambda t: t[0])
+    out = mol.copy()
+    out.coords = np.asarray(best_x)
+    return {"molecule": out, "energy_hartree": float(best_e), "method": calc.compute(best_x).method,
+            "seconds": round(time.time() - t0, 2), "seconds_ff": round(t_ff, 2),
+            "n_starts": len(confs), "n_face_ok": len(ranked), "polished": polish,
+            "targets": {f"{i}-{j}": round(t, 3) for (i, j), t in targets.items()},
+            "note": "restrained minimum (not a saddle); energy = GFN1 single point, gas phase"}

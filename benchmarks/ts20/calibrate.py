@@ -2,7 +2,7 @@
 
 target(i, j) = s[pair] * (rcov_i + rcov_j); s = median DFT ratio over training pairs of that element
 pair (>= 2 examples), else the pooled median of all non-C-C training pairs.
-Split is by paper and was fixed before any engine result was seen (docs/NIGHT-LOG.md 22:50).
+Split is by paper and was fixed before any engine result was seen (docs/NIGHT-LOG.md 22:25).
 
     python calibrate.py all/refs.json calib.json
 """

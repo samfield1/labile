@@ -170,3 +170,23 @@ def test_tsff_holds_half_bonds_at_ts_length():
     x, info = tsff.minimize(m, x0, t)
     for i, j in t:
         assert abs(np.linalg.norm(x[i] - x[j]) - t[(i, j)]) < 0.08, info
+
+
+def test_ts_minimize_closes_diels_alder_ring():
+    """The button on a drawn butadiene + ethylene TS: s-cis, stacked diene (termini ~2.87 A at
+    the DFT TS). Before the product-graph embedding the diene came out twisted at ~3.3-3.5 A."""
+    import numpy as np
+
+    from lobile import tsff
+    from lobile.molecule import Molecule
+
+    z = [6] * 6 + [1] * 10
+    bonds = {(0, 1): 1.5, (1, 2): 1.5, (2, 3): 1.5, (4, 5): 1.5, (0, 5): 0.5, (3, 4): 0.5,
+             (0, 6): 1, (0, 7): 1, (1, 8): 1, (2, 9): 1, (3, 10): 1, (3, 11): 1,
+             (4, 12): 1, (4, 13): 1, (5, 14): 1, (5, 15): 1}
+    m = Molecule(np.array(z), np.zeros((16, 3)), bonds, 0, 1)
+    r = tsff.ts_minimize(m, n_conformers=10, polish=1)
+    x = r["molecule"].coords
+    assert np.linalg.norm(x[0] - x[3]) < 3.05
+    for i, j in [(0, 5), (3, 4)]:
+        assert abs(np.linalg.norm(x[i] - x[j]) - 2.22) < 0.1

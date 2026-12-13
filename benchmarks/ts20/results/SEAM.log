@@ -1,0 +1,87 @@
+TS-S4 SEAM fail None None None None ValueError: Unable to determine valence of atom 19 with atomic number 7 and 1 bonds. Check the input
+DA-butadiene-ethylene SEAM fail 0.069 0.161 True 0.24 
+TS-S1 SEAM fail None None None None ValueError: Unable to determine valence of atom 18 with atomic number 7 and 1 bonds. Check the input
+TS15 SEAM fail 0.657 0.007 True 0.48 
+TS14 SEAM fail 0.258 0.219 True 0.53 
+TS12 SEAM fail 0.157 0.414 True 0.63 
+DA-cp-acrolein-endo SEAM fail 0.082 0.242 True 0.71 
+TS11 SEAM fail 0.087 0.162 True 0.71 
+TS16 SEAM fail 0.51 0.289 True 0.72 
+TS10 SEAM fail 0.528 0.064 True 0.79 
+TS-S5 SEAM fail 0.164 0.34 True 0.81 
+TS-S6 SEAM fail 0.618 0.374 True 0.88 
+TS13 SEAM fail 0.581 0.392 True 0.9 
+02-daphnepapytone__TSax SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-4); could not find valid bond ordering
+TS-S8 SEAM PASS 0.095 0.137 True 1.11 
+TS-S10 SEAM PASS 0.087 0.128 True 1.14 
+01-glauconic__TS-8-E SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-8); could not find valid bond ordering
+TS5 SEAM PASS 0.225 0.148 True 1.29 
+TS-S9 SEAM fail 0.322 0.095 True 1.43 
+01-glauconic__TS-S15-8 SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-8); could not find valid bond ordering
+TS4 SEAM fail 0.829 0.244 True 1.44 
+01-glauconic__TS-S15-epi8 SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-8); could not find valid bond ordering
+TS-S7 SEAM fail 0.222 0.224 True 1.55 
+05-aogacillin__TS-I SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-8); could not find valid bond ordering
+01-glauconic__TS-epi8-E SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-8); could not find valid bond ordering
+02-daphnepapytone__TSeq SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-4); could not find valid bond ordering
+01-glauconic__TS-8-Z SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-8); could not find valid bond ordering
+05-aogacillin__TS-II SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-8); could not find valid bond ordering
+05-aogacillin__TS-III SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-8); could not find valid bond ordering
+05-aogacillin__TS-IV SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-8); could not find valid bond ordering
+TS6 SEAM fail 0.493 0.066 True 1.57 
+07-pgd2__TS-1-syn-anti SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+07-pgd2__TS-2-anti-anti SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+07-pgd2__TS-2-syn-anti-anti SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+07-pgd2__TS-1-anti-anti SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+06-cyclolignans__ts-I-tBu SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+06-cyclolignans__ts-I SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+06-cyclolignans__ts-I-tBu-anti SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+06-cyclolignans__ts-I-tBu-2 SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+06-cyclolignans__ts-I-tBu-anti-2 SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+03-palhinine__32a-TS SEAM fail None None None None ValueError: MMFF94 cannot type this graph
+06-cyclolignans__ts-I-2 SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+06-cyclolignans__ts-I-anti SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+06-cyclolignans__ts-I-anti-2 SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-1); could not find valid bond ordering
+04-leptosphin__TS2 SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-2); could not find valid bond ordering
+TS-S2 SEAM fail 0.845 0.287 True 1.99 
+TS1 SEAM fail 0.597 0.135 True 2.1 
+03-palhinine__33a-TS SEAM fail None None None None ValueError: MMFF94 cannot type this graph
+TS2 SEAM fail 0.215 0.435 True 2.12 
+TS3 SEAM fail 0.159 0.36 True 2.19 
+TS7 SEAM fail 0.246 0.16 True 1.98 
+TS-S3 SEAM fail 0.884 0.281 True 2.28 
+TS9 SEAM fail 0.551 0.089 True 1.78 
+TS8 SEAM fail 0.292 0.023 True 1.99 
+04-leptosphin__TS1 SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-2); could not find valid bond ordering
+08-pseudolaric__TS-21-Exo1 SEAM fail None None None None RuntimeError: Cannot normalize a zero length vector
+08-pseudolaric__TS-21-Exo2 SEAM fail None None None None RuntimeError: Cannot normalize a zero length vector
+08-pseudolaric__TS-21-Endo SEAM fail None None None None RuntimeError: Cannot normalize a zero length vector
+08-pseudolaric__TS-11-Exo1 SEAM fail None None None None RuntimeError: Cannot normalize a zero length vector
+08-pseudolaric__TS-11-Exo2 SEAM fail None None None None RuntimeError: Cannot normalize a zero length vector
+08-pseudolaric__TS-11-Exo3 SEAM fail None None None None RuntimeError: Cannot normalize a zero length vector
+08-pseudolaric__TS-11-Exo4 SEAM fail None None None None RuntimeError: Cannot normalize a zero length vector
+08-pseudolaric__TS-11-Endo2 SEAM fail None None None None RuntimeError: Cannot normalize a zero length vector
+08-pseudolaric__TS-11-Endo1 SEAM fail None None None None RuntimeError: Cannot normalize a zero length vector
+01-glauconic__TS-epi8-Z SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-10); could not find valid bond orderin
+15-lugdunomycin__TS6 SEAM fail None None None None ValueError: Final molecular charge (0) does not match input (-2); could not find valid bond ordering
+15-lugdunomycin__TS7 SEAM PASS 0.167 0.005 True 2.13 
+15-lugdunomycin__TS2 SEAM PASS 0.172 0.128 True 3.03 
+15-lugdunomycin__TS3 SEAM fail 0.239 0.158 True 3.28 
+15-lugdunomycin__TS4 SEAM fail 0.309 0.2 True 3.25 
+15-lugdunomycin__TS1 SEAM PASS 0.157 0.132 True 3.88 
+15-lugdunomycin__TS5 SEAM PASS 0.187 0.124 True 3.87 
+16-acaulone__TS-E-5 SEAM fail 0.582 0.082 True 4.67 
+16-acaulone__TS-E-6 SEAM fail 0.747 0.078 True 4.67 
+16-acaulone__TS-Z-9 SEAM fail 0.643 0.126 True 4.68 
+16-acaulone__TS-Z-10 SEAM fail 0.781 0.084 True 4.7 
+16-acaulone__TSregio-Z-12 SEAM fail 0.588 0.157 True 4.75 
+16-acaulone__TSregio-E-8 SEAM fail 0.548 0.133 True 5.07 
+13-collinoketones__TS1 SEAM fail 0.276 0.051 True 14.34 
+13-collinoketones__TS3 SEAM fail 0.539 0.024 True 14.37 
+13-collinoketones__TS2 SEAM fail 0.798 0.018 True 16.84 
+13-collinoketones__TS4 SEAM fail 0.552 0.43 False 25.45 
+13-collinoketones__TS5 SEAM fail 0.894 0.213 False 25.92 
+16-acaulone__TSregio-Z-11 SEAM fail 0.94 0.445 True 26.41 
+16-acaulone__TSregio-E-7 SEAM fail 1.121 0.422 True 27.17 
+15-lugdunomycin__TS8 SEAM fail 0.128 0.302 True 29.79 
+14-spiroaspertrione__TS-7-E8 SEAM fail 0.104 0.284 True 79.57 

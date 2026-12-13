@@ -11,17 +11,22 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "data" / "ts20"
 TEST = set(json.loads((HERE / "calib.json").read_text())["test_papers"])
 HARTREE_KCAL = 627.509474
-ENGINE_ORDER = ["dft", "M0", "M1", "M0c", "M2", "M3", "M2e", "M4"]
-ENGINE_NAME = {"dft": "GFN1 at DFT TS (no engine)", "M0": "M0 quick_clean (as shipped)",
+ENGINE_ORDER = ["dft", "oracle", "M0", "M1", "M0c", "M2", "M3", "M2e", "M4", "SEAM"]
+ENGINE_NAME = {"dft": "GFN1 at DFT TS (no engine)", "oracle": "CEILING: M0c relax from DFT TS", "M0": "M0 quick_clean (as shipped)",
                "M1": "M1 guided front half", "M0c": "M0c calibrated quick_clean",
                "M2": "M2 partial-bond FF (no QM)", "M3": "M3 FF + GFN1 polish",
-               "M2e": "M2e FF ensemble, GFN1-ranked", "M4": "M4 FF ensemble + GFN1 polish"}
+               "M2e": "M2e FF ensemble, GFN1-ranked", "M4": "M4 FF ensemble + GFN1 polish",
+               "SEAM": "SEAM, MMFF diabats (prior art)"}
 
 
 def load():
     refs = json.loads((DATA / "all" / "refs.json").read_text())
     res = {}
-    for f in sorted((HERE / "results").glob("*.jsonl")):
+    files = sorted((HERE / "results").glob("*.jsonl"))
+    # rescored copies (results/gfn2/<engine>.jsonl) replace the plain ones
+    gfn2 = {f.name: f for f in (HERE / "results" / "gfn2").glob("*.jsonl")}
+    files = [gfn2.get(f.name, f) for f in files]
+    for f in files:
         for line in f.read_text().splitlines():
             r = json.loads(line)
             res[(r["engine"], r["ts"])] = r
@@ -62,15 +67,16 @@ def selectivity(refs, res):
         row = {"paper": p["paper"], "step": p["step"], "ddG": p["ddG"], "expt": p["expt"],
                "split": "test" if p["paper"] in TEST else "train"}
         for eng in ENGINE_ORDER:
-            ema = [res[(eng, k)]["E_h"] for k in p["major"] if (eng, k) in res and "E_h" in res[(eng, k)]]
-            emi = [res[(eng, k)]["E_h"] for k in p["minor"] if (eng, k) in res and "E_h" in res[(eng, k)]]
-            # lowest structure on each side (the conformer the engine would pick)
-            row[eng] = round((min(emi) - min(ema)) * HARTREE_KCAL, 2) if ema and emi else None
+            for key, col in (("E_h", eng), ("E_GFN2-xTB", eng + "/GFN2")):
+                ema = [res[(eng, k)][key] for k in p["major"] if (eng, k) in res and key in res[(eng, k)]]
+                emi = [res[(eng, k)][key] for k in p["minor"] if (eng, k) in res and key in res[(eng, k)]]
+                # lowest structure on each side (the conformer the engine would pick)
+                row[col] = round((min(emi) - min(ema)) * HARTREE_KCAL, 2) if ema and emi else None
         out.append(row)
     stats = []
-    for eng in ENGINE_ORDER:
+    for eng in [e for e in ENGINE_ORDER] + [e + "/GFN2" for e in ENGINE_ORDER]:
         for split in ("train", "test", "all"):
-            rs = [r for r in out if r[eng] is not None and (split == "all" or r["split"] == split)]
+            rs = [r for r in out if r.get(eng) is not None and (split == "all" or r["split"] == split)]
             if not rs:
                 continue
             sign = [r[eng] > 0 for r in rs]
@@ -122,7 +128,7 @@ def markdown(fid, sel, sstats):
           "|---|---|---|---|---|" + "---|" * len(ENGINE_ORDER)]
     for r in sel:
         L.append(f"| {r['paper']} | {r['step']} | {r['split']} | {r['ddG']} | {r['expt']} | "
-                 + " | ".join("" if r[e] is None else f"{r[e]:+.1f}" for e in ENGINE_ORDER) + " |")
+                 + " | ".join("" if r.get(e) is None else f"{r[e]:+.1f}" for e in ENGINE_ORDER) + " |")
     L += ["", "| engine | split | pairs | sign right | MAE vs DFT ddG | Spearman |", "|---|---|---|---|---|---|"]
     for s in sstats:
         L.append(f"| {s['engine']} | {s['split']} | {s['n_pairs']} | {s['sign_ok']}/{s['n_pairs']} | "
