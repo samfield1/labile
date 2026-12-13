@@ -91,6 +91,7 @@ export function mount(ctx, body) {
     row(btn('Single point', () => singlepoint(), 'Energy, charges, Wiberg orders and orbitals at the current geometry. Nothing moves. ~ms with GFN1-xTB. Key: E'), h('label', { title: 'Recompute the single point (energy, orbitals) after every edit' }, live, 'live')),
     row(
       btn('Relax', () => run('relax', {}, 'relax'), 'Minimise to the nearest energy minimum (reactant, product, intermediate). Partial bonds are NOT held, so a TS sketch will collapse. Pinned restraints are kept.'),
+      btn('TS minimize', () => run('tsmin', { n_conformers: 30, polish: 3 }, 'TS minimize'), 'Drawing → TS-shaped structure: 30 embeddings with forming rings closed, partial-bond force field (calibrated half-bond lengths, attack angles), face check, GFN1 ranking, short GFN1 polish of the best 3 under half-bond restraints. A restrained minimum, not a saddle. ~15 s. Key: M'),
       btn('Quick clean', () => run('clean', { k: parseFloat(k.value) }, 'quick clean'), 'Tidy a TS sketch: each partial bond is held at the length its order implies (fitted Pauling relation) while everything else relaxes. Fast; does not find the saddle point. Key: Q'),
       btn('Auto TS', () => run('guidedts', {}, 'auto TS'), 'Find the transition state from your sketch: TS-shaped conformers → quick clean → scan along the partial bonds → saddle search → frequency check (want 1 imaginary). Includes Assemble, Quick clean and Sella. Key: T'),
       btn('Scan TS', () => run('autots', {}, 'scan TS'), 'Older TS route (assemble + clean + scan + Sella). Superseded by Auto TS; kept for comparison.'),
@@ -105,6 +106,7 @@ export function mount(ctx, body) {
     out, logEl,
   );
   ui.on('key', (e) => {
+    if (e.key === 'm') run('tsmin', { n_conformers: 30, polish: 3 }, 'TS minimize');
     if (e.key === 'q') run('clean', { k: parseFloat(k.value) }, 'quick clean');
     if (e.key === 't') run('guidedts', {}, 'auto TS');
     if (e.key === 'e') singlepoint();

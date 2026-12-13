@@ -18,3 +18,7 @@
   Engines: heavy RMSD 1.6-2.6 A (wrong periphery conformer), selectivity 7-9/12 with large MAE. Remaining problem = conformer search under half-bond restraints. Next: CREST with constraints on EC2.
 - 23:20 Bond-length criterion: at the ceiling every element pair except C-C is within 0.15 A 89-100% of the time; C-C forming bonds span 1.97-3.17 A in the DFT TSs (asynchronous DA, SN2, backside), so a uniform drawn 0.5 caps C-C at 37%. Float orders (draw the long one ~0.3) are the product answer; not used in the benchmark rule. M5 (CREST, GFN-FF, constrained, --legacy) running on EC2.
 - 23:55 M5 done (CREST GFN-FF constrained, 76 s/TS): train core 0.26->0.20 A (57% <=0.25) but selectivity worse (4-6/12): GFN-FF/GFN1-ranked conformers are not the authors' lowest. Launched M6 (same, GFN2 ranking + relax) and oracle2 (GFN2 ceiling) on 2 EC2 boxes (second: m8azn.12xlarge i-030632de0ef2a0e7c, self-terminates 08:50).
+- 00:05 M6 (M5 + GFN2 polish/rank): core 0.37 A, selectivity 6/12 (GFN2 SP). CREST does not help ranking.
+- 00:10 RESULTS.md written; figures (fidelity, selectivity, overlay) rendered and checked.
+- 00:20 Basin check (Sella GFN1 from button structures, EC2): M4 20/85, M6 25/84; older set 11/28 and 14/28 vs 17/28 control. First run crashed on a numpy bool in JSON; fixed and rerun.
+- 00:22 TS minimize wired in the UI (button + key M -> server op tsmin); smoke-tested via server._run_job. MORNING.md drafted; gap log gets a ts20 section.

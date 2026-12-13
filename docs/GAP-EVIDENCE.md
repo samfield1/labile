@@ -135,6 +135,23 @@ Failures where GFN1 itself holds the saddle (153; these are preparation failures
 - … 93 more in PREP_RESULTS.md
 <!-- prepbench:auto:end -->
 
+### 2026-12-13: textbook drawing → TS minimize vs published DFT TS (ts20, 87 TSs)
+
+The full write-up is `benchmarks/ts20/RESULTS.md`. Engines are GFN1/GFN2-xTB, gas phase, and
+energies are compared against the authors' DFT ΔΔG‡.
+
+- **Ceiling.** A restrained relax from the DFT TS sits 0.08 Å from the TS on the reaction core.
+  Its instant-energy selectivity (GFN2 single point) gets the sign right 10/12, MAE 1.3 kcal/mol.
+- **From the drawing (M4 button).**
+  - Older/small TSs: core 0.09 Å.
+  - 2025–26 total-synthesis TSs: wrong conformer, heavy RMSD about 2 Å.
+  - Selectivity: 9/12, MAE 5.3 kcal/mol.
+- **Prior art on the same drawings.** SEAM on MMFF diabats can type only 47/87 TSs (it fails on
+  radicals, salts and metal reagents). On those it gives core 0.32 Å. EVB needs a fitted coupling
+  per reaction, so it is not a drawing method.
+- **Constrained CREST (M5/M6).** Core improves 0.46 → 0.37 Å, but selectivity drops to 6/12 at
+  5× the time. A better conformer search under the wrong level of theory does not fix ranking.
+
 ## Failures and friction along the way (each is evidence of the gap)
 
 - **Q2MM / MacroModel 2025 integration** (2026-12-12): needed a merged atom.typ (stock + Q2MM);
