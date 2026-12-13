@@ -147,7 +147,8 @@ on 16 cores. Gas phase, electronic energies.
 | geometry, scored by r2SCAN-3c | sign right | MAE vs published ΔΔG‡ |
 |---|---|---|
 | published DFT TS | 10/12 | 1.5 |
-| **oracle2: GFN2 restrained minimum, authors' conformer** | **10/12** | **1.6** |
+| **GFN1 restrained minimum, authors' conformer (what the GFN TS button makes)** | **12/12** (p = 0.0002) | **1.5** |
+| oracle2: GFN2 restrained minimum, authors' conformer | 10/12 | 1.6 |
 | M4 button | 6/12 | 3.6 |
 | M6 button (CREST) | 7/12 | 6.9 |
 | pool oracle2 + M6, lowest r2SCAN-3c per side | 9/12 | 2.5 |
@@ -367,10 +368,11 @@ dE = E(minor) - E(major), GFN1-xTB electronic energy, gas phase, kcal/mol, lowes
 
 ## Figure: `figures/ts20_pairs.png`
 
-**(a)** The 12 competing pairs. ΔE = E(minor) − E(major) from restrained minima started in the
-authors' conformer, plotted against the published DFT ΔΔG‡. The lowest TS is taken on each side.
+**(a)** The 12 competing pairs. ΔE = E(minor) − E(major) from GFN1 restrained minima started in the
+authors' conformer, plotted against the published DFT ΔΔG‡. Both energies are single points on the
+same structures, so the only difference between blue and green is the energy method. The lowest TS is taken on each side.
 - Blue: GFN2 single point on the GFN1 restrained minimum.
-- Green: r2SCAN-3c single point on the GFN2 restrained minimum.
+- Green: r2SCAN-3c single point on the same GFN1 restrained minimum (12/12, p = 0.0002).
 - Grey lines join the two levels for each pair.
 - Open markers are wrong-sign predictions.
 - The two aogacillin pairs report only which product is favoured, so they sit in their own panel.
@@ -382,3 +384,23 @@ reaction-centre RMSD to the published TS.
 
 Pair 4 (pgd2 5l, reversed selectivity) is the case GFN2 misses and r2SCAN-3c recovers. All
 energies are electronic, gas phase.
+
+## Update 2026-12-13 afternoon: r2SCAN-3c on the GFN1 structures
+
+The first r2SCAN-3c run used the GFN2 restrained structures (oracle2). The protocol, and the GFN TS
+button, use GFN1. Rerunning r2SCAN-3c on the same 35 GFN1 restrained structures (`dftsp/`, suffix
+`__oracle`):
+
+| energy on the GFN1 restrained minimum | sign right | one-sided sign test | MAE vs published ΔΔG‡ |
+|---|---|---|---|
+| GFN2 single point | 10/12 | p = 0.019 | 1.3 |
+| **r2SCAN-3c single point** | **12/12** | **p = 0.00024** | **1.5** |
+| r2SCAN-3c on the published DFT TS (for comparison) | 10/12 | p = 0.019 | 1.5 |
+
+- r2SCAN-3c fixes both GFN2 misses: aogacillin 19b (−2.8 → +1.7) and pgd2 5l (−0.4 → +0.9).
+- It overshoots the two alkali-metal pairs, glauconic (+6.8 vs 2.3) and daphnepapytone (+6.1 vs
+  1.55), but both keep the right sign.
+- All 12 pairs, no exclusions, from unselected 2025–26 total syntheses.
+- **Wording:** the restrained structure *matches* the published TS at r2SCAN-3c (same MAE, 1.5).
+  The 12/12 vs 10/12 difference rests on ΔE values near 1 kcal/mol, so it is not evidence that the
+  structure is better than the saddle.
