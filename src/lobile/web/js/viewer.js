@@ -394,9 +394,11 @@ export class Viewer {
       const s = data[key];
       if (!s) continue;
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(s.vertices, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(s.normals, 3));
-      g.setIndex(s.faces);
+      const raw = (b) => { const t = atob(b), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; };
+      const enc = typeof s.vertices === 'string'; // server sends base64 little-endian typed arrays
+      g.setAttribute('position', new THREE.BufferAttribute(enc ? new Float32Array(raw(s.vertices)) : new Float32Array(s.vertices), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(enc ? new Float32Array(raw(s.normals)) : new Float32Array(s.normals), 3));
+      g.setIndex(new THREE.BufferAttribute(enc ? new Uint32Array(raw(s.faces)) : new Uint32Array(s.faces), 1));
       const m = new THREE.Mesh(g, new THREE.MeshPhongMaterial({
         color, transparent: opacity < 1, opacity, side: THREE.DoubleSide, shininess: 80,
         depthWrite: opacity >= 1, wireframe: wire,

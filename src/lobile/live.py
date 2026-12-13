@@ -9,6 +9,7 @@ jumps. A jump larger than `RETRACK_ANGSTROM` resets tracking to the index and sa
 
 from __future__ import annotations
 
+import base64
 import time
 from dataclasses import dataclass, field
 
@@ -43,6 +44,7 @@ class Session:
     history: list[dict] = field(default_factory=list)
     overlap_kind: str = "exact"
     ibo: dict | None = None  # {"coords": ..., "C": ..., "q": ...}
+    solvent: str | None = None
     anti_pairs: dict = field(default_factory=dict)  # "ANTI:k" -> [i, j] (atoms of the antibond)
 
     def compute(self, mol: Molecule, method="GFN2-xTB", solvent=None) -> tb.TBResult:
@@ -57,7 +59,10 @@ class Session:
             or self.coords is None
             or np.abs(self.coords - mol.coords).max() > RETRACK_ANGSTROM
         )
+        if same and self.result is not None and self.solvent == solvent and np.array_equal(self.coords, mol.coords):
+            return self.result  # nothing moved: keep the wavefunction, tracking and IBO caches
         r = tb.singlepoint(mol, method, solvent)
+        self.solvent = solvent
         if jumped:
             self.tracked.clear()
         else:
@@ -296,11 +301,35 @@ def _mesh(values: np.ndarray, level: float, grid: basis.Grid) -> dict | None:
     v = (v + grid.origin) * BOHR_TO_ANGSTROM
     # normals point outward from the positive region
     n = -n
+    # base64 typed arrays: JSON float lists cost ~10x the marching cubes to encode and parse
+    b64 = lambda a: base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
     return {
-        "vertices": np.round(v, 3).ravel().tolist(),
-        "normals": np.round(n, 3).ravel().tolist(),
-        "faces": f.astype(int).ravel().tolist(),
+        "vertices": b64(v.astype("<f4")),
+        "normals": b64(n.astype("<f4")),
+        "faces": b64(f.astype("<u4")),
+        "encoding": "base64-f32-f32-u32",
     }
+
+
+_AO: dict = {}  # geometry key -> (grid, sparse AO matrix) or None (seen once)
+
+
+def _grid_blocks(mol: Molecule, pad: float, spacing: float, max_points: int):
+    """Grid, plus a sparse AO-on-grid matrix once the same geometry is asked for twice.
+
+    Switching orbitals at a fixed geometry is then a 5-20 ms matrix-vector product. A drag asks
+    for each geometry once, so it keeps the cheaper direct evaluation (A would cost ~0.5 s).
+    """
+    key = (mol.numbers.tobytes(), np.round(mol.coords, 6).tobytes(), pad, spacing, max_points)
+    grid = basis.Grid.around(mol.coords, pad=pad, spacing=spacing, max_points=max_points)
+    if key not in _AO:
+        while len(_AO) >= 4:
+            _AO.pop(next(iter(_AO)))
+        _AO[key] = None
+        return grid, None
+    if _AO[key] is None:
+        _AO[key] = basis.ao_matrix(mol.numbers, mol.coords, grid)
+    return grid, _AO[key]
 
 
 def isosurfaces(
@@ -313,8 +342,11 @@ def isosurfaces(
     pad: float = 5.0,
 ) -> dict:
     t0 = time.time()
-    grid = basis.Grid.around(mol.coords, pad=pad, spacing=spacing, max_points=max_points)
-    vals = basis.mo_on_grid_fast(mol.numbers, mol.coords, coeffs, grid)
+    grid, A = _grid_blocks(mol, pad, spacing, max_points)
+    if A is None:
+        vals = basis.mo_on_grid_fast(mol.numbers, mol.coords, coeffs, grid)
+    else:
+        vals = (A @ np.asarray(coeffs, dtype=np.float32)).reshape(grid.shape).astype(float)
     t1 = time.time()
     out = {
         "positive": _mesh(vals, iso, grid),

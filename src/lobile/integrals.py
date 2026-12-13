@@ -122,31 +122,32 @@ def ibos(numbers, coords_ang, c_occ: np.ndarray, exponent: int = 4, max_iter: in
     X = s_half @ c_occ  # occupied orbitals in the orthogonal (IAO) basis
     atom = ao_atom(numbers)
     nat = len(numbers)
-    masks = [atom == A for A in range(nat)]
+    # AOs are contiguous per atom, so per-atom sums are one reduceat (vectorised over atoms)
+    starts = np.searchsorted(atom, np.arange(nat))
     n = X.shape[1]
 
+    def per_atom(v):
+        return np.add.reduceat(v, starts, axis=0)
+
     def charges(Y):
-        return np.array([[float((Y[mk, i] ** 2).sum()) for mk in masks] for i in range(n)])
+        return per_atom(Y * Y).T
 
     for _ in range(max_iter):
         changed = 0.0
         for i in range(n):
             for j in range(i + 1, n):
                 # Knizia's closed-form 2x2 rotation for p = 4 (as in his reference code)
-                Aij = Bij = 0.0
-                for mk in masks:
-                    Qii = float(X[mk, i] @ X[mk, i])
-                    Qjj = float(X[mk, j] @ X[mk, j])
-                    Qij = float(X[mk, i] @ X[mk, j])
-                    Aij += -Qii**4 - Qjj**4 + 6 * (Qii**2 + Qjj**2) * Qij**2 + Qii**3 * Qjj + Qii * Qjj**3
-                    Bij += 4 * Qij * (Qii**3 - Qjj**3)
+                xi, xj = X[:, i], X[:, j]
+                Qii, Qjj, Qij = per_atom(np.stack([xi * xi, xj * xj, xi * xj], axis=1)).T
+                Aij = float(np.sum(-Qii**4 - Qjj**4 + 6 * (Qii**2 + Qjj**2) * Qij**2 + Qii**3 * Qjj + Qii * Qjj**3))
+                Bij = float(np.sum(4 * Qij * (Qii**3 - Qjj**3)))
                 if Aij**2 + Bij**2 < 1e-20:
                     continue
                 phi = 0.25 * np.arctan2(Bij, -Aij)
                 if abs(phi) < 1e-10:
                     continue
                 cs, sn = np.cos(phi), np.sin(phi)
-                xi, xj = X[:, i].copy(), X[:, j].copy()
+                xi, xj = xi.copy(), xj.copy()
                 X[:, i] = cs * xi + sn * xj
                 X[:, j] = -sn * xi + cs * xj
                 changed = max(changed, abs(phi))

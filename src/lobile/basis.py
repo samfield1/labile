@@ -300,3 +300,62 @@ def mo_on_grid_fast(numbers, coords_ang, coefficients: np.ndarray, grid: Grid,
                     acc += coef * ang
             out[sl[0], sl[1], sl[2]] += rad * acc
     return out
+
+
+def ao_blocks(numbers, coords_ang, grid: Grid, threshold: float = 1e-4, cref: float = 2.0) -> list:
+    """Per-shell AO values on the grid, each inside its own cutoff box, for reuse across orbitals.
+
+    The box radius is set as if the shell's coefficient were `cref` (normalised MO coefficients
+    in the GFN2 minimal basis rarely exceed ~1.5), so `mo_from_blocks` with any orbital matches
+    `mo_on_grid_fast` to about `threshold`. Stored float32; consumed by `ao_matrix`.
+    """
+    centres = np.asarray(coords_ang, dtype=float) * ANGSTROM_TO_BOHR
+    axes = [grid.origin[k] + grid.spacing * np.arange(grid.shape[k]) for k in range(3)]
+    blocks, pos = [], 0
+    for z, ctr in zip(numbers, centres):
+        for sh in shells_for(int(z)):
+            nf = 2 * sh.l + 1
+            amin = float(sh.exps.min())
+            rc = np.sqrt(max(np.log(cref / threshold), 1.0) / amin) + 1.0
+            sl = []
+            for k in range(3):
+                lo = int(max(0, np.floor((ctr[k] - rc - grid.origin[k]) / grid.spacing)))
+                hi = int(min(grid.shape[k], np.ceil((ctr[k] + rc - grid.origin[k]) / grid.spacing) + 1))
+                sl.append(slice(lo, hi))
+            if any(s.stop <= s.start for s in sl):
+                pos += nf
+                continue
+            x = (axes[0][sl[0]] - ctr[0])[:, None, None]
+            y = (axes[1][sl[1]] - ctr[1])[None, :, None]
+            zz = (axes[2][sl[2]] - ctr[2])[None, None, :]
+            r2 = x * x + y * y + zz * zz
+            pref = _prim_norm(sh.exps, sh.l) * sh.coefs
+            rad = np.zeros_like(r2)
+            for a, w in zip(sh.exps, pref):
+                rad += w * np.exp(-a * r2)
+            vals = np.stack([np.broadcast_to(rad * ang, r2.shape) for ang in _angular(sh.l, x, y, zz)]).astype(np.float32)
+            blocks.append((pos, nf, tuple(sl), vals))
+            pos += nf
+    return blocks
+
+
+def ao_matrix(numbers, coords_ang, grid: Grid, threshold: float = 1e-4):
+    """Sparse (grid points x AOs) matrix of AO values; an MO on the grid is then `A @ c`.
+
+    Built once per geometry from `ao_blocks`; a matrix-vector product over ~10^7 non-zeros is
+    tens of ms, which is what makes tabbing between orbitals interactive.
+    """
+    from scipy import sparse
+
+    rows, cols, data = [], [], []
+    idx = np.arange(int(np.prod(grid.shape)), dtype=np.int32).reshape(grid.shape)
+    nao = 0
+    for pos, nf, sl, vals in ao_blocks(numbers, coords_ang, grid, threshold):
+        pts = idx[sl].ravel()
+        for f in range(nf):
+            v = vals[f].ravel()
+            keep = np.abs(v) > threshold * 1e-2
+            rows.append(pts[keep]); cols.append(np.full(int(keep.sum()), pos + f, dtype=np.int32)); data.append(v[keep])
+    nao = sum(2 * sh.l + 1 for z in numbers for sh in shells_for(int(z)))
+    return sparse.csr_matrix((np.concatenate(data), (np.concatenate(rows), np.concatenate(cols))),
+                             shape=(idx.size, nao), dtype=np.float32)

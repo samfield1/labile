@@ -117,11 +117,21 @@ export function mount(ctx, body) {
   const iboRow = (label, cells, title = '') => h('tr', { class: 'click', 'data-label': label, title, onclick: () => { clearSecond(); show(label); } },
     ...cells.map((c) => h('td', {}, c)),
     h('td', {}, h('button', { class: 'mini', title: 'add as a second orbital (green/yellow), e.g. the acceptor next to a donor', onclick: (e) => { e.stopPropagation(); showSecond(label); } }, '+')));
-  async function listIBOs() {
+  let iboOpen = false; // once open, the list follows the selection
+  async function listIBOs({ all = false } = {}) {
+    iboOpen = true;
     const sel = core.selectionOrdered();
     try {
+      if (!all && !(sel.length === 1 || sel.length === 2)) {
+        iboList.innerHTML = '';
+        iboList.append(h('div', { class: 'muted' },
+          sel.length ? `${sel.length} atoms selected. Select one bond (click it) or one atom to list its orbitals.`
+            : 'Click a bond (or one atom) to list its σ/π, σ*/π* and lone pairs. The list follows your selection.'),
+        row(btn('List all IBOs', () => listIBOs({ all: true }), 'every localised orbital in the molecule'), btn('Close', () => { iboOpen = false; iboList.innerHTML = ''; })));
+        return;
+      }
       iboList.innerHTML = '';
-      if (sel.length === 1 || sel.length === 2) {
+      if (!all) {
         const d = await post('/api/bond_orbitals', { molecule: core.toJSON(), atoms: sel, method: core.method, solvent: core.solvent });
         const what = sel.map((i) => core.mol.atoms[i].el + (i + 1)).join('–');
         const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'orbital'), h('th', {}, 'eV'), h('th', {}, 'polarisation'), h('th', {})));
@@ -142,7 +152,7 @@ export function mount(ctx, body) {
         names[`IBO:${o.index}`] = o.label;
         t.append(iboRow(`IBO:${o.index}`, [o.index, o.label, o.top.map(([a, q]) => `${core.mol.atoms[a].el}${a + 1}:${q.toFixed(2)}`).join(' ')]));
       }
-      iboList.append(h('div', { class: 'muted' }, 'Tip: click a bond (or one atom) first to list just its σ/π, σ*/π* and lone pairs.'), t,
+      iboList.append(h('div', { class: 'muted' }, 'All IBOs. Click a bond (or one atom) to list just its orbitals.'), t,
         h('div', { class: 'muted' }, `Intrinsic bond orbitals (Knizia 2013) on ${d.method}: IAOs = orthogonalised GFN2 minimal basis, Pipek–Mezey-type p=4 localisation. Tracked across edits like canonical MOs.`));
       highlight();
     } catch (e) { ui.error(e); }
@@ -153,7 +163,24 @@ export function mount(ctx, body) {
   wire.onchange = draw;
   quality.onchange = () => current && show(current, { recompute: false });
   const liveUpdate = debounce(() => { if (liveOrb.checked && current && !core.streaming) show(current); }, 60);
+  // Tab / Shift+Tab or Down / Up: step through the orbital list that holds the shown orbital
+  // (the bond-orbital list if open, else the canonical MO table). Rapid presses coalesce in show().
+  ui.on('key', (e) => {
+    const step = { Tab: e.shiftKey ? -1 : 1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    const lists = [iboList, table].map((el) => [...el.querySelectorAll('tr[data-label]')]).filter((r) => r.length);
+    const rows = lists.find((r) => r.some((tr) => tr.dataset.label === current)) || lists[0];
+    if (!rows) return;
+    e.preventDefault();
+    const k = rows.findIndex((tr) => tr.dataset.label === current);
+    const next = rows[k < 0 ? 0 : (k + step + rows.length) % rows.length];
+    show(next.dataset.label); // keeps the second (green/yellow) orbital, so donors can be tabbed against one acceptor
+    next.scrollIntoView({ block: 'nearest' });
+  });
+  const relist = debounce(() => { if (iboOpen) listIBOs(); }, 80);
+  core.on('select', relist);
   core.on('change', (d) => {
+    if (d?.load) { iboOpen = false; }
     if (d?.load) { current = null; lastData = null; clearSecond(); iboList.innerHTML = ''; viewer.clearSurfaces(); post('/api/untrack', {}); info.textContent = ''; return; }
     if (d?.geometry || d?.topology) liveUpdate();
   });
@@ -166,7 +193,7 @@ export function mount(ctx, body) {
     row(h('label', {}, 'opacity', opacity)),
     row(h('label', {}, 'grid', quality), h('label', { title: 'follow identity and phase across edits' }, track, 'track'), h('label', { title: 'redraw while editing' }, liveOrb, 'live'), h('label', {}, wire, 'mesh')),
     info, table,
-    row(btn('IBOs (bond orbitals)', listIBOs, 'Localised orbitals. Select a bond (or one atom) first to list its σ/π, σ*/π* and lone pairs; with nothing selected, lists every IBO.')),
+    row(btn('Bond orbitals', () => listIBOs(), 'Localised (IBO) orbitals of the selected bond or atom: σ/π, σ*/π*, lone pairs. Once open, the list follows whatever you click.')),
     pairInfo, iboList,
     row(btn('Export Molden', async () => {
       try { const text = await post('/api/export', { molecule: core.toJSON(), fmt: 'molden', method: core.method }); const { download } = await import('./util.js'); download('lobile.molden', text); } catch (e) { ui.error(e); }

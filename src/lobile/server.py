@@ -36,6 +36,15 @@ RUNS = Path.cwd() / "runs"
 app = FastAPI(title="lobile")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 
+
+@app.middleware("http")
+async def _no_stale_js(request, call_next):
+    # ES modules are cached aggressively; after a server update the page would otherwise run old JS.
+    resp = await call_next(request)
+    if request.url.path.startswith("/static"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
 SESSIONS: dict[str, live.Session] = {}
 
 
