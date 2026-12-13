@@ -1,0 +1,164 @@
+[
+ {
+  "paper": "01-glauconic",
+  "step": "9-ring enolate C-alkylation",
+  "major": [
+   "01-glauconic__TS-8-E",
+   "01-glauconic__TS-8-Z"
+  ],
+  "minor": [
+   "01-glauconic__TS-epi8-E",
+   "01-glauconic__TS-epi8-Z"
+  ],
+  "ddG": 2.3,
+  "expt": "epimer not observed",
+  "note": "41.9 vs 51.5 kJ/mol"
+ },
+ {
+  "paper": "02-daphnepapytone",
+  "step": "NaBH4 axial vs equatorial",
+  "major": [
+   "02-daphnepapytone__TSax"
+  ],
+  "minor": [
+   "02-daphnepapytone__TSeq"
+  ],
+  "ddG": 1.55,
+  "expt": "epimer not observed",
+  "note": "71.4 vs 77.9 kJ/mol"
+ },
+ {
+  "paper": "03-palhinine",
+  "step": "L-Selectride reduction",
+  "major": [
+   "03-palhinine__32a-TS"
+  ],
+  "minor": [
+   "03-palhinine__33a-TS"
+  ],
+  "ddG": 13.2,
+  "expt": "major only",
+  "note": "15.7 vs 28.9 kcal/mol"
+ },
+ {
+  "paper": "04-leptosphin",
+  "step": "HPESW aldol",
+  "major": [
+   "04-leptosphin__TS1"
+  ],
+  "minor": [
+   "04-leptosphin__TS2"
+  ],
+  "ddG": 6.36,
+  "expt": "19:1"
+ },
+ {
+  "paper": "05-aogacillin",
+  "step": "dioxolanone aldol (19a)",
+  "major": [
+   "05-aogacillin__TS-I"
+  ],
+  "minor": [
+   "05-aogacillin__TS-II"
+  ],
+  "ddG": null,
+  "expt": "19a favoured",
+  "note": "sign only from main text"
+ },
+ {
+  "paper": "05-aogacillin",
+  "step": "dioxolanone aldol (19b)",
+  "major": [
+   "05-aogacillin__TS-III"
+  ],
+  "minor": [
+   "05-aogacillin__TS-IV"
+  ],
+  "ddG": null,
+  "expt": "19b favoured",
+  "note": "sign only from main text"
+ },
+ {
+  "paper": "06-cyclolignans",
+  "step": "radical cyclization 7a",
+  "major": [
+   "06-cyclolignans__ts-I",
+   "06-cyclolignans__ts-I-2"
+  ],
+  "minor": [
+   "06-cyclolignans__ts-I-anti",
+   "06-cyclolignans__ts-I-anti-2"
+  ],
+  "ddG": 0.6,
+  "expt": "2.6:1"
+ },
+ {
+  "paper": "06-cyclolignans",
+  "step": "radical cyclization 7q (tBu)",
+  "major": [
+   "06-cyclolignans__ts-I-tBu",
+   "06-cyclolignans__ts-I-tBu-2"
+  ],
+  "minor": [
+   "06-cyclolignans__ts-I-tBu-anti",
+   "06-cyclolignans__ts-I-tBu-anti-2"
+  ],
+  "ddG": 1.4,
+  "expt": ">20:1"
+ },
+ {
+  "paper": "07-pgd2",
+  "step": "5-exo radical cyclization (5a)",
+  "major": [
+   "07-pgd2__TS-1-syn-anti"
+  ],
+  "minor": [
+   "07-pgd2__TS-1-anti-anti"
+  ],
+  "ddG": 1.5,
+  "expt": ">=20:1"
+ },
+ {
+  "paper": "07-pgd2",
+  "step": "5-exo radical cyclization (5l, reversed)",
+  "major": [
+   "07-pgd2__TS-2-anti-anti"
+  ],
+  "minor": [
+   "07-pgd2__TS-2-syn-anti-anti"
+  ],
+  "ddG": 1.5,
+  "expt": "reversed selectivity"
+ },
+ {
+  "paper": "08-pseudolaric",
+  "step": "(4+3) exo vs endo (11')",
+  "major": [
+   "08-pseudolaric__TS-11-Exo1",
+   "08-pseudolaric__TS-11-Exo2",
+   "08-pseudolaric__TS-11-Exo3",
+   "08-pseudolaric__TS-11-Exo4"
+  ],
+  "minor": [
+   "08-pseudolaric__TS-11-Endo1",
+   "08-pseudolaric__TS-11-Endo2"
+  ],
+  "ddG": 1.9,
+  "expt": ">100:1 (matches dr)",
+  "note": "11.0 vs 12.9 kcal/mol"
+ },
+ {
+  "paper": "08-pseudolaric",
+  "step": "(4+3) exo vs endo (21')",
+  "major": [
+   "08-pseudolaric__TS-21-Exo1",
+   "08-pseudolaric__TS-21-Exo2"
+  ],
+  "minor": [
+   "08-pseudolaric__TS-21-Endo"
+  ],
+  "ddG": 1.1,
+  "expt": "n/a",
+  "note": "16.4 vs 17.5 kcal/mol"
+ }
+]

@@ -152,8 +152,12 @@ class TB:
 
 def _wbo(raw) -> np.ndarray:
     a = np.array(raw)
-    if a.ndim == 3:  # (n, n, nspin): total Wiberg order is the spin sum
-        a = a.sum(axis=-1)
+    if a.ndim == 3:
+        # tblite reports open-shell orders with shape (n, n, 2), but the buffer is laid out
+        # (2, n, n) in C order. Summing the last axis gives an asymmetric matrix with a
+        # non-zero diagonal; reshape first, then the spin sum is the total Wiberg order.
+        n = a.shape[0]
+        a = a.reshape(-1).reshape(a.shape[-1], n, n).sum(axis=0)
     return a
 
 

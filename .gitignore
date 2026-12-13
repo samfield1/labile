@@ -13,3 +13,7 @@ scratch/
 *.xtbrestart
 docs/refs/*/raw/
 !benchmarks/runs/
+
+# publisher PDFs/SI (copyrighted, large)
+data/ts20/raw/
+data/ts20/text/

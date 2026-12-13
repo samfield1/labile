@@ -132,3 +132,19 @@ def test_server_endpoints():
     assert frag["molecule"]["atoms"][frag["dummy"]]["el"] == "H"
     molden = c.post("/api/export", json={"molecule": m, "fmt": "molden"}).text
     assert "[GTO]" in molden and "[MO]" in molden
+
+
+def test_open_shell_wbo_symmetric():
+    """tblite's open-shell bond orders arrive mis-shaped; the parsed matrix must be a proper
+    symmetric Wiberg matrix (zero diagonal, C-H near 1) for a doublet."""
+    import numpy as np
+
+    from lobile.engines import tb
+    from lobile.molecule import Molecule
+
+    methyl = "4\n\nC 0 0 0\nH 1.08 0 0\nH -0.54 0.935 0\nH -0.54 -0.935 0\n"
+    m = Molecule.from_xyz(methyl, charge=0, mult=2, perceive=False)
+    w = tb.singlepoint(m, "GFN1-xTB").wbo
+    assert np.allclose(w, w.T, atol=1e-8)
+    assert np.abs(np.diag(w)).max() < 1e-8
+    assert 0.8 < w[0, 1] < 1.1
