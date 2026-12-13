@@ -517,6 +517,35 @@ def _run_job(op: str, msg: dict, emit) -> dict:
         res = tsclean.quick_clean(m, rs, k=float(params.get("k", 10.0)),
                                   c=params.get("c"), method=method, solvent=solvent, callback=cb)
         return res.to_json()
+    if op == "ffmin":
+        # Minimize: partial-bond FF (MMFF94 + calibrated half-bond lengths + attack angles) on the
+        # geometry on screen. On a molecule without partial bonds it is a plain MMFF clean-up.
+        from lobile import tsff
+
+        t0 = time.time()
+        x, info = tsff.minimize(m, m.coords)
+        out = m.copy()
+        out.coords = np.asarray(x)
+        return {"molecule": out.to_json(), "converged": True, "seconds": round(time.time() - t0, 3),
+                "method": info.get("ff", "MMFF94") if isinstance(info, dict) else "MMFF94",
+                "note": "force-field geometry, no energy (press GFN TS for one)"}
+    if op == "gfnts":
+        # GFN TS: the ts20 benchmark protocol. GFN1 relax with every partial bond held at its
+        # calibrated TS length (k = 30 eV/A^2), then a GFN2 single point for the energy.
+        from lobile import tsff
+
+        partial = [(i, j) for (i, j), o in m.bonds.items() if 0 < o < tsff.PARTIAL_HI]
+        held = [tsclean.Restraint("distance", (i, j), tsff.ts_length(m.numbers[i], m.numbers[j]), 30.0,
+                                  "partial-bond") for i, j in partial]
+        res = tsclean.relax(m, held + list(rs), method="GFN1-xTB", solvent=solvent, fmax=0.03,
+                            max_steps=300, callback=cb)
+        res.mol.bonds = dict(m.bonds)
+        e2 = tb.singlepoint(res.mol, "GFN2-xTB", solvent).energy
+        out = res.to_json()
+        out.update({"energy_hartree": float(e2), "energy_gfn1": float(res.energy_hartree),
+                    "method": "GFN2-xTB // GFN1-xTB restrained", "n_partial": len(partial),
+                    "note": f"{len(partial)} partial bond(s) held at calibrated TS lengths; energy = GFN2 single point"})
+        return out
     if op == "tsmin":
         # the TS-minimize button: drawing -> restrained minimum shaped like the DFT TS (lobile.tsff)
         from lobile import tsff

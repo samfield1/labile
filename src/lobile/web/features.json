@@ -26,7 +26,7 @@
    "name": "bonds",
    "title": "Partial bonds",
    "side": "left",
-   "enabled": true,
+   "enabled": false,
    "open": true
   },
   {
@@ -48,11 +48,11 @@
    "title": "Files & examples",
    "side": "left",
    "enabled": true,
-   "open": false
+   "open": true
   },
   {
    "name": "compute",
-   "title": "Compute (GFN1-xTB default)",
+   "title": "Compute",
    "side": "right",
    "enabled": true,
    "open": true
@@ -61,14 +61,14 @@
    "name": "orbitals",
    "title": "Orbitals",
    "side": "right",
-   "enabled": true,
+   "enabled": false,
    "open": true
   },
   {
    "name": "path",
    "title": "Reaction path / trajectory",
    "side": "right",
-   "enabled": true,
+   "enabled": false,
    "open": false
   },
   {
@@ -89,7 +89,7 @@
    "name": "snapshots",
    "title": "Snapshots & energies",
    "side": "right",
-   "enabled": true,
+   "enabled": false,
    "open": false
   }
  ]

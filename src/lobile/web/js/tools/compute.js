@@ -43,7 +43,7 @@ export function mount(ctx, body) {
   }
   ctx.singlepoint = singlepoint;
 
-  async function run(op, extra = {}, label = op) {
+  async function run(op, extra = {}, label = op, { sp = true } = {}) {
     if (busy) return ui.status('busy', 'warn');
     busy = true;
     ui.busy(true, `${label}…`);
@@ -73,7 +73,7 @@ export function mount(ctx, body) {
       if (res.profile) ui.emit('profile', res.profile);
       if (res.frames && res.ts_index !== undefined) core.setCoords(res.frames[res.ts_index]);
       ui.status(`${label} finished (${secs}s) [${res.method || method.value}]`);
-      await singlepoint({ quiet: true });
+      if (sp) await singlepoint({ quiet: true });
       return res;
     } catch (e) { ui.error(e); } finally {
       core.streaming = false;
@@ -86,31 +86,79 @@ export function mount(ctx, body) {
   const liveSP = debounce(() => { if (live.checked && !core.streaming && core.mol.atoms.length) singlepoint({ quiet: true }); }, 120);
   core.on('change', (d) => { if (d?.meta || d?.geometry || d?.topology) invalidate(); if (!core.streaming) liveSP(); });
 
+  // ---- demo: two buttons and the major/minor comparison ----------------------------------
+  const HARTREE_KCAL = 627.509474;
+  const slots = { major: null, minor: null };
+  let lastTS = null;  // last GFN TS result, invalidated by any geometry or topology change
+  const abBox = h('div', { class: 'ab' });
+  core.on('change', (d) => { if (lastTS && (d?.geometry || d?.topology)) { lastTS.stale = true; renderAB(); } });
+
+  async function ffMinimize() {
+    const res = await run('ffmin', {}, 'Minimize', { sp: false });
+    if (res) { core.energy = null; showEnergy(); ui.setEnergy('Minimize done: geometry only. Press GFN TS for an energy.'); }
+  }
+  async function gfnTS() {
+    const res = await run('gfnts', {}, 'GFN TS', { sp: false });
+    if (!res) return;
+    const ex = ctx.lastExample;
+    lastTS = { hartree: res.energy_hartree, method: res.method, stale: false, n: core.mol.atoms.length,
+      formula: formula(), name: core.mol.title || ex?.molecule?.title || 'structure', pair: ex?.pair || null };
+    showEnergy(`<br>${res.note}`);
+    renderAB();
+  }
+  function formula() {
+    const c = {};
+    for (const a of core.mol.atoms) c[a.el] = (c[a.el] || 0) + 1;
+    return Object.keys(c).sort().map((e) => e + c[e]).join(' ');
+  }
+  function store(which) {
+    if (!lastTS || lastTS.stale) return ui.status('press GFN TS on this structure first', 'warn');
+    slots[which] = { ...lastTS };
+    renderAB();
+  }
+  function renderAB() {
+    const line = (which) => {
+      const s = slots[which];
+      return h('div', { class: 'ab-row' }, h('span', { class: 'ab-k' }, which), s ? `${s.name}  ${s.hartree.toFixed(6)} Eh` : '—');
+    };
+    const rows = [
+      row(btn('Store as major', () => store('major'), 'keep the last GFN TS energy as the major (favoured) TS'),
+        btn('Store as minor', () => store('minor'), 'keep the last GFN TS energy as the minor TS'),
+        btn('Clear', () => { slots.major = slots.minor = null; renderAB(); })),
+      line('major'), line('minor'),
+    ];
+    const { major, minor } = slots;
+    if (major && minor) {
+      if (major.formula !== minor.formula) {
+        rows.push(h('div', { class: 'warn' }, 'different molecular formulas: energies are not comparable'));
+      } else {
+        const dE = (minor.hartree - major.hartree) * HARTREE_KCAL;
+        rows.push(h('div', { class: 'ab-de ' + (dE > 0 ? 'ok' : 'bad') },
+          `ΔE (minor − major) = ${dE >= 0 ? '+' : ''}${dE.toFixed(1)} kcal/mol`,
+          h('span', { class: 'ab-note' }, dE > 0 ? '  major favoured ✓' : '  minor favoured ✗')));
+        const p = major.pair && minor.pair && major.pair.n === minor.pair.n ? major.pair : null;
+        if (p) rows.push(h('div', { class: 'ab-ref' }, `published: ${p.ddG === null ? 'sign only' : `DFT ΔΔG‡ ${p.ddG} kcal/mol`} · observed ${p.expt}`));
+        rows.push(h('div', { class: 'muted' }, `${major.method}, gas phase, electronic energy`));
+      }
+    }
+    if (lastTS) rows.push(h('div', { class: 'muted' }, `last GFN TS: ${lastTS.name}${lastTS.stale ? ' (stale: structure changed)' : ''}`));
+    abBox.replaceChildren(...rows);
+  }
+  renderAB();
+
   body.append(
-    row(method, solvent),
-    row(btn('Single point', () => singlepoint(), 'Energy, charges, Wiberg orders and orbitals at the current geometry. Nothing moves. ~ms with GFN1-xTB. Key: E'), h('label', { title: 'Recompute the single point (energy, orbitals) after every edit' }, live, 'live')),
     row(
-      btn('Relax', () => run('relax', {}, 'relax'), 'Minimise to the nearest energy minimum (reactant, product, intermediate). Partial bonds are NOT held, so a TS sketch will collapse. Pinned restraints are kept.'),
-      btn('TS minimize', () => run('tsmin', { n_conformers: 30, polish: 3 }, 'TS minimize'), 'Drawing → TS-shaped structure: 30 embeddings with forming rings closed, partial-bond force field (calibrated half-bond lengths, attack angles), face check, GFN1 ranking, short GFN1 polish of the best 3 under half-bond restraints. A restrained minimum, not a saddle. ~15 s. Key: M'),
-      btn('Quick clean', () => run('clean', { k: parseFloat(k.value) }, 'quick clean'), 'Tidy a TS sketch: each partial bond is held at the length its order implies (fitted Pauling relation) while everything else relaxes. Fast; does not find the saddle point. Key: Q'),
-      btn('Auto TS', () => run('guidedts', {}, 'auto TS'), 'Find the transition state from your sketch: TS-shaped conformers → quick clean → scan along the partial bonds → saddle search → frequency check (want 1 imaginary). Includes Assemble, Quick clean and Sella. Key: T'),
-      btn('Scan TS', () => run('autots', {}, 'scan TS'), 'Older TS route (assemble + clean + scan + Sella). Superseded by Auto TS; kept for comparison.'),
+      btn('Minimize', ffMinimize, 'Force-field clean-up of the structure on screen (MMFF94). Partial bonds are held at their calibrated TS lengths, so a TS drawing keeps its TS shape. Instant; geometry only. Key: M'),
+      btn('GFN TS', gfnTS, 'The benchmark protocol: GFN1-xTB relax with every partial bond held at its calibrated TS length, then a GFN2-xTB single point for the energy. A few seconds. Key: T'),
     ),
-    row(
-      btn('Sella TS', () => run('sella', {}, 'Sella'), 'Saddle-point search from the current geometry only. Use when you are already close to the TS (e.g. after Quick clean).'),
-      btn('Frequencies', async () => { ui.busy(true, 'Hessian…'); try { const f = await post('/api/freq', params()); ui.emit('freq', f); ui.log(`freq: ${f.n_imaginary} imaginary; lowest ${f.wavenumbers.slice(0, 4).map((x) => x.toFixed(0)).join(', ')} cm-1 [${f.method}]`); } catch (e) { ui.error(e); } finally { ui.busy(false); } }, 'Vibrational frequencies from the Hessian. A true TS has exactly one imaginary mode; a minimum has none. Result goes to the log.'),
-      btn('GFN-FF opt', () => run('xtb_opt', { gfn: 'ff' }, 'GFN-FF (xtb)'), 'Optimise with the GFN-FF force field (xtb program), partial bonds held as distance constraints. Cruder than GFN2 but force-field fast for big systems.'),
-      btn('Assemble', async () => { try { const d = await post('/api/assemble', { molecule: core.toJSON() }); core.setMolecule(d.molecule, { label: 'assemble' }); ui.log('assemble: ' + d.log.join('; ')); } catch (e) { ui.error(e); } }, 'Place separate fragments joined by partial bonds face-to-face at their bonding distance, rigidly. No energy is computed. Auto TS already does this.'),
-    ),
-    row(h('label', { class: 'muted' }, 'partial-bond k', k)),
-    out, logEl,
+    out,
+    h('div', { class: 'ab-title' }, 'Selectivity: major vs minor'),
+    abBox,
+    logEl,
   );
   ui.on('key', (e) => {
-    if (e.key === 'm') run('tsmin', { n_conformers: 30, polish: 3 }, 'TS minimize');
-    if (e.key === 'q') run('clean', { k: parseFloat(k.value) }, 'quick clean');
-    if (e.key === 't') run('guidedts', {}, 'auto TS');
-    if (e.key === 'e') singlepoint();
-    if (e.key === 'r') run('relax', {}, 'relax');
+    if (e.key === 'm') ffMinimize();
+    if (e.key === 't') gfnTS();
   });
   showEnergy();
 }
