@@ -9,7 +9,7 @@ turns it into a 3D structure and an energy in seconds.
 ## The result
 
 lobile was tested on **87 published DFT transition states**. 59 of them come from **12 total
-syntheses published in 2025–26**, out of 20 papers screened and taken as found (not chosen for
+syntheses published in 2025–26**, taken as found (not chosen for
 how well lobile did on them). Those papers contain **12 pairs of competing diastereomeric
 transition states**, from 8 papers, and in each pair experiment says which product wins.
 

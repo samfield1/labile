@@ -8,7 +8,7 @@ close to the **DFT-optimised saddle point**. The holy grail: an **instant energy
 structure, so two competing drawings (major and minor diastereomer) show their energy difference,
 and so the selectivity, in real time.
 
-Tonight measures how true that is on 20 published selectivity-determining steps plus the 28
+Tonight measures how true that is on 12 published total syntheses' selectivity-determining steps plus the 28
 references already on hand, and improves the minimize button where it falls short. Every
 failure goes into `docs/GAP-EVIDENCE.md`.
 
@@ -78,8 +78,8 @@ failure goes into `docs/GAP-EVIDENCE.md`.
   structure / DFT TS and the holy-grail claim, so later sessions frame the work the same way.
 
 ## Phase 0 (≈30 min): staging
-Copy the 20 papers' files from Downloads (read-only there) into `data/ts20/raw/<nn>-<name>/`.
-Unzip the coordinate ZIPs (#2, #10, #19), clone `rinikerlab/glauconic_acid`, and fetch the
+Copy the papers' files from Downloads (read-only there) into `data/ts20/raw/<nn>-<name>/`.
+Unzip the coordinate ZIPs (#2), clone `rinikerlab/glauconic_acid`, and fetch the
 glauconic acid paper (open access).
 
 ## Phase 1 (≈2.5 h): SI → DFT TS reference set

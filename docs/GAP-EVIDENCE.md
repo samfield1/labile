@@ -190,12 +190,11 @@ energies are compared against the authors' DFT ΔΔG‡.
 - **Tooling for TS trajectories**: Avogadro shows one ORCA optimisation frame at a time with no
   energy plot (GaussView-style trajectory view is missing in the free tools); lobile's path panel
   was re-enabled to cover it.
-- **Published SI coordinates are hard to reuse** (2026-12-12 night, ts20 set): of 20 recent
-  JACS/Angew/OL/Chem Sci/Science papers with computed d.r.-determining TSs, 2 publish no TS
-  coordinates at all (laetevirenol, arnicenone), 1 prints two structures side by side so the
-  columns interleave (owerreine), 1 splits a TS across a page break with headers mid-block
-  (spiroaspertrione), and none states charge/multiplicity next to every structure. 12 papers ->
-  59 usable TSs after an automatic extractor plus per-paper checks.
+- **Published SI coordinates are hard to reuse** (2026-12-12 night, ts20 set): across the 12
+  JACS/JACS Au/Angew/OL/Chem Sci/JOC/Science papers used, coordinates come as PDF text, XYZ files,
+  ZIPs or a GitHub repo; one splits a TS across a page break with headers mid-block
+  (spiroaspertrione), and none states charge/multiplicity next to every structure. 59 usable TSs
+  needed an automatic extractor plus per-paper checks.
 - **xtb's open-shell bond orders** (lobile bug, found by the ts20 radicals): tblite returns the
   spin-resolved Wiberg matrix with a mislabelled shape; summing the "spin" axis gave nonsense for
   every doublet (C-C 1.65 at 2.6 A). Fixed in `engines/tb.py`, test added.

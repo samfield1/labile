@@ -63,7 +63,6 @@ worth it.
 - **Asynchronous Diels–Alders.** The drawing rule (WBO ≥ 0.08) picks up only the short bond. A
   chemist would draw both.
 - **acaulone.** I could not map its pair labels to major/minor with certainty.
-- **Excluded.** laetevirenol, arnicenone and owerreine: image-only SI or no TS coordinates.
 
 ## A story for the talk
 

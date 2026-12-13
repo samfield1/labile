@@ -17,3 +17,7 @@ docs/refs/*/raw/
 # publisher PDFs/SI (copyrighted, large)
 data/ts20/raw/
 data/ts20/text/
+
+# private context (symlinks to notes outside the repo)
+docs/PREP.md
+docs/ideas

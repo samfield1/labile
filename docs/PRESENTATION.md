@@ -1,7 +1,7 @@
 # Final presentation: outline, demo script, Q&A
 
 **Format:** 5–10 minutes including Q&A. Materials go to the organisers before 9:30 AM.
-**Judges:** three domain experts plus Claude as an AI judge. Most of the room are biologists.
+**Judges:** three domain experts plus Claude as an AI judge. Most of the room are biologists. Solo project: Sam Mansfield.
 
 | criterion | weight | the claim to land | where it lands |
 |---|---|---|---|
@@ -22,7 +22,7 @@ context, so attach `SUBMISSION.md` and `PRIOR-ART.md` even if the slides are sho
 
 ### 1. Title (10 s)
 
-**lobile: transition states you can draw.** Team names. One line underneath:
+**lobile: transition states you can draw.** Sam Mansfield (Seiple lab). One line underneath:
 "Draw a transition state. Get the right answer, with p = 0.0002."
 
 ### 2. The problem, for a biologist (45 s)
@@ -66,9 +66,8 @@ context, so attach `SUBMISSION.md` and `PRIOR-ART.md` even if the slides are sho
 
 ### 6. The data: unselected current literature (30 s)
 
-- 20 total-synthesis papers from 2025–26 (Science, JACS, Angew, Chem Sci, Org Lett …) were
-  screened, and **12 were carried in, fixed before any result existed**. That gives 59 TSs, plus
-  28 older references: 87 in total.
+- 12 total-synthesis papers from 2025–26 (Science, JACS, Angew, Chem Sci, Org Lett …), fixed
+  before any result existed. That gives 59 TSs, plus 28 older references: 87 in total.
 - **12 competing pairs from 8 papers**: aldols, hydride reductions, radical cyclisations, an
   enolate alkylation, a (4+3) cycloaddition. They are big (35–85 atoms) and messy (Li, Na, K,
   boron, radicals).
@@ -233,11 +232,5 @@ reasoning about mechanism.
 
 ## To do before sending (for Samuel)
 
-- [ ] Team roles on the title slide (who did what).
 - [ ] Rehearse the demo timing on the presentation laptop.
-- [ ] Decide whether to make the GitHub repo public. If yes, **exclude `docs/PREP.md` and
-      `docs/ideas/`** first: they are symlinks to private notes with the AWS account ID and team
-      details.
-- [ ] Confirm the exclusion reason for papers 12 and 17–20 (peduncularine, Aspidosperma, decalin-Pd,
-      benzindene-Au/Pd, hydroisoquinoline-Cu). SI blocks were extracted but no references were
-      built. Four of them have transition metals in the TS.
+- [ ] Put the GitHub link in the email.

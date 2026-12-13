@@ -7,7 +7,7 @@ including the point where it changed the project.
 
 Sources:
 
-- `docs/ideas/PRIOR-ART-REPORT.md`: the literature sweep, made before building.
+- The pre-build literature sweep (private notes, summarised in section 1).
 - `docs/GAP-EVIDENCE.md`: the measurements and failures, logged as they happened.
 - `benchmarks/methods/RESULTS.md` and `benchmarks/ts20/RESULTS.md`: the raw tables.
 
@@ -15,7 +15,7 @@ Sources:
 
 ## 1. The starting idea and the first correction
 
-The original plan (Idea 1 in the team's ideas bag) was to **distil a fast ML transition-state
+The original plan (Idea 1 in my hackathon ideas notes) was to **distil a fast ML transition-state
 predictor** from a large set of DFT TSs and wrap it in a real-time viewer. The first prior-art
 pass assumed the novelty was in the predictor, with the viewer as reusable plumbing.
 

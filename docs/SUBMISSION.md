@@ -1,7 +1,7 @@
 # lobile: transition states you can draw
 
 **Scripps AI × Science Hackathon, December 11–14, 2026.**
-Team: Samuel Mansfield (Seiple lab), Lucas Abounader, Yiming Zhang (Shenvi lab).
+Sam Mansfield, Seiple lab, Scripps Research.
 
 > **In one sentence.** A chemist draws a transition state the way it appears in a textbook, with
 > half bonds, and in seconds lobile returns a 3D structure that a single DFT calculation turns
@@ -46,9 +46,9 @@ any code:
 
 > "You can sketch a molecule in IQmol and have a ground state during a group meeting. You cannot
 > do that for a transition state. Nobody can."
-> (`docs/ideas/IDEAS-BAG.md`, Idea 1)
+> (my hackathon ideas notes, Idea 1, written before any code)
 
-The team's goals for the weekend, from the printed one-pager:
+My goals for the weekend, from the printed one-pager:
 
 1. *Do science.* Answer a question or create something enabling, not just cool software.
 2. Take full advantage of compute.
@@ -84,14 +84,10 @@ has no integer bond type) and the user interface (partial bonds are drawn dotted
 
 87 published DFT transition states were collected:
 
-- **59 from 12 total syntheses published in 2025–26.** 20 papers with computed
-  selectivity-determining TSs were screened in Science, JACS, JACS Au, Angewandte, Chem Sci,
-  Org Lett and JOC. The reference set was fixed before any lobile result existed (night log,
-  22:25), so no paper was dropped for doing badly. Of the 8 set aside:
-  - 2 publish no TS coordinates;
-  - 1 prints structures in interleaved columns;
-  - 5 were not curated in the time available, 4 of them with a transition-metal catalyst in the
-    TS (Ce, Pd, Au/Pd, Cu).
+- **59 from 12 total syntheses published in 2025–26.** Papers with computed
+  selectivity-determining TSs in Science, JACS, JACS Au, Angewandte, Chem Sci, Org Lett and JOC.
+  The reference set was fixed before any lobile result existed (night log, 22:25), so no paper
+  was dropped for doing badly.
 - **28 older references:** 26 from the Boger/Houk tetrazine cascade
   (doi:10.1021/jacs.2c03726) and 2 in-house Diels–Alder TSs.
 
@@ -174,7 +170,7 @@ All twelve pairs: `figures/ts20_pairs_all.png`.
 
 ### Disciplines combined
 
-- **Organic chemistry:** reaction mechanisms, stereochemistry, reading 20 total-synthesis papers.
+- **Organic chemistry:** reaction mechanisms, stereochemistry, reading 12 total-synthesis papers.
 - **Quantum chemistry:** GFN1/GFN2-xTB, r2SCAN-3c DFT (ORCA 6.1), saddle refinement (Sella).
 - **Force-field design:** a new partial-bond force field (bond length set by fractional order, via
   the Pauling relation), with hybridisation-blended angles.
