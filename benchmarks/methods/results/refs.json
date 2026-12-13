@@ -1,0 +1,574 @@
+{
+ "DA-butadiene-ethylene": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/DA-butadiene-ethylene.xyz",
+  "pairs": [
+   [
+    0,
+    5
+   ],
+   [
+    3,
+    4
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "step": "Diels-Alder (sync)"
+ },
+ "DA-cp-acrolein-endo": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/DA-cp-acrolein-endo.xyz",
+  "pairs": [
+   [
+    0,
+    6
+   ],
+   [
+    3,
+    5
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "step": "Diels-Alder (async)"
+ },
+ "TS-S1": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S1.xyz",
+  "pairs": [
+   [
+    17,
+    20
+   ],
+   [
+    18,
+    19
+   ]
+  ],
+  "core": [
+   1,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23
+  ],
+  "step": "N2 loss (open)"
+ },
+ "TS-S10": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S10.xyz",
+  "pairs": [
+   [
+    0,
+    7
+   ]
+  ],
+  "core": [
+   0,
+   4,
+   5,
+   7,
+   9,
+   10,
+   13
+  ],
+  "step": "ring closure"
+ },
+ "TS-S2": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S2.xyz",
+  "pairs": [
+   [
+    16,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "core": [
+   1,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22
+  ],
+  "step": "N2 loss (open)"
+ },
+ "TS-S3": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S3.xyz",
+  "pairs": [
+   [
+    16,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "core": [
+   1,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22
+  ],
+  "step": "N2 loss (open)"
+ },
+ "TS-S4": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S4.xyz",
+  "pairs": [
+   [
+    17,
+    21
+   ],
+   [
+    19,
+    20
+   ]
+  ],
+  "core": [
+   1,
+   17,
+   19,
+   20,
+   21,
+   22,
+   24
+  ],
+  "step": "N2 loss (open)"
+ },
+ "TS-S5": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S5.xyz",
+  "pairs": [
+   [
+    16,
+    20
+   ],
+   [
+    18,
+    19
+   ]
+  ],
+  "core": [
+   1,
+   16,
+   18,
+   19,
+   20,
+   21,
+   23
+  ],
+  "step": "N2 loss (open)"
+ },
+ "TS-S6": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S6.xyz",
+  "pairs": [
+   [
+    15,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "core": [
+   1,
+   15,
+   17,
+   18,
+   19,
+   20,
+   22
+  ],
+  "step": "N2 loss (open)"
+ },
+ "TS-S7": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S7.xyz",
+  "pairs": [
+   [
+    3,
+    9
+   ]
+  ],
+  "core": [
+   0,
+   2,
+   3,
+   6,
+   9
+  ],
+  "step": "N-attack"
+ },
+ "TS-S8": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S8.xyz",
+  "pairs": [
+   [
+    0,
+    7
+   ]
+  ],
+  "core": [
+   0,
+   4,
+   5,
+   7,
+   9,
+   10,
+   13
+  ],
+  "step": "ring closure"
+ },
+ "TS-S9": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS-S9.xyz",
+  "pairs": [
+   [
+    3,
+    9
+   ]
+  ],
+  "core": [
+   0,
+   2,
+   3,
+   6,
+   9
+  ],
+  "step": "N-attack"
+ },
+ "TS1": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS1.xyz",
+  "pairs": [
+   [
+    3,
+    7
+   ]
+  ],
+  "core": [
+   0,
+   2,
+   3,
+   7,
+   22,
+   44
+  ],
+  "step": "N-attack"
+ },
+ "TS10": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS10.xyz",
+  "pairs": [
+   [
+    3,
+    10
+   ]
+  ],
+  "core": [
+   0,
+   2,
+   3,
+   7,
+   10
+  ],
+  "step": "N-attack"
+ },
+ "TS11": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS11.xyz",
+  "pairs": [
+   [
+    0,
+    8
+   ]
+  ],
+  "core": [
+   0,
+   4,
+   5,
+   8,
+   10,
+   11,
+   14
+  ],
+  "step": "ring closure"
+ },
+ "TS12": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS12.xyz",
+  "pairs": [
+   [
+    0,
+    8
+   ]
+  ],
+  "core": [
+   0,
+   4,
+   5,
+   8,
+   10,
+   11,
+   14
+  ],
+  "step": "retro-DA N2 loss"
+ },
+ "TS13": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS13.xyz",
+  "pairs": [
+   [
+    15,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "core": [
+   1,
+   15,
+   17,
+   18,
+   19,
+   20,
+   22
+  ],
+  "step": "N2 loss (open)"
+ },
+ "TS14": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS14.xyz",
+  "pairs": [
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    7
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   6,
+   7
+  ],
+  "step": "proton transfer"
+ },
+ "TS15": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS15.xyz",
+  "pairs": [
+   [
+    0,
+    18
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   2,
+   5,
+   18,
+   19
+  ],
+  "step": "6pi electrocyclization"
+ },
+ "TS16": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS16.xyz",
+  "pairs": [
+   [
+    0,
+    4
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   4,
+   5,
+   20
+  ],
+  "step": "6pi electrocyclization"
+ },
+ "TS2": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS2.xyz",
+  "pairs": [
+   [
+    0,
+    6
+   ]
+  ],
+  "core": [
+   0,
+   4,
+   5,
+   6,
+   7,
+   8,
+   11
+  ],
+  "step": "ring closure"
+ },
+ "TS3": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS3.xyz",
+  "pairs": [
+   [
+    2,
+    3
+   ],
+   [
+    4,
+    6
+   ]
+  ],
+  "core": [
+   0,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   22,
+   23
+  ],
+  "step": "retro-DA N2 loss"
+ },
+ "TS4": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS4.xyz",
+  "pairs": [
+   [
+    16,
+    19
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "core": [
+   1,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22
+  ],
+  "step": "N2 loss (open)"
+ },
+ "TS5": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS5.xyz",
+  "pairs": [
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    8
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   7,
+   8
+  ],
+  "step": "proton transfer"
+ },
+ "TS6": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS6.xyz",
+  "pairs": [
+   [
+    0,
+    17
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   2,
+   5,
+   17,
+   18
+  ],
+  "step": "6pi electrocyclization"
+ },
+ "TS7": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS7.xyz",
+  "pairs": [
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    8
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   7,
+   8
+  ],
+  "step": ""
+ },
+ "TS8": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS8.xyz",
+  "pairs": [
+   [
+    0,
+    6
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   2,
+   6,
+   7,
+   32
+  ],
+  "step": ""
+ },
+ "TS9": {
+  "xyz": "/gpfs/home/smansfield/claude-jobs/tsbench/refs/TS9.xyz",
+  "pairs": [
+   [
+    0,
+    17
+   ]
+  ],
+  "core": [
+   0,
+   1,
+   2,
+   5,
+   17,
+   18
+  ],
+  "step": ""
+ }
+}
