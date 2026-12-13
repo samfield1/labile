@@ -46,6 +46,96 @@ Takeaway: ReaxFF without reparameterisation is unusable for organic TSs. EVB/SEA
 land near the saddle, but need a per-reaction fit and can't reproduce substituent-driven
 asynchronicity. Useful as a seed, not an answer.
 
+**UNVERIFIED (2026-12-12 night):** the control fails. lobile's `sella_ts` from the DFT TS + 0.05 Å
+noise keeps 8 of the 17 saddles that the raw-Sella benchmark held, so these rows understate what
+a correct refinement would reach. Hypothesis to test first: lobile reuses one tblite calculator
+(SCF restarted from the previous wavefunction) and lands on a different electronic state for
+the zwitterionic Boger TSs; the DA TSs agree in both harnesses.
+
+<!-- prepbench:auto:start -->
+### 2026-12-12 — automatic drawing → TS benchmark (auto-generated)
+From a drawing (fresh 3D embedding, forming/breaking bonds at 0.5), how often does each lobile route reach the DFT saddle at GFN1-xTB? Full table: `benchmarks/methods/PREP_RESULTS.md`.
+
+| route | hits / all | hits where GFN1 holds the saddle | crashed | median s |
+|---|---|---|---|---|
+| DFT TS + 0.1 Å noise | 4/28 | 4/17 | 0 | 56 |
+| DFT TS + 0.2 Å noise | 5/28 | 4/17 | 0 | 66 |
+| DFT TS + 0.3 Å noise | 4/28 | 4/17 | 0 | 74 |
+| drawing → Sella | 2/28 | 2/17 | 0 | 75 |
+| drawing (right face) → Sella | 2/28 | 2/17 | 0 | 60 |
+| drawing → Quick clean → Sella | 3/28 | 3/17 | 0 | 60 |
+| drawing (right face) → Quick clean → Sella | 3/28 | 3/17 | 0 | 57 |
+| drawing → guided TS (lobile button) | 8/28 | 6/17 | 0 | 256 |
+| drawing (right face) → guided TS | 8/28 | 6/17 | 0 | 256 |
+| drawing → auto TS (scan + Sella) | 5/28 | 5/17 | 0 | 94 |
+| drawing (right face) → auto TS | 4/28 | 4/17 | 0 | 74 |
+| perturb0.05_- | 8/28 | 8/17 | 0 | 48 |
+
+Failures where GFN1 itself holds the saddle (153; these are preparation failures, the gap a TS force field would target):
+
+- TS-S2 [DFT TS + 0.1 Å noise]: lost saddle
+- TS-S3 [DFT TS + 0.1 Å noise]: lost saddle
+- TS-S6 [DFT TS + 0.1 Å noise]: lost saddle
+- TS-S7 [DFT TS + 0.1 Å noise]: lost saddle
+- TS-S9 [DFT TS + 0.1 Å noise]: lost saddle
+- TS10 [DFT TS + 0.1 Å noise]: lost saddle
+- TS13 [DFT TS + 0.1 Å noise]: other saddle (Δpair 0.29, core 0.10)
+- TS14 [DFT TS + 0.1 Å noise]: lost saddle
+- TS4 [DFT TS + 0.1 Å noise]: other saddle (Δpair 0.29, core 0.11)
+- TS5 [DFT TS + 0.1 Å noise]: lost saddle
+- TS6 [DFT TS + 0.1 Å noise]: lost saddle
+- TS7 [DFT TS + 0.1 Å noise]: lost saddle
+- TS8 [DFT TS + 0.1 Å noise]: lost saddle
+- DA-butadiene-ethylene [DFT TS + 0.2 Å noise]: lost saddle
+- DA-cp-acrolein-endo [DFT TS + 0.2 Å noise]: lost saddle
+- TS-S2 [DFT TS + 0.2 Å noise]: lost saddle
+- TS-S3 [DFT TS + 0.2 Å noise]: lost saddle
+- TS-S6 [DFT TS + 0.2 Å noise]: lost saddle
+- TS10 [DFT TS + 0.2 Å noise]: lost saddle
+- TS13 [DFT TS + 0.2 Å noise]: other saddle (Δpair 0.29, core 0.12)
+- TS14 [DFT TS + 0.2 Å noise]: lost saddle
+- TS4 [DFT TS + 0.2 Å noise]: other saddle (Δpair 0.31, core 0.88)
+- TS5 [DFT TS + 0.2 Å noise]: lost saddle
+- TS6 [DFT TS + 0.2 Å noise]: lost saddle
+- TS7 [DFT TS + 0.2 Å noise]: lost saddle
+- TS9 [DFT TS + 0.2 Å noise]: lost saddle
+- DA-butadiene-ethylene [DFT TS + 0.3 Å noise]: lost saddle
+- TS-S2 [DFT TS + 0.3 Å noise]: other saddle (Δpair 3.75, core 1.52)
+- TS-S3 [DFT TS + 0.3 Å noise]: lost saddle
+- TS-S6 [DFT TS + 0.3 Å noise]: lost saddle
+- TS-S9 [DFT TS + 0.3 Å noise]: other saddle (Δpair 0.66, core 0.48)
+- TS10 [DFT TS + 0.3 Å noise]: lost saddle
+- TS13 [DFT TS + 0.3 Å noise]: other saddle (Δpair 0.31, core 0.31)
+- TS14 [DFT TS + 0.3 Å noise]: lost saddle
+- TS16 [DFT TS + 0.3 Å noise]: lost saddle
+- TS4 [DFT TS + 0.3 Å noise]: lost saddle
+- TS5 [DFT TS + 0.3 Å noise]: lost saddle
+- TS6 [DFT TS + 0.3 Å noise]: lost saddle
+- TS7 [DFT TS + 0.3 Å noise]: lost saddle
+- DA-butadiene-ethylene [drawing → Sella]: lost saddle
+- DA-cp-acrolein-endo [drawing → Sella]: lost saddle
+- TS-S3 [drawing → Sella]: other saddle (Δpair 0.18, core 0.85)
+- TS-S6 [drawing → Sella]: lost saddle
+- TS-S7 [drawing → Sella]: lost saddle
+- TS-S9 [drawing → Sella]: other saddle (Δpair 0.94, core 0.58)
+- TS10 [drawing → Sella]: other saddle (Δpair 0.96, core 0.67)
+- TS13 [drawing → Sella]: other saddle (Δpair 0.26, core 0.10)
+- TS14 [drawing → Sella]: lost saddle
+- TS4 [drawing → Sella]: other saddle (Δpair 0.21, core 0.07)
+- TS5 [drawing → Sella]: other saddle (Δpair 0.25, core 0.25)
+- TS6 [drawing → Sella]: lost saddle
+- TS7 [drawing → Sella]: other saddle (Δpair 0.24, core 0.22)
+- TS8 [drawing → Sella]: lost saddle
+- TS9 [drawing → Sella]: lost saddle
+- DA-butadiene-ethylene [drawing (right face) → Sella]: lost saddle
+- DA-cp-acrolein-endo [drawing (right face) → Sella]: lost saddle
+- TS-S3 [drawing (right face) → Sella]: other saddle (Δpair 0.24, core 0.10)
+- TS-S6 [drawing (right face) → Sella]: other saddle (Δpair 0.24, core 0.09)
+- TS-S7 [drawing (right face) → Sella]: other saddle (Δpair 3.24, core 1.26)
+- TS-S9 [drawing (right face) → Sella]: lost saddle
+- … 93 more in PREP_RESULTS.md
+<!-- prepbench:auto:end -->
+
 ## Failures and friction along the way (each is evidence of the gap)
 
 - **Q2MM / MacroModel 2025 integration** (2026-12-12): needed a merged atom.typ (stock + Q2MM);

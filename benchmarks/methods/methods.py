@@ -46,7 +46,35 @@ class GFNFF(Calculator):
         self.results = {"energy": e * HARTREE_EV, "forces": -g * HARTREE_EV / BOHR}
 
 
+class FairChem(Calculator):
+    """OMol25-trained models through fairchem (UMA task 'omol', or an OMol25 eSEN checkpoint).
+    Charge and spin multiplicity go in through atoms.info, which is how fairchem reads them.
+    Gated weights: needs a Hugging Face login with access to facebook/UMA or facebook/OMol25."""
+    implemented_properties = ("energy", "forces")
+    _units = {}
+
+    def __init__(self, model, charge=0, mult=1, **kw):
+        super().__init__(**kw)
+        self.model, self.charge, self.mult = model, charge, mult
+
+    def _inner(self):
+        if self.model not in FairChem._units:
+            from fairchem.core import FAIRChemCalculator, pretrained_mlip
+            unit = pretrained_mlip.get_predict_unit(self.model, device="cpu")
+            FairChem._units[self.model] = FAIRChemCalculator(unit, task_name="omol")
+        return FairChem._units[self.model]
+
+    def calculate(self, atoms=None, properties=("energy",), system_changes=all_changes):
+        super().calculate(atoms, properties, system_changes)
+        at = self.atoms.copy()
+        at.info.update({"charge": self.charge, "spin": self.mult})
+        at.calc = self._inner()
+        self.results = {"energy": float(at.get_potential_energy()), "forces": at.get_forces().copy()}
+
+
 def get(name, charge=0):
+    if name.startswith("fairchem:"):  # e.g. fairchem:uma-s-1p1
+        return FairChem(name.split(":", 1)[1], charge)
     if name in ("GFN2-xTB", "GFN1-xTB"):
         return TBLite(name, charge)
     if name == "GFN-FF":
