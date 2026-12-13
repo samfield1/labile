@@ -12,14 +12,13 @@ from pathlib import Path
 
 import numpy as np
 
-from lobile.molecule import Molecule
 from lobile.elements import covalent_radius
 from lobile.engines import tb
+from lobile.molecule import Molecule
 
 ROOT = Path(__file__).resolve().parents[2] / "data" / "ts20"
 Z = {e: i + 1 for i, e in enumerate(
-    "H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br "
-    "Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I".split())}
+    ["H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge", "As", "Se", "Br", "Kr", "Rb", "Sr", "Y", "Zr", "Nb", "Mo", "Tc", "Ru", "Rh", "Pd", "Ag", "Cd", "In", "Sn", "Sb", "Te", "I"])}
 
 # paper -> {name: block id}, charge, mult, evidence, level, notes
 SEL = {

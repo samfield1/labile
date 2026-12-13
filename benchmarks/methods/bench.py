@@ -12,7 +12,7 @@ import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 os.environ["OMP_NUM_THREADS"] = "1"
-import numpy as np  # noqa: E402
+import numpy as np
 
 
 def fd_hessian(atoms, h=0.005):

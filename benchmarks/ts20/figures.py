@@ -9,11 +9,11 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
 
 sys.path.insert(0, "/home/smansfield/.claude/skills/figure-style")
-from kernel import apply_figure_style, panel_letter, strip_with_median  # noqa: E402
+from kernel import apply_figure_style, panel_letter, strip_with_median
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[1] / "figures"
@@ -134,7 +134,7 @@ def _overlay(ax, res, ts, eng):
     heavy = [k for k, e in enumerate(el) if e != "H"]
     c0 = X[heavy].mean(0)
     _, _, v = np.linalg.svd(X[heavy] - c0)
-    P = lambda Z: (Z - c0) @ v[:2].T  # noqa: E731
+    P = lambda Z: (Z - c0) @ v[:2].T
     for Z, col, lw, labl in ((X, "#555555", 2.4, "published DFT TS"), (Y, FOCAL_C, 1.1, "lobile button, from the drawing")):
         Q = P(Z)
         for i in heavy:
@@ -197,7 +197,7 @@ def _pair_numbers():
     for p in pairs:
         def side(ks, f):
             return min(ks, key=f)
-        fg = lambda k: g[k]["E_GFN2-xTB"]  # noqa: E731
+        fg = lambda k: g[k]["E_GFN2-xTB"]
         ma, mi = side(p["major"], fg), side(p["minor"], fg)
         ma2, mi2 = side(p["major"], r2.get), side(p["minor"], r2.get)
         out.append({**p, "gfn2": (fg(mi) - fg(ma)) * HARTREE_KCAL, "r2": (r2[mi2] - r2[ma2]) * HARTREE_KCAL,
@@ -292,7 +292,7 @@ def _draw_pair(fig, cell_top, cell_bot, r, refs, label, col, rowlabels=False):
                     ha="right", va="center", fontsize=7)
         axes.append(ax)
     ddg = f"DFT ΔΔG‡ {r['ddG']:.1f}" if r["ddG"] is not None else "DFT: sign only"
-    flag = lambda v: " ✗" if v <= 0 else ""  # noqa: E731
+    flag = lambda v: " ✗" if v <= 0 else ""
     axes[1].text(0.5, -0.24, f"{ddg}\nGFN2 {r['gfn2']:+.1f}{flag(r['gfn2'])} · r2SCAN-3c {r['r2']:+.1f}{flag(r['r2'])}",
                  transform=axes[1].transAxes, ha="center", va="top", fontsize=6)
     return axes
@@ -379,8 +379,8 @@ def fig_pairs():
     gm = np.mean([abs(r["gfn2"] - r["ddG"]) for r in num])
     rm = np.mean([abs(r["r2"] - r["ddG"]) for r in num])
     from math import comb
-    pv = lambda k, n: sum(comb(n, j) for j in range(k, n + 1)) / 2 ** n  # noqa: E731 one-sided sign test
-    fp = lambda x: f"p = {x:.2f}" if x >= 0.01 else f"p = {x:.4f}"  # noqa: E731
+    pv = lambda k, n: sum(comb(n, j) for j in range(k, n + 1)) / 2 ** n
+    fp = lambda x: f"p = {x:.2f}" if x >= 0.01 else f"p = {x:.4f}"
     a.scatter([], [], s=24, color=FOCAL_C,
               label=f"GFN2 single point: {gn}/{len(rows)} signs ({fp(pv(gn, len(rows)))}), MAE {gm:.1f}")
     a.scatter([], [], s=20, marker="D", color=R2_C,

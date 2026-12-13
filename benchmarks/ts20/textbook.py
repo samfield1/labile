@@ -49,7 +49,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
-import numpy as np  # noqa: E402
+import numpy as np
 
 METHOD = "GFN1-xTB"
 GRAPH = os.environ.get("TB_GRAPH", "both")  # embedding graph: drawn | product | both
@@ -382,9 +382,7 @@ def _diabats(d: Drawing):
         for z in d.numbers:
             m.AddAtom(Chem.Atom(int(z)))
         for (i, j), o in d.bonds.items():
-            if o >= 0.75:
-                m.AddBond(int(i), int(j), Chem.BondType.SINGLE)
-            elif ((i, j) in brk) == (side == "R"):
+            if o >= 0.75 or ((i, j) in brk) == (side == "R"):
                 m.AddBond(int(i), int(j), Chem.BondType.SINGLE)
         m = m.GetMol()
         # RDKit wants a conformer present; the assignment itself reads only connectivity + charge
@@ -496,7 +494,7 @@ ENGINES = {"M6": m6, "M5": m5, "SEAM": seam, "M0": m0, "M1": m1, "M0c": m0c, "M2
 
 def score(x, x_ref, ref, d: Drawing):
     heavy = [k for k, z in enumerate(d.numbers) if z > 1]
-    dd = lambda X, i, j: float(np.linalg.norm(X[i] - X[j]))  # noqa: E731
+    dd = lambda X, i, j: float(np.linalg.norm(X[i] - X[j]))
     pr = [dd(x_ref, i, j) for i, j in d.pairs]
     pm = [dd(x, i, j) for i, j in d.pairs]
     err = [round(a - b, 3) for a, b in zip(pm, pr)]

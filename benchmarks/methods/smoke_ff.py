@@ -1,13 +1,13 @@
 """Setup smoke test (no benchmarking): each TS method gives an energy and forces that match finite
 differences; SEAM finds a seam point. Systems: DFT TSs from ~/claude-jobs/tsbench/refs."""
 import json
+
 import numpy as np
 from ase.io import read
-from scipy.optimize import minimize
-from rdkit import Chem
-
-from reaxff_calc import ReaxFF
 from evb_calc import EVB, SeamObjective, graphs_from_ts
+from rdkit import Chem
+from reaxff_calc import ReaxFF
+from scipy.optimize import minimize
 
 refs = json.load(open("refs.json"))
 

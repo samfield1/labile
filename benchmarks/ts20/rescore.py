@@ -44,8 +44,8 @@ def _aimnet2(m, r):
     bad = set(int(z) for z in m.numbers) - AIMNET2_Z
     if bad:
         raise ValueError(f"elements outside AIMNet2: {sorted(bad)}")
-    from ase import Atoms
     from aimnet.calculators import AIMNet2ASE
+    from ase import Atoms
 
     c = r["charge"]
     if c not in _CALC:
@@ -64,5 +64,4 @@ if __name__ == "__main__":
     a = ap.parse_args()
     recs = [json.loads(x) for x in open(a.inp)]
     with ProcessPoolExecutor(a.j) as ex, open(a.out, "w") as fo:
-        for r in ex.map(one, [(a.method, r) for r in recs]):
-            fo.write(json.dumps(r) + "\n")
+        fo.writelines(json.dumps(r) + "\n" for r in ex.map(one, [(a.method, r) for r in recs]))

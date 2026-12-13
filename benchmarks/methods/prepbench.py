@@ -30,7 +30,7 @@ import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 os.environ["OMP_NUM_THREADS"] = "1"
-import numpy as np  # noqa: E402
+import numpy as np
 
 METHOD = "GFN1-xTB"
 
@@ -128,7 +128,7 @@ def run(label, ref, pipeline, variant):
                 raise ValueError(pipeline)
         x = res.mol.coords
         f = tsclean.frequencies(res.mol, method=METHOD)
-        d = lambda X, i, j: float(np.linalg.norm(X[i] - X[j]))  # noqa: E731
+        d = lambda X, i, j: float(np.linalg.norm(X[i] - X[j]))
         pr = [round(d(x_ref, i, j), 3) for i, j in ref["pairs"]]
         pm = [round(d(x, i, j), 3) for i, j in ref["pairs"]]
         dp = round(max(abs(a - b) for a, b in zip(pm, pr)), 3)

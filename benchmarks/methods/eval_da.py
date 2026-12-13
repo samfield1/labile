@@ -8,12 +8,11 @@ import time
 
 import numpy as np
 from ase.io import read
-from scipy.optimize import minimize
-from sella import Sella
-
 from bench import fd_hessian, freqs, kabsch
 from evb_calc import EVB, SeamObjective, graphs_from_ts
 from reaxff_calc import ReaxFF
+from scipy.optimize import minimize
+from sella import Sella
 
 refs = json.load(open("refs.json"))
 DA = ["DA-butadiene-ethylene", "DA-cp-acrolein-endo"]

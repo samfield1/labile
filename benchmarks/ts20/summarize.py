@@ -49,7 +49,7 @@ def fidelity(refs, res):
             ok = [r for r in rs if "error" not in r and r.get("pairs")]
             if not rs:
                 continue
-            med = lambda key: float(np.median([r[key] for r in ok])) if ok else float("nan")  # noqa: E731
+            med = lambda key: float(np.median([r[key] for r in ok])) if ok else float("nan")
             rows.append({"engine": eng, "split": split, "n": len(rs), "n_err": sum("error" in r for r in rs),
                          "n_scored": len(ok), "core_med": med("core_rmsd"), "heavy_med": med("heavy_rmsd"),
                          "derr_med": med("max_abs_derr"),

@@ -12,9 +12,8 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
-import numpy as np  # noqa: E402
-
-from textbook import kabsch, ref_molecule  # noqa: E402
+import numpy as np
+from textbook import kabsch, ref_molecule
 
 
 def one(args):

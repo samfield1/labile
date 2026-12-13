@@ -100,7 +100,7 @@ def main(prep_dir, gfn1_file):
     new = "\n".join(block)
     if "<!-- prepbench:auto:start -->" in txt:
         txt = re.sub(r"<!-- prepbench:auto:start -->.*?<!-- prepbench:auto:end -->", lambda _: new, txt,
-                     flags=re.S)
+                     flags=re.DOTALL)
     else:
         txt = txt.replace("## Failures and friction along the way", new + "\n\n## Failures and friction along the way")
     GAP.write_text(txt)
