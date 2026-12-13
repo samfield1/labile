@@ -1,0 +1,74 @@
+# Gap evidence for the presentation
+
+Every evaluation of prior art and every failure along the way goes here, because together they
+establish the gap lobile fills. Append as things happen; date each entry; give the method/level
+and where the raw result lives. Failures count as much as successes.
+
+## The claim these support
+
+Getting a usable TS geometry quickly is still hard. Off-the-shelf fast methods don't hold
+saddles reliably, the partial-bond force fields need per-reaction fitting and still miss
+asynchronicity, and the slow part for a chemist is preparation (drawing, charge, partial bonds),
+not the quantum chemistry.
+
+## Prior-art evaluations
+
+### 2026-12-12 — fast ground-state methods asked to hold DFT TSs
+Protocol: Sella (Cartesian, FD Hessian) started AT the DFT TS; kept = 1 imaginary and forming/
+breaking pairs within 0.20 Å. 28 TSs (26 Boger IEDDA cascade, M06-2X/SMD; 2 Diels–Alder,
+B3LYP-D3BJ/def2-SVP gas). Full table: `benchmarks/methods/RESULTS.md`.
+
+| Method | Kept | 1 imaginary | Median time |
+|---|---|---|---|
+| GFN1-xTB | 17/28 | 24/28 | ~61 s |
+| ANI-2x | 13/28 | 20/28 | ~61 s |
+| AIMNet2 | 12/28 | 24/28 | ~65 s |
+| MACE-OFF23-M | 10/28 | 18/28 | 1304 s |
+| GFN2-xTB | 9/28 | 14/28 | ~57 s |
+| GFN-FF | 0/28 | 7/28 | ~48 s |
+
+Takeaway: even the best fast method loses ~40% of DFT saddles; GFN2 (the usual default) loses
+two thirds. GFN1 + ANI-2x together keep 23/28. Led to GFN1 becoming lobile's default.
+
+### 2026-12-12 — partial-bond / reactive force fields on Diels–Alder
+Same protocol; DFT refs butadiene+ethylene (2.273/2.270 Å, sync) and Cp+acrolein endo
+(2.36/2.095 Å, async). Raw: `benchmarks/methods/results/results_da_ff.jsonl`.
+
+| Method | Butadiene+ethylene | Cp+acrolein | Time |
+|---|---|---|---|
+| ReaxFF, 5 stock sets (cho, lg, budzien, rdx, mattsson) | fails: 0–2 imaginaries, bonds off 0.6–8 Å | fails | 1–4 s |
+| EVB (MMFF94 diabats, H12 + offset fit on butadiene) | 1i, 2.263/2.263 | 1i, 2.27/2.265 — symmetric, misses async | 0.3 s fit + 0.3 s |
+| SEAM (offset 0) | 2.111/2.111 | 2.115/2.113 | 0.1–0.3 s |
+| SEAM (offset fit on butadiene) | 2.272/2.272 | 2.28/2.275 — symmetric | 6.8 s fit + 0.5 s |
+| Q2MM/TSFF (MM3*) | pending | pending | — |
+
+Takeaway: ReaxFF without reparameterisation is unusable for organic TSs. EVB/SEAM are instant and
+land near the saddle, but need a per-reaction fit and can't reproduce substituent-driven
+asynchronicity. Useful as a seed, not an answer.
+
+## Failures and friction along the way (each is evidence of the gap)
+
+- **Q2MM / MacroModel 2025 integration** (2026-12-12): needed a merged atom.typ (stock + Q2MM);
+  Q2MM `.fld` files are substructures that must be spliced into mm3.fld by hand; only
+  substructures whose names contain "OPT" are used; the shipped Rh TSFF still fails with a
+  Fortran conversion error. Hours of setup before a single TSFF energy.
+- **ReaxFF via LAMMPS** (2026-12-12): cluster module missing libraries; needed pip lammps + mpich;
+  "Atom-IDs must be mapped" until `atom_modify map array`; the lg set needs `lgvdw yes`. Then
+  every stock set fails the DA TS anyway.
+- **SEAM offset fit** (2026-12-12): Nelder–Mead stuck at the initial guess; a grid scan was
+  needed. Fitting is per reaction.
+- **Beckmann (Stoltz hunterine oxime) gas-phase DFT TS** (2026-12-12): B3LYP-D3BJ/def2-SVP OptTS
+  from a concerted guess converged (1 imaginary, −585 cm⁻¹) to a C5 shift in a fully separated
+  ion pair (N–O 3.01, S–Cl 2.63 Å, Cl⁻ gone), not the concerted step. Gas-phase DFT silently
+  changes the mechanism for ionic TSs; solvent (CPCM CH2Cl2) rerun parked.
+- **GFN2-xTB as default** (2026-12-12): lost 19/28 saddles; GFN1 held more.
+- **Orbital basis mismatch** (2026-12-12): GFN1 orbitals were being drawn on the GFN2 basis
+  (lobile bug, fixed in b6c111b). IPEA1-xTB's basis isn't exported by xtb, so its orbitals can't
+  be drawn at all.
+- **Tooling for TS trajectories**: Avogadro shows one ORCA optimisation frame at a time with no
+  energy plot (GaussView-style trajectory view is missing in the free tools); lobile's path panel
+  was re-enabled to cover it.
+- **UMA** untested: gated weights, no access during the event.
+- **Process failure**: hours spent benchmarking ground-state methods when the target was the
+  partial-bond force fields. Worth one line in the talk: even the evaluation is easy to misaim
+  without a tool that frames the TS question.
