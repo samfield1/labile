@@ -65,6 +65,14 @@ asynchronicity. Useful as a seed, not an answer.
 - **Orbital basis mismatch** (2026-12-12): GFN1 orbitals were being drawn on the GFN2 basis
   (lobile bug, fixed in b6c111b). IPEA1-xTB's basis isn't exported by xtb, so its orbitals can't
   be drawn at all.
+- **lobile's own TS embedder crashed on a drawn Diels–Alder** (2026-12-12, found by the
+  automatic benchmark's first smoke run): a 1.5 bond off a ring (the diene's central bond in the
+  TS) became an RDKit aromatic bond, which RDKit refuses outside rings, so every drawing → TS
+  route died before any chemistry. Fixed (Kekulé pattern off-ring). Shows why the benchmark has
+  to run automatically: by-hand testing never drew that bond as 1.5.
+- **Basin of attraction is small**: Sella at GFN1 from the DFT TS plus 0.2 Å RMS Cartesian noise
+  lost both Diels–Alder saddles (0 imaginaries). A starting geometry has to be good, which is the
+  case for better preparation.
 - **Tooling for TS trajectories**: Avogadro shows one ORCA optimisation frame at a time with no
   energy plot (GaussView-style trajectory view is missing in the free tools); lobile's path panel
   was re-enabled to cover it.
