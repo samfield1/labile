@@ -95,22 +95,68 @@ def _stereo_from_coords(rd: Chem.Mol, coords: np.ndarray) -> bool:
         b.GetStereo() != Chem.BondStereo.STEREONONE for b in rd.GetBonds())
 
 
+def stereo_tags(mol: Molecule, coords: np.ndarray | None = None) -> dict:
+    """Configuration of the non-partial graph as labels (RDKit chiral tags and bond stereo), read
+    off coords (default mol.coords). This is the information in a wedge-and-hash drawing and
+    nothing more: no distances, no conformation. `ts_conformers(stereo=...)` takes it back."""
+    out = {"atoms": {}, "bonds": [], "kekule": False}
+    try:
+        rd = _rdkit_graph(mol)
+        Chem.MolToSmiles(rd)  # the aromatic graph must be usable, as in ts_conformers
+    except Exception:  # noqa: BLE001
+        rd = _rdkit_graph(mol, kekule=True)
+        out["kekule"] = True
+    if not _stereo_from_coords(rd, mol.coords if coords is None else coords):
+        return out
+    for a in rd.GetAtoms():
+        if a.GetChiralTag() != Chem.ChiralType.CHI_UNSPECIFIED:
+            out["atoms"][a.GetIdx()] = int(a.GetChiralTag())
+    for b in rd.GetBonds():
+        if b.GetStereo() != Chem.BondStereo.STEREONONE and len(b.GetStereoAtoms()) == 2:
+            out["bonds"].append([b.GetBeginAtomIdx(), b.GetEndAtomIdx(), int(b.GetStereo()),
+                                 list(b.GetStereoAtoms())])
+    return out
+
+
+def _apply_tags(rd: Chem.Mol, tags: dict) -> bool:
+    for i, t in tags.get("atoms", {}).items():
+        rd.GetAtomWithIdx(int(i)).SetChiralTag(Chem.ChiralType(t))
+    for i, j, st, sa in tags.get("bonds", []):
+        b = rd.GetBondBetweenAtoms(int(i), int(j))
+        if b is None:
+            continue
+        b.SetStereoAtoms(int(sa[0]), int(sa[1]))
+        b.SetStereo(Chem.BondStereo(st))
+    return bool(tags.get("atoms") or tags.get("bonds"))
+
+
 def ts_conformers(mol: Molecule, targets: dict[tuple[int, int], float], *, n: int = 12,
-                  seed: int = 0xC0FFEE, slack: float = 0.05, keep_stereo: bool = True) -> list[np.ndarray]:
+                  seed: int = 0xC0FFEE, slack: float = 0.05, keep_stereo: bool = True,
+                  stereo: dict | None = None) -> list[np.ndarray]:
     """Coordinates (A) of up to n conformers with partial pairs at their target distances.
 
     keep_stereo: E/Z and R/S of the non-partial graph are read off the drawn geometry and held.
     Torsions are free; configuration is the user's. Without this, an E hydrazone can come back Z
     and the search converges to a different, equally valid, saddle.
+    stereo: labels from `stereo_tags` instead of the coordinates (a drawing with no geometry).
     """
+    if stereo is not None:
+        # bonds are added in sorted order either way, so atom tags carry over to the Kekule graph
+        try:
+            rd = _rdkit_graph(mol, kekule=bool(stereo.get("kekule")))
+            return _embed(mol, targets, rd, n, seed, slack, False, tags=stereo)
+        except Exception:  # noqa: BLE001
+            return _embed(mol, targets, _rdkit_graph(mol, kekule=True), n, seed, slack, False,
+                          tags=stereo)
     try:
         return _embed(mol, targets, _rdkit_graph(mol), n, seed, slack, keep_stereo)
     except Exception:  # noqa: BLE001 - RDKit rejects some aromatic patterns (e.g. odd 1.5 rings)
         return _embed(mol, targets, _rdkit_graph(mol, kekule=True), n, seed, slack, keep_stereo)
 
 
-def _embed(mol, targets, rd, n, seed, slack, keep_stereo):
-    stereo = keep_stereo and _stereo_from_coords(rd, mol.coords)
+def _embed(mol, targets, rd, n, seed, slack, keep_stereo, tags=None):
+    stereo = _apply_tags(rd, tags) if tags is not None else (
+        keep_stereo and _stereo_from_coords(rd, mol.coords))
     base = rdDistGeom.GetMoleculeBoundsMatrix(rd)
     # Atoms that only meet through partial bonds (other fragment, or the far side of a forming
     # ring) carry van der Waals lower bounds, ~3 A for C...C. Triangle smoothing pushes those

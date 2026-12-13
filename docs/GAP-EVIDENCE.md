@@ -46,11 +46,10 @@ Takeaway: ReaxFF without reparameterisation is unusable for organic TSs. EVB/SEA
 land near the saddle, but need a per-reaction fit and can't reproduce substituent-driven
 asynchronicity. Useful as a seed, not an answer.
 
-**UNVERIFIED (2026-12-12 night):** the control fails. lobile's `sella_ts` from the DFT TS + 0.05 Å
-noise keeps 8 of the 17 saddles that the raw-Sella benchmark held, so these rows understate what
-a correct refinement would reach. Hypothesis to test first: lobile reuses one tblite calculator
-(SCF restarted from the previous wavefunction) and lands on a different electronic state for
-the zwitterionic Boger TSs; the DA TSs agree in both harnesses.
+**Control resolved (2026-12-12, 23:30):** lobile's `sella_ts` started from the *exact* DFT TS
+(`perturb0.0`, job 48742534) holds 17/28 saddles, identical to raw Sella. No calculator bug. The
+drop to 8/17 at 0.05 Å RMS noise is real basin loss: the GFN1 saddle basin around these TSs is
+narrower than 0.05 Å per coordinate for half of them. The rows below stand as measured.
 
 <!-- prepbench:auto:start -->
 ### 2026-12-12 — automatic drawing → TS benchmark (auto-generated)

@@ -1,0 +1,32 @@
+{
+ "ratio": {
+  "C-C": 1.4807,
+  "C-N": 1.2929,
+  "N-N": 1.1996,
+  "H-N": 1.2504,
+  "Br-C": 1.3779,
+  "C-I": 1.256,
+  "C-H": 1.2938,
+  "B-H": 1.3041
+ },
+ "default_ratio": 1.2822,
+ "n": {
+  "C-C": 34,
+  "C-N": 23,
+  "N-N": 9,
+  "H-N": 6,
+  "Br-C": 4,
+  "C-I": 2,
+  "C-H": 2,
+  "B-H": 2
+ },
+ "test_papers": [
+  "04-leptosphin",
+  "06-cyclolignans",
+  "08-pseudolaric",
+  "14-spiroaspertrione",
+  "16-acaulone",
+  "02-daphnepapytone"
+ ],
+ "note": "target = ratio * (rcov_i + rcov_j); fitted on training papers"
+}

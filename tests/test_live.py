@@ -148,3 +148,25 @@ def test_open_shell_wbo_symmetric():
     assert np.allclose(w, w.T, atol=1e-8)
     assert np.abs(np.diag(w)).max() < 1e-8
     assert 0.8 < w[0, 1] < 1.1
+
+
+def test_tsff_holds_half_bonds_at_ts_length():
+    """Partial-bond FF: a drawn Diels-Alder TS relaxes with both forming bonds at the calibrated
+    C-C TS length (~2.22 A) and no quantum chemistry."""
+    import numpy as np
+
+    from lobile import tsff
+    from lobile.embed import ts_conformers
+    from lobile.molecule import Molecule
+
+    # butadiene (0-3) + ethylene (4,5), hydrogens 6-15
+    z = [6, 6, 6, 6, 6, 6] + [1] * 10
+    bonds = {(0, 1): 1.5, (1, 2): 1.5, (2, 3): 1.5, (4, 5): 1.5, (0, 5): 0.5, (3, 4): 0.5,
+             (0, 6): 1, (0, 7): 1, (1, 8): 1, (2, 9): 1, (3, 10): 1, (3, 11): 1,
+             (4, 12): 1, (4, 13): 1, (5, 14): 1, (5, 15): 1}
+    m = Molecule(np.array(z), np.zeros((16, 3)), bonds, 0, 1)
+    t = {p: tsff.ts_length(6, 6) for p in [(0, 5), (3, 4)]}
+    x0 = ts_conformers(m, t, n=1, keep_stereo=False)[0]
+    x, info = tsff.minimize(m, x0, t)
+    for i, j in t:
+        assert abs(np.linalg.norm(x[i] - x[j]) - t[(i, j)]) < 0.08, info

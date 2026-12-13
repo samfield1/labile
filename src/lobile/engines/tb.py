@@ -116,13 +116,25 @@ class TB:
             calc.add("alpb-solvation", self.solvent)
         return calc
 
+    def _fresh(self, xyz: np.ndarray):
+        self._calc = self._make(xyz)
+        try:
+            return self._calc.singlepoint()
+        except RuntimeError:
+            # strained, half-bonded geometries: more cycles and Fermi smearing (kT = 0.005 Eh,
+            # ~1600 K) converge where the default fails. That energy carries a small smearing
+            # term; the calculator is rebuilt cold so the next call is unsmeared.
+            hot = self._make(xyz)
+            hot.set("max-iter", 1000)
+            hot.set("temperature", 0.005)
+            return hot.singlepoint()
+
     def compute(self, coords_ang: np.ndarray) -> TBResult:
         basis.use(self.method)  # coefficients and the real-space basis must come from one method
         xyz = np.asarray(coords_ang, dtype=float).reshape(-1, 3) * ANGSTROM_TO_BOHR
         with _LOCK:
             if self._calc is None:
-                self._calc = self._make(xyz)
-                res = self._calc.singlepoint()
+                res = self._fresh(xyz)
             else:
                 self._calc.update(xyz)
                 # Warm start only for small moves: a big jump can land SCF in the wrong state.
@@ -130,8 +142,7 @@ class TB:
                 try:
                     res = self._calc.singlepoint() if big else self._calc.singlepoint(self._last)
                 except RuntimeError:
-                    self._calc = self._make(xyz)
-                    res = self._calc.singlepoint()
+                    res = self._fresh(xyz)
             self._last = res
             self._last_coords = xyz.copy()
             return TBResult(
