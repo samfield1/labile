@@ -54,3 +54,10 @@ canvas.plot { width: 100%; height: 120px; background: #111317; border-radius: 4p
 .lbl-flow { background: rgba(0,229,160,.85); color: #111; }
 table.t tr.sel2 { background: #203a2a; }
 button.mini { padding: 0 6px; font-size: 11px; line-height: 16px; }
+
+/* example browser: citation and reaction class under the picker */
+.ex-meta { margin: 4px 0 2px; font-size: 12px; line-height: 1.35; }
+.ex-rxn { font-weight: 600; }
+.ex-cite { opacity: 0.85; }
+.ex-cite a { color: #7fb2ff; word-break: break-all; }
+.ex-pair { margin-top: 3px; opacity: 0.85; }

@@ -235,7 +235,75 @@ def examples(_body: dict | None = None):
             items = [{"name": p.stem, "path": str(p.relative_to(root.parent))}
                      for p in sorted(d.glob("*.xyz"), key=lambda q: _natkey(q.stem))]
             groups.append({"group": str(d.relative_to(root.parent)), "items": items})
-    return groups
+    return _ts20_groups() + groups
+
+
+TS20 = Path(__file__).resolve().parents[2] / "data" / "ts20"
+
+
+def _ts20_meta():
+    refs = json.loads((TS20 / "all" / "refs.json").read_text())
+    papers = json.loads((TS20 / "papers.json").read_text())
+    pairs = json.loads((TS20 / "pairs.json").read_text())
+    return refs, papers, pairs
+
+
+def _ts20_source(key: str, ref: dict) -> str:
+    if ref["paper"].startswith("old:"):
+        return "old:inhouse" if key.startswith("DA-") else "old:boger"
+    return ref["paper"]
+
+
+def _ts20_groups():
+    """Every benchmark TS, grouped by paper; members of a competing pair are tagged major/minor."""
+    if not (TS20 / "all" / "refs.json").exists():
+        return []
+    refs, papers, pairs = _ts20_meta()
+    role = {}
+    for k, p in enumerate(pairs):
+        for t in p["major"]:
+            role[t] = f"pair {k + 1} major"
+        for t in p["minor"]:
+            role[t] = f"pair {k + 1} minor"
+    groups: dict[str, list] = {}
+    for key, ref in refs.items():
+        src = _ts20_source(key, ref)
+        name = ref.get("name") or key.split("__")[-1]
+        label = f"{name}  ({role[key]})" if key in role else name
+        groups.setdefault(src, []).append({"name": label, "path": f"ts20:{key}", "_sort": (key not in role, _natkey(name))})
+    out = []
+    for src in sorted(groups, key=lambda g: (g.startswith("old:"), g)):
+        meta = papers.get(src, {})
+        items = [{k: v for k, v in it.items() if k != "_sort"} for it in sorted(groups[src], key=lambda it: it["_sort"])]
+        title = src.split("-", 1)[1] if not src.startswith("old:") else {"old:boger": "Boger/Houk azine cascade", "old:inhouse": "Diels-Alder (in-house)"}[src]
+        out.append({"group": f"TS benchmark · {title} · {meta.get('rxn', '')}"[:90], "items": items})
+    return out
+
+
+def _ts20_example(key: str) -> dict:
+    refs, papers, pairs = _ts20_meta()
+    if key not in refs:
+        raise HTTPException(404, "no such TS")
+    ref = refs[key]
+    text = (TS20 / "all" / ref["xyz"]).read_text()
+    charge, mult = int(ref.get("charge", 0)), int(ref.get("mult", 1))  # explicit in refs.json; old set neutral singlets
+    m = Molecule.from_xyz(text, charge=charge, mult=mult)
+    for i, j in ref.get("pairs", []):
+        m.bonds.pop((j, i), None)
+        m.bonds[(min(i, j), max(i, j))] = 0.5  # forming/breaking bonds drawn as half bonds
+    m.title = key.split("__")[-1]
+    src = _ts20_source(key, ref)
+    meta = dict(papers.get(src, {}))
+    if src == "old:boger" and ref.get("step"):
+        meta["rxn"] = f"{ref['step']} (amidine + azine cascade)"
+    pair = None
+    for k, p in enumerate(pairs):
+        if key in p["major"] + p["minor"]:
+            pair = {"n": k + 1, "step": p["step"], "role": "major" if key in p["major"] else "minor",
+                    "major": [t.split("__")[-1] for t in p["major"]], "minor": [t.split("__")[-1] for t in p["minor"]],
+                    "ddG": p["ddG"], "expt": p["expt"]}
+    return {"molecule": m.to_json(), "comment": f"{m.title}: charge {charge}, multiplicity {mult} ({ref.get('charge_evidence', 'neutral model')})",
+            "meta": meta, "pair": pair, "step": ref.get("step") if src.startswith("old:") else None}
 
 
 def _natkey(s: str):
@@ -246,6 +314,8 @@ def _natkey(s: str):
 
 @app.post("/api/example")
 def example(body: dict):
+    if body["path"].startswith("ts20:"):
+        return _ts20_example(body["path"][5:])
     rel = Path(body["path"])
     for root in (EXAMPLES.parent, REFS.parent):
         p = (root / rel).resolve()

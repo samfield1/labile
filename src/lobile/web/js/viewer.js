@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { elementInfo, v } from './core.js';
 
-const PARTIAL_COLOR = 0xffa31a;
+const PARTIAL_COLOR = 0xb8bec8;  // dotted partial bonds: neutral grey, like a drawn TS
 const FRAC_COLOR = 0xffd27a;
 const SELECT_COLOR = 0x33ccff;
 const HOVER_COLOR = 0xffff66;
@@ -322,11 +322,13 @@ export class Viewer {
         const mid = v.scale(v.add(a, c), 0.5);
         this.cyl(a, mid, r, elementInfo(this.core.mol.atoms[b.i].el).color);
         this.cyl(mid, c, r, elementInfo(this.core.mol.atoms[b.j].el).color);
+      } else if (ln.kind === 'partial') {
+        // partial (forming/breaking) bond: a dotted line, as in a drawn TS
+        this.dots(a, c, Math.max(0.07, R * 0.85), PARTIAL_COLOR, 0.17);
       } else {
-        // one thin plain stick; thickness follows the fractional order (no dashes: less clutter)
-        const color = ln.kind === 'partial' ? PARTIAL_COLOR : FRAC_COLOR;
+        // fractional part above 1 (e.g. 1.5): one thin plain stick, thickness follows the fraction
         const rr = Math.max(0.03, r * (0.25 + 0.35 * ln.frac));
-        this.cyl(a, c, rr, color);
+        this.cyl(a, c, rr, FRAC_COLOR);
       }
     });
     // invisible pick cylinder
@@ -343,6 +345,19 @@ export class Viewer {
         if (w !== undefined) t += ` · W${w.toFixed(2)}`;
       }
       this.labels.push({ p: v.scale(v.add(pa, pb), 0.5), text: t, cls: o < 1 ? 'lbl-partial' : 'lbl-bond' });
+    }
+  }
+
+  dots(a, b, r, color, spacing = 0.2) {
+    const d = v.sub(b, a);
+    const len = v.norm(d);
+    const n = Math.max(2, Math.round(len / spacing));
+    const mat = this.mat(color);
+    for (let k = 1; k < n; k++) {
+      const m = new THREE.Mesh(this.sphereGeo, mat);
+      m.position.set(...v.add(a, v.scale(d, k / n)));
+      m.scale.set(r, r, r);
+      this.molGroup.add(m);
     }
   }
 

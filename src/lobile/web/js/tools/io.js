@@ -30,6 +30,7 @@ export function mount(ctx, body) {
   };
   const exSel = h('select', { style: 'flex:1' }, h('option', { value: '' }, 'examples…'));
   const exInfo = h('div', { class: 'muted mono' });
+  const exMeta = h('div', { class: 'ex-meta' });
   post('/api/examples').then((list) => {
     for (const g of list) {
       const og = h('optgroup', { label: g.group });
@@ -44,6 +45,7 @@ export function mount(ctx, body) {
       core.setMolecule(d.molecule);
       viewer.fit();
       exInfo.textContent = d.comment || '';
+      exMeta.replaceChildren(...exampleMeta(d));
       ui.status(`loaded ${exSel.value}`);
     } catch (e) { ui.error(e); }
   };
@@ -51,6 +53,29 @@ export function mount(ctx, body) {
     row(btn('Open file…', () => file.click()), h('label', { class: 'muted' }, 'xyz charge', charge), file),
     h('div', { class: 'muted' }, 'or drop a file on the viewport'),
     row(fmt, btn('Export', exp)),
-    row(exSel), exInfo,
+    row(exSel), exMeta, exInfo,
   );
+}
+
+// Citation, reaction class and (for benchmark pairs) the competing partner, shown under the picker.
+function exampleMeta(d) {
+  const out = [];
+  const m = d.meta || {};
+  const rxn = m.rxn || d.step;
+  if (rxn) out.push(h('div', { class: 'ex-rxn' }, rxn));
+  if (m.title) {
+    const cite = [m.journal, m.year].filter(Boolean).join(' ');
+    const line = h('div', { class: 'ex-cite' }, m.title + (cite ? ` (${cite})` : ''));
+    if (m.doi) {
+      line.append(h('br'), h('a', { href: `https://doi.org/${m.doi}`, target: '_blank', rel: 'noopener' }, `doi:${m.doi}`));
+    }
+    out.push(line);
+  }
+  if (d.pair) {
+    const p = d.pair;
+    const dd = p.ddG === null || p.ddG === undefined ? 'sign only' : `DFT ΔΔG‡ ${p.ddG} kcal/mol`;
+    out.push(h('div', { class: 'ex-pair' },
+      `pair ${p.n} (${p.step}), this TS is the ${p.role}: major ${p.major.join(', ')} vs minor ${p.minor.join(', ')}; ${dd}; observed ${p.expt}`));
+  }
+  return out;
 }
