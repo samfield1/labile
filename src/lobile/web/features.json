@@ -66,9 +66,9 @@
   },
   {
    "name": "path",
-   "title": "Reaction path",
+   "title": "Reaction path / trajectory",
    "side": "right",
-   "enabled": false,
+   "enabled": true,
    "open": false
   },
   {
