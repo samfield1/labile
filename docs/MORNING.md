@@ -18,8 +18,12 @@ night's timeline is in `docs/NIGHT-LOG.md`. Everything is on branch `overnight-v
    - Selectivity from the drawing: 9/12 sign, 5.3 kcal/mol MAE (M4, GFN2 SP). That is a real but
      noisy signal.
    - Constrained CREST improves the structure (core 0.46 → 0.37 Å) but not the selectivity (6/12).
-   - In some cases GFN1/GFN2 prefer a different conformer from DFT, so a better search would not
-     fix them.
+   - **The bottleneck is xTB conformer ranking, not search.**
+     - After CREST, GFN2 puts 41 of 75 wrong conformers *below* the authors'.
+     - Put the authors' conformer into the pool and let GFN2 pick the lowest: selectivity drops
+       10/12 → 6/12.
+     - Fix: rescore the final 5–10 candidates with a better energy. See "Search or method?" in
+       RESULTS.md.
 3. **Speed.** The partial-bond FF alone gives a TS-shaped structure in 0.35 s, with the same core
    error as the 15 s GFN1 button.
 4. **Basin check (Sella at GFN1 from the button's structure).**
@@ -58,7 +62,9 @@ worth it.
 3. **Evidence.** 87 TSs from 2025–26 total syntheses. With the right conformer the instant energy
    calls the diastereoselectivity 10/12, beating GFN2 at the DFT geometries.
 4. **Honest gap.** From the drawing alone, conformer choice in big flexible systems costs you
-   (9/12, noisy). That is the next thing to build. The prior art (SEAM, EVB, ReaxFF, Q2MM) either
+   (9/12, noisy). We showed the gap is xTB's conformer ranking, not search: hand it the authors'
+   conformer among others and it picks wrong. So the next build is a better rescoring energy on a
+   handful of candidates. The prior art (SEAM, EVB, ReaxFF, Q2MM) either
    needs per-reaction parameters or cannot type half the molecules (`docs/GAP-EVIDENCE.md`).
 5. **Demo.** Draw Diels–Alder endo and exo, press M, compare energies.
 

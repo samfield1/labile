@@ -22,3 +22,4 @@
 - 00:10 RESULTS.md written; figures (fidelity, selectivity, overlay) rendered and checked.
 - 00:20 Basin check (Sella GFN1 from button structures, EC2): M4 20/85, M6 25/84; older set 11/28 and 14/28 vs 17/28 control. First run crashed on a numpy bool in JSON; fixed and rerun.
 - 00:22 TS minimize wired in the UI (button + key M -> server op tsmin); smoke-tested via server._run_job. MORNING.md drafted; gap log gets a ts20 section.
+- 00:24 Search vs method: of 75 wrong-conformer TSs after CREST, GFN2 ranks 41 BELOW the authors' conformer (23 search misses). Pooling the authors' conformer with M4+M6 and taking the xTB minimum drops selectivity 10/12 -> 6/12. Bottleneck = xTB conformer ranking, not search; more search hurts. Written into RESULTS.md and MORNING.md.

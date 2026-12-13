@@ -92,6 +92,38 @@ How to read it:
 - The drawing-only numbers say the same thing as measurement 1: the energy is only as good as the
   conformer. Wrong-conformer noise is several kcal/mol and occasionally tens.
 
+## Search or method? (where the conformer gap comes from)
+
+For every TS where the button lands in another conformer (heavy RMSD > 0.5 A), compare its
+energy with the restrained minimum started in the authors' conformer. Both are restrained minima
+under the same half-bond restraints, relaxed and scored at the same level:
+
+| comparison | n | button lower (xTB prefers it) | within 0.5 kcal/mol | button higher (search missed) |
+|---|---|---|---|---|
+| M4 vs ceiling, both GFN1 | 81 | 25 | 14 | 42 |
+| M6 (CREST) vs GFN2 ceiling, both GFN2 | 75 | **41** | 11 | 23 |
+
+After a real conformer search, xTB puts more than half the "wrong" conformers *below* the
+authors'. Either GFN2 disagrees with DFT on conformer order, or the authors did not report their
+lowest conformer; only DFT on these structures can decide.
+
+Selectivity when each side takes the lowest-energy structure from a pool (sign right / MAE in
+kcal/mol vs DFT ΔΔG‡):
+
+| pool | GFN2 SP | GFN1 SP |
+|---|---|---|
+| ceiling only (authors' conformer) | **10/12, 1.3** | 7/12, 2.1 |
+| M4 | 9/12, 5.3 | 8/12, 5.3 |
+| M6 | 6/12, 4.9 | 3/12, 6.9 |
+| M4 + M6 | 6/12, 4.9 | 6/12, 6.8 |
+| ceiling + M4 + M6 | 6/12, 4.2 | 5/12, 3.8 |
+
+Adding the authors' own conformer to the pool and letting xTB pick drops 10/12 to 6/12. So the
+bottleneck for instant selectivity is **conformer ranking by xTB**, not the TS-shaping step and
+not the search. More search makes it worse. M4's 9/12 is partly luck: a shallower search that
+happens to stay near drawn-in conformers. The next step is a better conformer-ranking energy for
+the final few candidates (a DFT or ML single point on 5–10 structures), not a better embedder.
+
 ## Measurement 3: basin check (Sella from the structure)
 
 - The control is resolved. lobile's `sella_ts` from the exact DFT TS holds 17/28 saddles, the same
