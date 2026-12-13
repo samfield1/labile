@@ -28,6 +28,9 @@ night's timeline is in `docs/NIGHT-LOG.md`. Everything is on branch `overnight-v
        (K, Li, Na; the drawing has no metal contacts) or spectator bonds changed (palhinine new
        C–O, pseudolaric silyl swap).
      - New: the spectator-topology guard in `ts_minimize` (engine M4g in the benchmark).
+       - It changes 2/87 structures.
+       - Palhinine selectivity goes from 2.7 to 13.3 kcal/mol, against DFT 13.2.
+       - MAE drops 6.1 → 5.1 on a matched rerun, and the sign count stays 9/12.
      - pgd2 and the cyclolignan tBu TSs may have published conformers 1–4 kcal/mol above the lowest
        at r2SCAN-3c. Worth a look, not a claim.
 3. **Speed.** The partial-bond FF alone gives a TS-shaped structure in 0.35 s, with the same core
@@ -42,7 +45,8 @@ night's timeline is in `docs/NIGHT-LOG.md`. Everything is on branch `overnight-v
 ## What the button should be
 
 The **TS minimize** button is wired: UI button plus key **M**, server op `tsmin`,
-`tsff.ts_minimize`, with 30 FF conformers, a face filter, GFN1 ranking and polish of the best 3.
+`tsff.ts_minimize`, with 30 FF conformers, a face filter, a spectator-topology guard, GFN1
+ranking and polish of the best 3.
 It takes about 15 s on a 40-atom TS and 0.25 s on the Diels–Alder.
 
 For live dragging, use `polish=0` (FF only, sub-second). The 71 s CREST variant (M6) is not
@@ -84,4 +88,5 @@ worth it.
   terminated at about 00:30 once the work finished.
 - **EC2 vs garibaldi.** EC2 was 4.3× faster per core than garibaldi on the same job, with no
   queue.
-- **Garibaldi.** No jobs of mine are left.
+- **Garibaldi.** All of my jobs finished: 8 ORCA jobs, M4g and M4_gar. Job dirs are
+  `~/claude-jobs/ts20-r2scan` (ORCA outputs, keep for the SI) and `~/claude-jobs/ts20`.

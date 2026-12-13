@@ -181,6 +181,14 @@ that most of the big "button is lower" cases are not conformers:
    feature: Li···O at 0.25.
 2. A **spectator-topology guard**. Now in `tsff.topology_changed`, used by `ts_minimize`;
    benchmark engine M4g.
+   **M4g result.** Measured against M4 rerun in the same environment (garibaldi), the guard
+   changes 2/87 structures (TS-S1 and palhinine 33a) and fidelity medians are unchanged. On
+   palhinine the GFN2 ΔE goes from 2.7 to 13.3 kcal/mol, against DFT 13.2. Selectivity is 9/12
+   either way, and MAE drops from 6.1 to 5.1 kcal/mol.
+
+   **Run-to-run variation.** The same M4 code on EC2 and on garibaldi gives 9/12 both times, but
+   MAE 5.3 vs 6.1. The embedder is not bit-reproducible across library builds, so treat MAE
+   differences under about 1 kcal/mol as noise.
 3. **Rescore the last few candidates at r2SCAN-3c** (about 1.5 min each on 16 cores). It is not
    instant, but it is what makes a pool safe.
 
