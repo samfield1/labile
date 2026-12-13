@@ -266,6 +266,76 @@ def _kabsch_onto(Y, X, idx):
     return (Y - Y[idx].mean(0)) @ Rm + X[idx].mean(0)
 
 
+def _draw_pair(fig, cell_top, cell_bot, r, refs, label, col, rowlabels=False):
+    """Major above minor for one pair, aligned on the major's reaction core when atom order matches."""
+    ref = refs[r["ts_major"]]
+    refB = refs[r["ts_minor"]]
+    elA, XA = _xyz(r["rec_major"])
+    elB, XB = _xyz(r["rec_minor"])
+    core = ref["core"] or [i for i, e in enumerate(elA) if e != "H"]  # daphnepapytone: no drawn pairs
+    same = elA == elB
+    if same:
+        XB = _kabsch_onto(XB, XA, core)
+    R, c0 = _frame(XA, core, elA)
+    Rb, cb = (R, c0) if same else _frame(XB, refB["core"] or [i for i, e in enumerate(elB) if e != "H"], elB)
+    axes = []
+    for row, (cell, el, X, rr, RR, cc, prs) in enumerate(
+            ((cell_top, elA, XA, r["rec_major"], R, c0, ref["pairs"]),
+             (cell_bot, elB, XB, r["rec_minor"], Rb, cb, refB["pairs"] if not same else ref["pairs"]))):
+        ax = fig.add_subplot(cell)
+        title = label if row == 0 else ""
+        sub = f"{rr['ts'].split('__')[-1]}\n{rr['core_rmsd']:.2f} Å from DFT TS"
+        _draw_ts(ax, el, X, prs, RR, cc, title, sub)
+        ax._col = col
+        if rowlabels:
+            ax.text(-0.04, 0.5, ["major", "minor"][row], transform=ax.transAxes, rotation=90,
+                    ha="right", va="center", fontsize=7)
+        axes.append(ax)
+    ddg = f"DFT ΔΔG‡ {r['ddG']:.1f}" if r["ddG"] is not None else "DFT: sign only"
+    flag = lambda v: " ✗" if v <= 0 else ""  # noqa: E731
+    axes[1].text(0.5, -0.24, f"{ddg}\nGFN2 {r['gfn2']:+.1f}{flag(r['gfn2'])} · r2SCAN-3c {r['r2']:+.1f}{flag(r['r2'])}",
+                 transform=axes[1].transAxes, ha="center", va="top", fontsize=6)
+    return axes
+
+
+def _rescale(fig):
+    """One scale per column (major and minor directly comparable); boxes fixed so captions align."""
+    for col in {getattr(x, "_col", None) for x in fig.axes} - {None}:
+        pair_ax = [x for x in fig.axes if getattr(x, "_col", None) == col]
+        span = max(float(np.ptp(x._q, axis=0).max()) for x in pair_ax) / 2 + 0.5
+        for x in pair_ax:
+            c = (x._q.max(0) + x._q.min(0)) / 2
+            x.set_adjustable("datalim")
+            x.set_xlim(c[0] - span, c[0] + span)
+            x.set_ylim(c[1] - span, c[1] + span)
+
+
+def fig_pairs_all():
+    """Analysis sheet: every competing pair, lowest TS per side as used in the selectivity numbers."""
+    apply_figure_style(sizes=(8, 7, 6))
+    rows = _pair_numbers()
+    refs = json.loads((HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
+    ncol = 4
+    nband = -(-len(rows) // ncol)
+    fig = plt.figure(figsize=(7.6, 3.7 * nband))
+    gs = fig.add_gridspec(nband, 1, hspace=0.5, top=0.935)
+    for k, r in enumerate(rows):
+        band, col = divmod(k, ncol)
+        sub = gs[band].subgridspec(2, ncol, hspace=0.42, wspace=0.08)
+        others = [t.split("__")[-1] for t in r["major"] + r["minor"] if t not in (r["ts_major"], r["ts_minor"])]
+        label = f"{k + 1}  {r['paper'].split('-', 1)[1]}\n{r['step'][:34]}\nobserved: {r['expt'][:26]}"
+        _draw_pair(fig, sub[0, col], sub[1, col], r, refs, label, k, rowlabels=(col == 0))
+        if others:
+            import textwrap
+            fig.axes[-1].text(0.5, -0.6, textwrap.fill("also computed: " + ", ".join(others), 38),
+                              transform=fig.axes[-1].transAxes, ha="center", va="top", fontsize=5.5, color="#555555")
+    _rescale(fig)
+    fig.suptitle("All 12 competing pairs: restrained minima in the authors' conformer (GFN1), lowest TS per side",
+                 x=0.06, ha="left", y=0.99, fontsize=8)
+    fig.savefig(OUT / "ts20_pairs_all.png", dpi=200, bbox_inches="tight")
+    return fig
+
+
 def fig_pairs():
     apply_figure_style(sizes=(8, 7, 6))
     rows = _pair_numbers()
@@ -327,41 +397,10 @@ def fig_pairs():
     bot = gs[1].subgridspec(2, 4, hspace=0.32, wspace=0.08)
     for c, (paper, step, label) in enumerate(SHOW):
         r = next(x for x in rows if x["paper"] == paper and x["step"].startswith(step))
-        ref = refs[r["ts_major"]]
-        elA, XA = _xyz(r["rec_major"])
-        elB, XB = _xyz(r["rec_minor"])
-        core = ref["core"]
-        refB = refs[r["ts_minor"]]
-        same = elA == elB
-        if same:
-            XB = _kabsch_onto(XB, XA, core)
-        R, c0 = _frame(XA, core, elA)
-        Rb, cb = (R, c0) if same else _frame(XB, refB["core"], elB)
-        for row, (el, X, rr, RR, cc, prs) in enumerate(
-                ((elA, XA, r["rec_major"], R, c0, ref["pairs"]),
-                 (elB, XB, r["rec_minor"], Rb, cb, refB["pairs"] if not same else ref["pairs"]))):
-            ax = fig.add_subplot(bot[row, c])
-            title = f"{c + 1}  {label}" if row == 0 else ""
-            sub = f"{rr['ts'].split('__')[-1]}\n{rr['core_rmsd']:.2f} Å from DFT TS"
-            _draw_ts(ax, el, X, prs, RR, cc, title, sub)
-            ax._col = c
-            if c == 0:
-                ax.text(-0.04, 0.5, ["major", "minor"][row], transform=ax.transAxes, rotation=90,
-                        ha="right", va="center", fontsize=7)
-            if row == 0 and c == 0:
-                panel_letter(ax, "b", dx=-0.12, dy=1.1)
-        wrong = " ✗" if r["gfn2"] <= 0 else ""
-        ax.text(0.5, -0.24, f"DFT ΔΔG‡ {r['ddG']:.1f}\nGFN2 {r['gfn2']:+.1f}{wrong} · r2SCAN-3c {r['r2']:+.1f}",
-                transform=ax.transAxes, ha="center", va="top", fontsize=6)
-    # one scale per column (major and minor directly comparable); boxes fixed so captions align
-    for col in range(len(SHOW)):
-        pair_ax = [x for x in fig.axes if getattr(x, "_col", None) == col]
-        span = max(float(np.ptp(x._q, axis=0).max()) for x in pair_ax) / 2 + 0.5
-        for x in pair_ax:
-            c = (x._q.max(0) + x._q.min(0)) / 2
-            x.set_adjustable("datalim")
-            x.set_xlim(c[0] - span, c[0] + span)
-            x.set_ylim(c[1] - span, c[1] + span)
+        axes = _draw_pair(fig, bot[0, c], bot[1, c], r, refs, f"{c + 1}  {label}", c, rowlabels=(c == 0))
+        if c == 0:
+            panel_letter(axes[0], "b", dx=-0.12, dy=1.1)
+    _rescale(fig)
     fig.savefig(OUT / "ts20_pairs.png", dpi=300, bbox_inches="tight")
     return fig
 
@@ -372,4 +411,5 @@ if __name__ == "__main__":
     fig_selectivity()
     fig_overlay(res)
     fig_pairs()
+    fig_pairs_all()
     print("wrote", sorted(p.name for p in OUT.glob("ts20_*.png")))
