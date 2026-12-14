@@ -1,3 +1,5 @@
+<p align="center"><img src="favicon-180.png" alt="labile logo" width="120"></p>
+
 # labile
 
 > **Hackathon judges and evaluators: start with [`docs/SUBMISSION.md`](docs/SUBMISSION.md).**
@@ -127,3 +129,9 @@ labile orbitals ts.xyz --depth 3         # tracked frontier orbitals
   noisy MAE of 5 kcal/mol, because large flexible TSs land in other conformers.
 - **The half-bond lengths are a calibration**, fitted on a training split of papers and reported
   on held-out papers.
+
+## License
+
+Copyright (C) 2026 Samuel Mansfield. labile is free software under the GNU Affero General Public
+License v3.0 or later; see [`LICENSE`](LICENSE). If you run a modified version as a network
+service, the AGPL requires you to offer its users the source.
