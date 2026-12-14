@@ -126,7 +126,7 @@ def cmd_orbitals(args) -> int:
 def cmd_serve(args) -> int:
     from labile.server import serve
 
-    serve(host=args.host, port=args.port, open_browser=not args.no_browser)
+    serve(host=args.host, port=args.port, open_browser=not args.no_browser, reload=args.reload)
     return 0
 
 
@@ -166,6 +166,7 @@ def main() -> None:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8771)
     p.add_argument("--no-browser", action="store_true")
+    p.add_argument("--reload", action="store_true", help="dev: restart on Python source changes")
     p.set_defaults(func=cmd_serve)
 
     args = parser.parse_args()

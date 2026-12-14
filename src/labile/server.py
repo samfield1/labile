@@ -665,14 +665,20 @@ async def ws(socket: WebSocket):
         return
 
 
-def serve(host: str = "127.0.0.1", port: int = 8771, open_browser: bool = True) -> None:
+def serve(host: str = "127.0.0.1", port: int = 8771, open_browser: bool = True, reload: bool = False) -> None:
     import uvicorn
 
     url = f"http://{host}:{port}/"
     if open_browser:
         threading.Timer(1.0, lambda: _open(url)).start()
     print(f"labile: {url}")
-    uvicorn.run(app, host=host, port=port, log_level="warning")
+    if reload:
+        # Dev mode: restart the worker whenever a Python file under src/labile changes. Web assets
+        # are served no-cache, so those only need a browser refresh.
+        uvicorn.run("labile.server:app", host=host, port=port, log_level="warning",
+                    reload=True, reload_dirs=[str(Path(__file__).parent)])
+    else:
+        uvicorn.run(app, host=host, port=port, log_level="warning")
 
 
 def _open(url: str) -> None:
