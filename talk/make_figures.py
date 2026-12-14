@@ -50,6 +50,65 @@ def hill():
     plt.close(fig)
 
 
+# Domino Michael (Ninomiya, Nagasawa, Iwabuchi, Chem. Sci. 2025, 16, 15707): ids of each structure + caption in
+# talk/src/domino_michael_ts.cdxml (Samuel's drawing)
+DOMINO = {"sm": ["131", "793245"], "ts_kin": ["793247", "793298"], "ts_thermo": ["793299", "793349"],
+          "p_kin": ["176", "218"], "p_thermo": ["220", "262"]}
+
+
+def chemdraw_pieces():
+    """Render the domino-Michael structures and the general scheme with ChemDraw -> talk/img/cd/*.png.
+    Needs Windows ChemDraw; the PNGs are committed so the deck rebuilds without it."""
+    import tempfile
+
+    import chemdraw as CD
+    out = IMG / "cd"
+    out.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as d:
+        for name, p in CD.split(HERE / "src" / "domino_michael_ts.cdxml", DOMINO, Path(d)).items():
+            CD.render(p, out / f"{name}.png")
+    CD.render(HERE / "src" / "domino_michael_scheme.cdxml", IMG / "domino_scheme.png")
+
+
+def domino_hill():
+    """Kinetic vs thermodynamic control on the domino Michael: the kinetic TS is lower, its product is higher.
+    Schematic energies (no numbers); structures are Samuel's ChemDraw, rendered by chemdraw_pieces()."""
+    from matplotlib.offsetbox import AnnotationBbox, OffsetImage
+    from PIL import Image
+    slide_style()
+    fig, ax = plt.subplots(figsize=(13.0, 5.0))
+    x = np.linspace(0, 1, 500)
+    hk, ht = 0.85, 1.35
+    ek, et = -0.30, -1.45  # product wells: kinetic higher, thermal lower
+    for col, xc, h, end in ((F.FOCAL_C, 0.37, hk, ek), (CORAL, 0.63, ht, et)):
+        y = h * np.exp(-((x - xc) / 0.11) ** 2) + end / (1 + np.exp(-(x - (xc + 0.17)) * 30))
+        ax.plot(x, y, color=col, lw=4, solid_capstyle="round")
+    xa = 0.80
+    ax.plot([0.37, xa + 0.02], [hk, hk], color=INK, lw=0.8, ls=":")
+    ax.plot([0.63, xa + 0.02], [ht, ht], color=INK, lw=0.8, ls=":")
+    ax.annotate("", xy=(xa, ht), xytext=(xa, hk), arrowprops={"arrowstyle": "<->", "lw": 1.5, "color": INK})
+    ax.text(xa + 0.012, (hk + ht) / 2, "ΔΔG‡", va="center", ha="left", fontsize=17)
+    cd = IMG / "cd"
+    z = 0.25  # one zoom for every structure, so they keep ChemDraw's relative scale
+
+    def put(name, xy, align):
+        im = np.asarray(Image.open(cd / f"{name}.png").convert("RGBA"))
+        ax.add_artist(AnnotationBbox(OffsetImage(im, zoom=z), xy, frameon=False, box_alignment=align, zorder=5))
+    put("sm", (0.06, 0.06), (0.5, 0.0))
+    put("ts_kin", (0.37, hk + 0.08), (0.5, 0.0))
+    put("ts_thermo", (0.63, ht + 0.08), (0.5, 0.0))
+    put("p_kin", (1.03, ek - 0.12), (0.0, 0.0))
+    put("p_thermo", (1.03, et), (0.0, 0.55))
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.spines["bottom"].set_visible(False)
+    ax.set_ylabel("energy", fontsize=16)
+    ax.set_ylim(-2.25, 2.3)
+    ax.set_xlim(-0.07, 1.25)
+    fig.savefig(IMG / "domino_hill.png")
+    plt.close(fig)
+
+
 def saddles():
     """Fast methods started AT the DFT TS: how many saddles do they keep? (28 TSs, Sella)"""
     slide_style()
@@ -145,6 +204,7 @@ def stamp_versions(html=HERE / "index.html"):
 if __name__ == "__main__":
     hero("DA-cp-acrolein-endo", "hero_da.png")
     hill()
+    domino_hill()
     saddles()
     overlay("03-palhinine__32a-TS", "overlay_palhinine.png")
     pair("07-pgd2", "5-exo radical cyclization (5l, rev", "pair_pgd2_5l.png")
