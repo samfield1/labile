@@ -117,7 +117,7 @@ def fig_selectivity():
     return fig
 
 
-def _overlay(ax, res, ts, eng):
+def _overlay(ax, res, ts, eng, label="lobile button, from the drawing", lw=(2.4, 1.1), ref_color="#555555"):
     refs = json.loads((HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
     ref = refs[ts]
     lines = (HERE.parents[1] / "data" / "ts20" / "all" / ref["xyz"]).read_text().split("\n")
@@ -135,7 +135,7 @@ def _overlay(ax, res, ts, eng):
     c0 = X[heavy].mean(0)
     _, _, v = np.linalg.svd(X[heavy] - c0)
     P = lambda Z: (Z - c0) @ v[:2].T
-    for Z, col, lw, labl in ((X, "#555555", 2.4, "published DFT TS"), (Y, FOCAL_C, 1.1, "lobile button, from the drawing")):
+    for Z, col, lw, labl in ((X, ref_color, lw[0], "published DFT TS"), (Y, FOCAL_C, lw[1], label)):
         Q = P(Z)
         for i in heavy:
             for j in heavy:
@@ -454,15 +454,15 @@ def _pval(k, n):
     return sum(comb(n, j) for j in range(k, n + 1)) / 2 ** n
 
 
-def fig_pairs():
+def fig_pairs(panel_b=True, out="ts20_pairs.png", title=True):
     """Talk figure: did each energy pick the winning product? One row per competing pair, sign only."""
     apply_figure_style(sizes=(8, 7, 6))
     rows = _pair_numbers()
     rows = sorted(rows, key=lambda r: (r["ddG"] is None, -(r["ddG"] or 0)))
     refs = json.loads((HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
     n = len(rows)
-    fig = plt.figure(figsize=(7.2, 7.9))
-    gs = fig.add_gridspec(2, 1, height_ratios=[2.35, 0.85], hspace=0.06)
+    fig = plt.figure(figsize=(7.2, 7.9) if panel_b else (7.2, 5.6))
+    gs = fig.add_gridspec(2, 1, height_ratios=[2.35, 0.85], hspace=0.06) if panel_b else fig.add_gridspec(1, 1)
     a = fig.add_subplot(gs[0])
     a.set_axis_off()
     # columns (axes fraction): text, then one mark column per energy on lobile's structure
@@ -510,8 +510,12 @@ def fig_pairs():
     a.text(0.027, yp + 0.95, "right product predicted (ΔE minor − major > 0)", va="center", fontsize=6)
     a.scatter(0.46, yp + 0.95, s=34, color="white", edgecolor="#555555", linewidth=1.3)
     a.text(0.475, yp + 0.95, "wrong product predicted", va="center", fontsize=6)
-    a.set_title("A 3-second structure picks the winning diastereomer in every pair",
-                loc="left", fontsize=8, pad=2)
+    if title:
+        a.set_title("A 3-second structure picks the winning diastereomer in every pair",
+                    loc="left", fontsize=8, pad=2)
+    if not panel_b:
+        fig.savefig(OUT / out, dpi=300, bbox_inches="tight")
+        return fig
     panel_letter(a, "a", dx=-0.02, dy=1.02)
     # b: two pairs, major | minor
     bot = gs[1].subgridspec(1, 4, wspace=0.02)
@@ -526,7 +530,7 @@ def fig_pairs():
         if c == 0:
             panel_letter(span, "b", dx=-0.02, dy=1.05)
     _rescale(fig)
-    fig.savefig(OUT / "ts20_pairs.png", dpi=300, bbox_inches="tight")
+    fig.savefig(OUT / out, dpi=300, bbox_inches="tight")
     return fig
 
 

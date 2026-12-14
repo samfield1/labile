@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lobile: transition states you can draw</title>
+<link rel="stylesheet" href="vendor/reveal/reset.css">
+<link rel="stylesheet" href="vendor/reveal/reveal.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<!-- ============================================================ 01 title -->
+<section data-state="dark" class="title-slide">
+  <img class="bleed" src="img/drawing.png" alt="">
+  <div class="title-block">
+    <h1>lobile</h1>
+    <p class="sub">transition states you can draw</p>
+    <p class="who">Samuel A. Mansfield &nbsp; Seiple Lab &nbsp; Scripps AI × Science Hackathon &nbsp; 12/14/2026</p>
+  </div>
+  <aside class="notes">One sentence: I built a tool that lets a chemist draw a transition state and get the right answer about which product forms.</aside>
+</section>
+
+<!-- ============================================================ 02 reactions -->
+<section>
+  <h2>Reactions</h2>
+  <img class="fig center" style="height:520px" src="img/hill.png" alt="two competing barriers">
+  <aside class="notes">Every reaction goes over a hill. The top is the transition state. Two products possible, the lower hill wins. That's how a synthesis makes one 3D form of a drug and not the other. Enzymes work by lowering this hill; transition-state analogues are drugs.</aside>
+</section>
+
+<!-- ============================================================ 03 group meeting -->
+<section>
+  <h2>Group Meeting</h2>
+  <div class="cols two big-words">
+    <div><div class="label">ground state</div><div class="huge ok">seconds</div></div>
+    <div><div class="label">transition state</div><div class="huge bad">days</div></div>
+  </div>
+  <aside class="notes">You can sketch a molecule in IQmol and have a minimized ground state during group meeting. You can't do that for a transition state. Nobody can. A DFT TS search is hours to days, and it often fails.</aside>
+</section>
+
+<!-- ============================================================ 04 question -->
+<section>
+  <h2>Question</h2>
+  <div class="cols two">
+    <img class="fig" style="height:470px" src="img/drawing.png" alt="drawn TS with a 0.5 bond">
+    <div class="punch">Is a drawing<br>enough?</div>
+  </div>
+  <aside class="notes">A chemist's TS drawing already says which bonds are half formed. Hypothesis: that's enough information to get a structure close to the real TS, and an energy that picks the right product.</aside>
+</section>
+
+<!-- ============================================================ 05 prior art: predictors -->
+<section>
+  <h2>Prior Art</h2>
+  <div class="cols two">
+    <div class="card">
+      <div class="label">ML transition state predictors</div>
+      <ul class="names">
+        <li>React-OT <span>Nat Mach Intell 2025</span></li>
+        <li>Zhao et al. <span>Adv Sci 2025</span></li>
+        <li>Heid et al. <span>Digital Discovery 2025</span></li>
+        <li>Eckhoff &amp; Reiher <span>JCTC 2025</span></li>
+      </ul>
+      <div class="verdict">no interface</div>
+    </div>
+    <div class="card">
+      <div class="label">Molecular viewers</div>
+      <ul class="names">
+        <li>VMD</li><li>GaussView</li><li>IQmol</li><li>ISOLDE</li>
+      </ul>
+      <div class="verdict">can't draw a TS</div>
+    </div>
+  </div>
+  <aside class="notes">I started out wanting to build an ML TS predictor. The literature said that's a race with strong 2025 entries. None has a front end; none takes a drawing. Viewers only post-process finished calculations. So I changed target: enable the drawing, and evaluate it honestly.</aside>
+</section>
+
+<!-- ============================================================ 06 fast methods -->
+<section>
+  <h2>Fast Methods</h2>
+  <img class="fig center" style="height:500px" src="img/saddles.png" alt="saddles kept per method">
+  <p class="foot-note">started at the published DFT transition state, 28 TSs</p>
+  <aside class="notes">I measured instead of assuming. Start each fast method at the exact DFT TS and see if it keeps it. Even the best loses 40%; GFN2, the usual default, loses two thirds. GFN1 is best, so lobile builds structures with GFN1.</aside>
+</section>
+
+<!-- ============================================================ 07 reactive force fields -->
+<section>
+  <h2>Reactive Force Fields</h2>
+  <div class="cols four tiles">
+    <div><div class="tile-name">ReaxFF</div><div class="tile-verdict">fails on<br>Diels–Alder</div></div>
+    <div><div class="tile-name">EVB</div><div class="tile-verdict">fit every<br>reaction</div></div>
+    <div><div class="tile-name">SEAM</div><div class="tile-verdict">47 / 87<br>typable</div></div>
+    <div><div class="tile-name">Q2MM</div><div class="tile-verdict">won't<br>run</div></div>
+  </div>
+  <aside class="notes">The closest prior art: force fields meant for reactions. I installed and ran each one. Either they need parameters per reaction, or they can't represent the lithium, sodium, potassium, boron and radicals in real total syntheses. None takes a drawing.</aside>
+</section>
+
+<!-- ============================================================ 08 idea -->
+<section>
+  <h2>Idea</h2>
+  <div class="cols two">
+    <img class="fig" style="height:470px" src="img/drawing.png" alt="partial bond at 0.50">
+    <div class="steps">
+      <div class="step">bond order <b>0.5</b></div>
+      <div class="arrow">↓</div>
+      <div class="step">hold it</div>
+      <div class="arrow">↓</div>
+      <div class="step">minimize the rest</div>
+    </div>
+  </div>
+  <aside class="notes">Saddle points are hard because optimizers go downhill. But the drawing says which bonds are half formed. A bond order is a float. Hold those bonds at the right length and minimize everything else: fast, robust, can't fall off. GFN1, about 3 seconds.</aside>
+</section>
+
+<!-- ============================================================ 09 data -->
+<section>
+  <h2>Data</h2>
+  <div class="flow">
+    <div><div class="num">12</div><div class="label">total syntheses<br>2025–2026</div></div>
+    <div class="arrow">→</div>
+    <div><div class="num">87</div><div class="label">published DFT<br>transition states</div></div>
+    <div class="arrow">→</div>
+    <div><div class="num accent">12</div><div class="label">competing<br>pairs</div></div>
+  </div>
+  <aside class="notes">This year's total syntheses: Science, JACS, Angewandte, Chem Sci, Org Lett. Big, messy systems, 35 to 85 atoms, lithium, sodium, potassium, boron, radicals. 12 pairs where experiment says which product wins. The set was fixed before any result.</aside>
+</section>
+
+<!-- ============================================================ 10 structure -->
+<section>
+  <h2>Structure</h2>
+  <div class="cols two">
+    <img class="fig" style="height:520px" src="img/overlay_palhinine.png" alt="lobile vs published TS, palhinine">
+    <div>
+      <div class="num">0.08 Å</div>
+      <div class="label">from the published saddle<br>median, 85 TSs</div>
+    </div>
+  </div>
+  <p class="ref">palhinine C L-Selectride TS, 85 atoms. Org Lett 2026, 10.1021/acs.orglett.6c01704</p>
+  <aside class="notes">Grey is the published DFT transition state, blue is lobile's 3-second structure. On the reacting atoms the median error is 0.08 Å, less than a tenth of a bond length.</aside>
+</section>
+
+<!-- ============================================================ 11 selectivity -->
+<section>
+  <h2>Selectivity</h2>
+  <table class="score">
+    <thead>
+      <tr><th></th><th></th><th></th><th colspan="2" class="grp">energy on lobile's structure</th></tr>
+      <tr><th>total synthesis</th><th>step</th><th>experiment</th><th class="g">GFN2-xTB<br><span>instant</span></th><th class="r">r2SCAN-3c<br><span>~1.5 min</span></th></tr>
+    </thead>
+    <tbody>
+      <tr><td>palhinine C</td><td class="st">L-Selectride reduction</td><td class="ex">single isomer</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>leptosphin C</td><td class="st">intramolecular aldol</td><td class="ex">19:1</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>glauconic acid</td><td class="st">enolate alkylation (K⁺)</td><td class="ex">single isomer</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>pseudolaric acid B</td><td class="st">(4+3) exo vs endo</td><td class="ex">&gt;100:1</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>daphnepapytone A</td><td class="st">NaBH₄ reduction</td><td class="ex">single isomer</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>PGD₂</td><td class="st">radical 5-exo</td><td class="ex">≥20:1</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>PGD₂</td><td class="st">radical 5-exo</td><td class="ex">reversed</td><td class="m g no">○</td><td class="m r">◆</td></tr>
+      <tr><td>cyclolignan</td><td class="st">radical cyclisation (tBu)</td><td class="ex">&gt;20:1</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>pseudolaric acid B</td><td class="st">(4+3) exo vs endo</td><td class="ex">—</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>cyclolignan</td><td class="st">radical cyclisation</td><td class="ex">2.6:1</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>aogacillin</td><td class="st">Li-enolate aldol</td><td class="ex">19a major</td><td class="m g">●</td><td class="m r">◆</td></tr>
+      <tr><td>aogacillin</td><td class="st">Li-enolate aldol</td><td class="ex">19b major</td><td class="m g no">○</td><td class="m r">◆</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="3">right product</td><td class="g">10 / 12</td><td class="r best">12 / 12</td></tr>
+    </tfoot>
+  </table>
+  <aside class="notes">Each row is a reaction from this year's literature with the product experiment says wins. Filled means the energy on lobile's structure picked the winner. The instant semiempirical energy gets 10 of 12. One DFT single point, a minute and a half, gets all 12.</aside>
+</section>
+
+<!-- ============================================================ 12 take-home number -->
+<section data-state="dark" class="center-slide">
+  <div class="mega">12 / 12</div>
+  <div class="mega-sub">p = 0.0002</div>
+  <div class="mega-small">1 in 4,096 by chance</div>
+  <aside class="notes">Flip a coin twelve times. Getting all twelve right happens once in about four thousand tries.</aside>
+</section>
+
+<!-- ============================================================ 13 reversed -->
+<section>
+  <h2>Reversed Selectivity</h2>
+  <img class="fig center" style="height:430px" src="img/pair_pgd2_5l.png" alt="pgd2 5l pair">
+  <div class="cols two verdicts">
+    <div class="vd"><span class="gfn2">GFN2-xTB</span> <span class="bad">✗</span></div>
+    <div class="vd"><span class="r2">r2SCAN-3c</span> <span class="ok">✓</span></div>
+  </div>
+  <p class="ref">PGD₂ metabolite, radical 5-exo. JACS Au 2025, 10.1021/jacsau.4c01268</p>
+  <aside class="notes">The hard case: a substituent flips the selectivity, published gap 1.5 kcal/mol. The instant energy misses it; one DFT single point on lobile's structure gets it.</aside>
+</section>
+
+<!-- ============================================================ 14 demo -->
+<section data-state="dark" class="center-slide">
+  <div class="section-word">Demo</div>
+  <aside class="notes">Files &amp; examples, pgd2 5a. Dotted bond = 0.5. GFN TS. Store as major. Load the minor, GFN TS, store as minor. ΔE +1.1, major favoured, published 1.5.</aside>
+</section>
+
+<!-- ============================================================ 15 demo fallback -->
+<section>
+  <h2>Demo</h2>
+  <img class="fig center" style="height:570px" src="img/demo_screenshot.png" alt="lobile editor">
+  <aside class="notes">Fallback if the live demo fails. Point at the dotted bond, the GFN TS button, and the major/minor box: +1.1 kcal/mol, major favoured, published 1.5.</aside>
+</section>
+
+<!-- ============================================================ 16 limits -->
+<section>
+  <h2>Limits</h2>
+  <div class="cols four tiles quiet">
+    <div><div class="tile-name">gas phase</div></div>
+    <div><div class="tile-name">single points</div></div>
+    <div><div class="tile-name">n = 12</div></div>
+    <div><div class="tile-name">authors' conformer</div></div>
+  </div>
+  <aside class="notes">Electronic energies, gas phase, against published free energies in solvent. DFT single points, not re-optimized saddles. Twelve pairs: significant, not precise. And the structures start from the authors' conformer: the question is the ladder of theory, not conformer search. From a bare drawing it's 9 of 12, and we know why: counter-ions move.</aside>
+</section>
+
+<!-- ============================================================ 17 next -->
+<section>
+  <h2>Next</h2>
+  <div class="cols three tiles">
+    <div><div class="tile-name">metal contacts</div><div class="tile-verdict">as drawn<br>partial bonds</div></div>
+    <div><div class="tile-name">orbitals</div><div class="tile-verdict">tracked along<br>the path</div></div>
+    <div><div class="tile-name">benchmark</div><div class="tile-verdict">87 TSs,<br>open</div></div>
+  </div>
+  <aside class="notes">Metal contacts as drawn float bonds fixes the counter-ion problem with the same idea. The orbital viewer is built and hidden for this demo. And the benchmark can be released as a test set for anyone's TS method.</aside>
+</section>
+
+<!-- ============================================================ 18 take-home -->
+<section>
+  <h2>Take Home</h2>
+  <div class="flow">
+    <div><div class="num small">draw</div><div class="label">half bonds</div></div>
+    <div class="arrow">→</div>
+    <div><div class="num small">3 s</div><div class="label">DFT-ready<br>structure</div></div>
+    <div class="arrow">→</div>
+    <div><div class="num small accent">12 / 12</div><div class="label">right product</div></div>
+  </div>
+  <p class="ref">github.com/samfield1/lobile</p>
+  <aside class="notes">Draw a transition state, press one button, get a DFT-ready structure in seconds that picks the right product every time we tested.</aside>
+</section>
+
+<!-- ============================================================ 19 questions -->
+<section data-state="dark" class="center-slide">
+  <div class="section-word">Questions</div>
+</section>
+
+</div></div>
+
+<script src="vendor/reveal/reveal.js"></script>
+<script src="vendor/reveal/plugin/notes.js"></script>
+<script>
+Reveal.initialize({
+  width: 1280, height: 720, margin: 0, minScale: 0.2, maxScale: 2.0,
+  center: false, hash: true, controls: false, progress: false,
+  transition: "none", backgroundTransition: "none",
+  slideNumber: (slide) => [String(Reveal.getIndices(slide).h + 1).padStart(2, "0")],
+  plugins: [RevealNotes],
+});
+// hide the slide number on black slides (title, section, take-home number)
+const dark = () => document.documentElement.classList.toggle(
+  "on-dark", Reveal.getCurrentSlide().dataset.state === "dark");
+Reveal.on("slidechanged", dark);
+if (Reveal.isReady()) dark(); else Reveal.on("ready", dark);
+</script>
+</body>
+</html>
