@@ -20,7 +20,7 @@ def winpath(p: Path) -> str:
 def render(cdxml: Path, out: Path) -> Path:
     """cdxml -> out (.png/.svg/.emf, by extension) via ChemDraw."""
     r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", winpath(PS1),
-                        winpath(cdxml.resolve()), winpath(out.resolve())], capture_output=True, text=True, timeout=180)
+                        winpath(cdxml.resolve()), winpath(out.resolve())], check=False, capture_output=True, text=True, timeout=180)
     if "saved" not in r.stdout or not out.exists():
         raise RuntimeError(f"ChemDraw render failed for {cdxml}: {r.stdout} {r.stderr}")
     return out
