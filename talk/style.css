@@ -118,5 +118,8 @@ html.on-dark .reveal .slide-number { display: none !important; }
 .reveal .overlay > img { position: absolute; margin: 0; max-width: none; }
 .reveal img.hov { transition: transform .18s ease, filter .18s ease; transform-origin: 50% 50%; }
 .reveal .overlay > img.hov:hover, .reveal img.hov.solo:hover {
-  transform: scale(1.06); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .18)); }
+  transform: scale(1.06);
+  /* thin gold outline that follows the drawing's alpha, then the soft lift shadow */
+  filter: drop-shadow(1px 0 0 var(--gold)) drop-shadow(-1px 0 0 var(--gold)) drop-shadow(0 1px 0 var(--gold))
+          drop-shadow(0 -1px 0 var(--gold)) drop-shadow(0 4px 10px rgba(0, 0, 0, .18)); }
 .reveal img.gsts { display: block; height: 285px; margin: 0 auto 6px auto; }
