@@ -1,5 +1,13 @@
 # lobile
 
+> **Hackathon judges and evaluators: start with [`docs/SUBMISSION.md`](docs/SUBMISSION.md).**
+> It is the complete write-up for the Scripps AI × Science Hackathon, organised by the three
+> judging criteria: the research question, the gap, the method, the results with statistics,
+> rigour, and limits. Supporting documents:
+> [`docs/PRIOR-ART.md`](docs/PRIOR-ART.md) (prior-art analysis with our own measurements) and
+> [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md) (every number, generated from raw
+> results).
+
 **lobe** + **labile**: orbital lobes, and bonds that are neither there nor not there.
 
 lobile is a 3D molecular editor where a bond order is a float. You draw a transition state the way
