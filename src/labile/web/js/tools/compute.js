@@ -102,7 +102,7 @@ export function mount(ctx, body) {
     if (!res) return;
     const ex = ctx.lastExample;
     lastTS = { hartree: res.energy_hartree, method: res.method, stale: false, n: core.mol.atoms.length,
-      formula: formula(), name: core.mol.title || ex?.molecule?.title || 'structure', pair: ex?.pair || null };
+      formula: formula(), solvent: solvent.value || null, name: core.mol.title || ex?.molecule?.title || 'structure', pair: ex?.pair || null };
     showEnergy(`<br>${res.note}`);
     renderAB();
   }
@@ -129,8 +129,8 @@ export function mount(ctx, body) {
     ];
     const { major, minor } = slots;
     if (major && minor) {
-      if (major.formula !== minor.formula) {
-        rows.push(h('div', { class: 'warn' }, 'different molecular formulas: energies are not comparable'));
+      if (major.formula !== minor.formula || major.solvent !== minor.solvent) {
+        rows.push(h('div', { class: 'warn' }, major.formula !== minor.formula ? 'different molecular formulas: energies are not comparable' : 'different solvent models: energies are not comparable'));
       } else {
         const dE = (minor.hartree - major.hartree) * HARTREE_KCAL;
         rows.push(h('div', { class: 'ab-de ' + (dE > 0 ? 'ok' : 'bad') },
@@ -138,7 +138,7 @@ export function mount(ctx, body) {
           h('span', { class: 'ab-note' }, dE > 0 ? '  major favoured ✓' : '  minor favoured ✗')));
         const p = major.pair && minor.pair && major.pair.n === minor.pair.n ? major.pair : null;
         if (p) rows.push(h('div', { class: 'ab-ref' }, `published: ${p.ddG === null ? 'sign only' : `DFT ΔΔG‡ ${p.ddG} kcal/mol`} · observed ${p.expt}`));
-        rows.push(h('div', { class: 'muted' }, `${major.method}, gas phase, electronic energy`));
+        rows.push(h('div', { class: 'muted' }, `${major.method}, ${major.solvent ? `ALPB ${major.solvent}` : 'gas phase'}, electronic energy`));
       }
     }
     if (lastTS) rows.push(h('div', { class: 'muted' }, `last GFN TS: ${lastTS.name}${lastTS.stale ? ' (stale: structure changed)' : ''}`));
@@ -146,11 +146,33 @@ export function mount(ctx, body) {
   }
   renderAB();
 
+  const more = h('details', { class: 'more' }, h('summary', {}, 'More methods'),
+    row(
+      btn('Relax', () => run('relax', {}, 'relax'), 'Minimise to the nearest energy minimum (reactant, product, intermediate). Partial bonds are NOT held, so a TS sketch will collapse. Pinned restraints are kept. Key: R'),
+      btn('TS minimize', () => run('tsmin', { n_conformers: 30, polish: 3 }, 'TS minimize'), 'Drawing → TS-shaped structure: 30 embeddings with forming rings closed, partial-bond force field, face check, GFN1 ranking, short GFN1 polish of the best 3 under half-bond restraints. A restrained minimum, not a saddle. ~15 s.'),
+      btn('Quick clean', () => run('clean', { k: parseFloat(k.value) }, 'quick clean'), 'Tidy a TS sketch: each partial bond is held at the length its order implies (fitted Pauling relation) while everything else relaxes. Fast; does not find the saddle point. Key: Q'),
+    ),
+    row(
+      btn('Auto TS', () => run('guidedts', {}, 'auto TS'), 'Find the transition state from your sketch: TS-shaped conformers → quick clean → scan along the partial bonds → saddle search → frequency check (want 1 imaginary).'),
+      btn('Scan TS', () => run('autots', {}, 'scan TS'), 'Older TS route (assemble + clean + scan + Sella). Superseded by Auto TS; kept for comparison.'),
+      btn('Sella TS', () => run('sella', {}, 'Sella'), 'Saddle-point search from the current geometry only. Use when you are already close to the TS.'),
+    ),
+    row(
+      btn('Frequencies', async () => { ui.busy(true, 'Hessian…'); try { const f = await post('/api/freq', params()); ui.emit('freq', f); ui.log(`freq: ${f.n_imaginary} imaginary; lowest ${f.wavenumbers.slice(0, 4).map((x) => x.toFixed(0)).join(', ')} cm-1 [${f.method}]`); } catch (e) { ui.error(e); } finally { ui.busy(false); } }, 'Vibrational frequencies from the Hessian. A true TS has exactly one imaginary mode; a minimum has none.'),
+      btn('GFN-FF opt', () => run('xtb_opt', { gfn: 'ff' }, 'GFN-FF (xtb)'), 'Optimise with GFN-FF (xtb binary), partial bonds held as distance constraints.'),
+      btn('Assemble', async () => { try { const d = await post('/api/assemble', { molecule: core.toJSON() }); core.setMolecule(d.molecule, { label: 'assemble' }); ui.log('assemble: ' + d.log.join('; ')); } catch (e) { ui.error(e); } }, 'Place separate fragments joined by partial bonds face-to-face at their bonding distance, rigidly. No energy is computed.'),
+    ),
+    row(h('label', { class: 'muted' }, 'partial-bond k', k)),
+  );
+
   body.append(
     row(
       btn('Minimize', ffMinimize, 'Force-field clean-up of the structure on screen (MMFF94). Partial bonds are held at their calibrated TS lengths, so a TS drawing keeps its TS shape. Instant; geometry only. Key: M'),
       btn('GFN TS', gfnTS, 'The benchmark protocol: GFN1-xTB relax with every partial bond held at its calibrated TS length, then a GFN2-xTB single point for the energy. A few seconds. Key: T'),
     ),
+    row(method, solvent),
+    row(btn('Single point', () => singlepoint(), 'Energy, charges, Wiberg orders and orbitals at the current geometry with the method above. Nothing moves. Key: E'), h('label', { title: 'Recompute the single point after every edit' }, live, 'live')),
+    more,
     out,
     h('div', { class: 'ab-title' }, 'Selectivity: major vs minor'),
     abBox,
@@ -159,6 +181,9 @@ export function mount(ctx, body) {
   ui.on('key', (e) => {
     if (e.key === 'm') ffMinimize();
     if (e.key === 't') gfnTS();
+    if (e.key === 'e') singlepoint();
+    if (e.key === 'r') run('relax', {}, 'relax');
+    if (e.key === 'q') run('clean', { k: parseFloat(k.value) }, 'quick clean');
   });
   showEnergy();
 }

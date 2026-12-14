@@ -71,3 +71,7 @@ button.mini { padding: 0 6px; font-size: 11px; line-height: 16px; }
 .ab-de.bad { color: #ff8a7a; }
 .ab-note { font-size: 12px; font-weight: 400; opacity: 0.85; }
 .ab-ref { margin-top: 2px; font-size: 12px; }
+
+/* compute: secondary methods tucked under a disclosure */
+details.more { margin: 6px 0; }
+details.more > summary { cursor: pointer; opacity: 0.8; margin-bottom: 4px; }
