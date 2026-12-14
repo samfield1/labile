@@ -7,6 +7,8 @@
 > [`docs/PRIOR-ART.md`](docs/PRIOR-ART.md) (prior-art analysis with our own measurements) and
 > [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md) (every number, generated from raw
 > results).
+>
+> **Talk slides:** https://samfield1.github.io/lobile/
 
 **lobe** + **labile**: orbital lobes, and bonds that are neither there nor not there.
 
