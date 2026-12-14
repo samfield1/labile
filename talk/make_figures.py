@@ -12,6 +12,7 @@ import figures as F  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
+sys.path.insert(0, str(HERE))
 IMG = HERE / "img"
 IMG.mkdir(exist_ok=True)
 GOLD, CORAL, GREY, INK = "#FFC951", "#EF634F", "#b4b4b4", "#222222"
@@ -100,27 +101,24 @@ def pair(paper, step, name):
     plt.close(fig)
 
 
-def hero(ts, name):
-    """Title-slide structure: labile's restrained TS on pure black, forming bonds dotted in gold."""
+def hero(ts, name, view=(-20, 0, 0)):
+    """Title-slide structure: labile's restrained TS on black, drawn CYLview-style (talk/hero_cyl.py).
+    Forming bonds dashed gold with lengths; GFN2-xTB Wiberg orders of 1.3-1.7 drawn as 1.5 bonds."""
+    import hero_cyl as H
     res = F.load()
     refs = json.loads((F.HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
     el, X = F._xyz(res["oracle"][ts])
-    ref = refs[ts]
-    core = ref["core"] or [i for i, e in enumerate(el) if e != "H"]
-    R, c0 = F._frame(X, core, el)
-    saved = (F.FOCAL_C, dict(F.CPK))
-    F.FOCAL_C = GOLD
-    F.CPK.update({"C": "#9c9c9c", "O": "#ef634f", "H": "#eeeeee"})
-    fig = plt.figure(figsize=(2.6, 2.6), facecolor="black")
+    pairs = [tuple(p) for p in refs[ts]["pairs"]]
+    react = sorted({a for p in pairs for a in p})
+    diene = [i for i in range(len(el)) if el[i] == "C" and i in refs[ts]["core"]][:4]  # C1-C4 of the diene
+    phile = [a for a in react if a not in diene]
+    ring = diene + phile
+    R = H.view_matrix(X, diene, phile, (diene[3], diene[0]), *view)
+    fig = plt.figure(figsize=(4.2, 4.2), facecolor="black")
     ax = fig.add_axes([0, 0, 1, 1], facecolor="black")
-    F._draw_ts(ax, el, X, ref["pairs"], R, c0, "", "")
-    F.FOCAL_C, F.CPK = saved[0], saved[1]
-    for ln in ax.lines:  # thicker dotted forming bonds
-        if ln.get_color() == GOLD:
-            ln.set_linewidth(2.6)
-    fig.savefig(IMG / name, dpi=500, facecolor="black")
+    H.draw(ax, el, X, R, pairs, H.wiberg(el, X), gold=GOLD, label_color=GOLD, fontsize=13, ring=ring)
+    fig.savefig(IMG / name, dpi=320, facecolor="black")
     plt.close(fig)
-
 
 if __name__ == "__main__":
     hero("DA-cp-acrolein-endo", "hero_da.png")
