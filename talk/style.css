@@ -70,6 +70,11 @@ html.on-dark .reveal .slide-number { display: none !important; }
 .reveal .verdict { font-size: 30px; font-weight: bold; color: var(--coral); }
 
 /* tiles */
+.reveal .tiles > div { position: relative; transition: transform .18s ease; }
+.reveal .tiles > div::before { content: ""; position: absolute; left: 0; top: -11px; width: 18px; height: 18px;
+  border-radius: 4px; background: var(--gold); opacity: 0; transition: opacity .18s ease; }
+.reveal .tiles > div:hover { transform: translateY(-8px); }
+.reveal .tiles > div:hover::before { opacity: 1; }
 .reveal .tiles > div { width: 100%; height: 260px; border-top: 4px solid var(--light);
   display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
 .reveal .tile-name { font-size: 36px; font-weight: bold; }
