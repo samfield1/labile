@@ -110,7 +110,7 @@
   <h2>Reactive Force Fields</h2>
   <div class="cols four tiles">
     <div><div class="tile-name">ReaxFF</div><div class="tile-verdict">fails on<br>Diels–Alder</div></div>
-    <div><div class="tile-name">EVB</div><div class="tile-verdict">fit every<br>reaction</div></div>
+    <div><div class="tile-name">EVB</div><div class="tile-verdict">unfit for most<br>reactions</div></div>
     <div><div class="tile-name">SEAM</div><div class="tile-verdict">no partial<br>bonds</div></div>
     <div><div class="tile-name">Q2MM</div><div class="tile-verdict">won't<br>run</div></div>
   </div>
@@ -118,7 +118,7 @@
 
 ReaxFF, "fails on Diels–Alder": bond-order force field from materials science, run in LAMMPS. I tried five stock parameter sets (cho, lg, budzien, rdx, mattsson) on butadiene + ethylene and Cp + acrolein. None gives one imaginary frequency; the forming bonds land 0.6 to 8 Å off DFT. Unusable for organic TSs without reparameterising.
 
-EVB, "fit every reaction": empirical valence bond mixes two force-field surfaces, reactant and product, through a coupling term. That coupling and an energy offset have to be fitted to reference data for each reaction. Fitted on butadiene it lands near the saddle, but it stays symmetric and misses the asynchronous Cp + acrolein TS. A fit per reaction means it can't start from a drawing.
+EVB, "unfit for most reactions": empirical valence bond mixes two force-field surfaces, reactant and product, through a coupling term. That coupling and an energy offset have to be fitted to reference data for each reaction. Fitted on butadiene it lands near the saddle, but it stays symmetric and misses the asynchronous Cp + acrolein TS. A fit per reaction means it can't start from a drawing.
 
 SEAM, "no partial bonds": it finds the seam between two ordinary MMFF94 surfaces, reactant and product, each with integer bonds only. You never describe the TS itself, so there is no way to say "this bond is at 0.4". No fitting needed with offset zero, but MMFF needs integer valences on both sides, so radicals, Li/Na/K salts and B–H transfers can't be typed. It ran on 47 of my 87 benchmark TSs; on those the core is 0.32 Å from DFT.
 
