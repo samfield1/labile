@@ -82,7 +82,7 @@ html.on-dark .reveal .slide-number { display: none !important; }
 
 /* dark slides */
 .reveal section[data-state="dark"] { color: #fff; }
-.reveal .title-slide img.bleed { position: absolute; right: 60px; top: 40px; height: 460px; opacity: 0.95; }
+.reveal .title-slide img.bleed { position: absolute; right: 90px; top: 70px; height: 560px; }
 .reveal .title-block { position: absolute; left: 80px; top: 470px; }
 .reveal .title-block h1 { font-size: 56px; font-weight: bold; color: #fff; margin: 0 0 12px 0;
   text-transform: none; letter-spacing: 0; font-family: Arial, sans-serif; }

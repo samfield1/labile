@@ -100,7 +100,30 @@ def pair(paper, step, name):
     plt.close(fig)
 
 
+def hero(ts, name):
+    """Title-slide structure: lobile's restrained TS on pure black, forming bonds dotted in gold."""
+    res = F.load()
+    refs = json.loads((F.HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
+    el, X = F._xyz(res["oracle"][ts])
+    ref = refs[ts]
+    core = ref["core"] or [i for i, e in enumerate(el) if e != "H"]
+    R, c0 = F._frame(X, core, el)
+    saved = (F.FOCAL_C, dict(F.CPK))
+    F.FOCAL_C = GOLD
+    F.CPK.update({"C": "#9c9c9c", "O": "#ef634f", "H": "#eeeeee"})
+    fig = plt.figure(figsize=(2.6, 2.6), facecolor="black")
+    ax = fig.add_axes([0, 0, 1, 1], facecolor="black")
+    F._draw_ts(ax, el, X, ref["pairs"], R, c0, "", "")
+    F.FOCAL_C, F.CPK = saved[0], saved[1]
+    for ln in ax.lines:  # thicker dotted forming bonds
+        if ln.get_color() == GOLD:
+            ln.set_linewidth(2.6)
+    fig.savefig(IMG / name, dpi=500, facecolor="black")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    hero("DA-cp-acrolein-endo", "hero_da.png")
     hill()
     saddles()
     overlay("03-palhinine__32a-TS", "overlay_palhinine.png")
