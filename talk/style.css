@@ -139,3 +139,11 @@ html.on-dark .reveal .slide-number { display: none !important; }
           drop-shadow(0 -1px 0 var(--gold)) drop-shadow(0 4px 10px rgba(0, 0, 0, .18)); }
 .reveal img.gsts { display: block; height: 255px; margin: 0 auto 6px auto; }
 .reveal .cond-sub { position: absolute; left: 540px; width: 210px; top: 184px; text-align: center; font-size: 15px; font-style: italic; color: var(--grey); }
+/* thanks / cucumber aldehyde */
+.reveal .thanks img.cuke { position: absolute; left: 50%; top: 92px; width: 820px; margin-left: -410px; }
+.reveal .thanks .cuke-name { position: absolute; left: 0; right: 0; top: 452px; text-align: center; font-size: 28px; font-weight: bold; }
+.reveal .thanks .cuke-name span { font-size: 20px; font-weight: normal; color: var(--grey); margin-left: 12px; }
+.reveal .thanks .cuke-facts { top: 505px; bottom: 50px; gap: 40px; align-items: start; }
+.reveal .thanks .fact-head { font-size: 21px; font-weight: bold; color: var(--coral); margin-bottom: 6px; }
+.reveal .thanks .fact { font-size: 17px; line-height: 1.35; color: #333; text-align: left; }
+.reveal .thanks sub { vertical-align: sub; font-size: 0.7em; } .reveal .thanks i { font-style: italic; }
