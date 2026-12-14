@@ -93,8 +93,13 @@ def scene(el, Q, bonds, ts_bonds, deloc, ring, bg=(1, 1, 1), ts_rgb=(0, 0, 0), s
         if (i, j) in deloc:  # second, dashed line toward the ring centre: order ~1.5
             m = (a + b) / 2
             u = (b - a) / np.linalg.norm(b - a)
+            # offset in the screen plane, toward the projected ring centre, so the second line sits beside
+            # the bond at its depth; a 3D offset hides it behind the bond when the ring lies behind it
             v = P[ring].mean(0) - m
-            v -= u * (v @ u)
+            v[2] = 0.0
+            us = np.array([u[0], u[1], 0.0])
+            us /= np.linalg.norm(us)
+            v -= us * (v @ us)
             v /= np.linalg.norm(v)
             off = v * 0.24
             L += _dashes(a + off + (b - a) * 0.2, b + off - (b - a) * 0.2, 0.45 * B_THICK, (0, 0, 0))
