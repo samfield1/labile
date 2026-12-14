@@ -1,4 +1,4 @@
-<p align="center"><img src="favicon-180.png" alt="labile logo" width="120"></p>
+<p align="center"><img src="logo.png" alt="labile logo: a pi bond made of two Scripps marks on an alkene" width="320"></p>
 
 # labile
 
