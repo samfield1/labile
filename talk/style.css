@@ -141,9 +141,39 @@ html.on-dark .reveal .slide-number { display: none !important; }
 .reveal .cond-sub { position: absolute; left: 540px; width: 210px; top: 184px; text-align: center; font-size: 15px; font-style: italic; color: var(--grey); }
 /* thanks / cucumber aldehyde */
 .reveal .thanks img.cuke { position: absolute; left: 50%; top: 92px; width: 820px; margin-left: -410px; }
+.reveal .thanks img.cuke-slice { position: absolute; left: 70px; top: 300px; width: 150px; transform: rotate(-8deg); }
+.reveal .thanks img.cuke-whole { position: absolute; right: 80px; top: 300px; width: 190px; }
 .reveal .thanks .cuke-name { position: absolute; left: 0; right: 0; top: 452px; text-align: center; font-size: 28px; font-weight: bold; }
 .reveal .thanks .cuke-name span { font-size: 20px; font-weight: normal; color: var(--grey); margin-left: 12px; }
 .reveal .thanks .cuke-facts { top: 505px; bottom: 50px; gap: 40px; align-items: start; }
 .reveal .thanks .fact-head { font-size: 21px; font-weight: bold; color: var(--coral); margin-bottom: 6px; }
 .reveal .thanks .fact { font-size: 17px; line-height: 1.35; color: #333; text-align: left; }
 .reveal .thanks sub { vertical-align: sub; font-size: 0.7em; } .reveal .thanks i { font-style: italic; }
+/* slide 3: ladder of theory */
+.reveal .cols.gm { right: 470px; }
+.reveal .ladder { position: absolute; right: 60px; top: 112px; bottom: 60px; width: 390px; }
+.reveal .ladder-head { font-size: 22px; font-weight: bold; color: var(--grey); text-align: center; margin-bottom: 8px; }
+.reveal .rails { position: absolute; left: 34px; right: 0; top: 42px; bottom: 0; display: flex; flex-direction: column;
+  justify-content: space-between; border-left: 5px solid var(--ink); border-right: 5px solid var(--ink); padding: 6px 0; }
+.reveal .rung { position: relative; border-bottom: 4px solid var(--light); padding: 4px 12px 5px 12px; text-align: left;
+  transition: transform .18s ease; line-height: 1.15; }
+.reveal .rung b { font-size: 19px; display: block; }
+.reveal .rung span { font-size: 14px; color: var(--grey); }
+.reveal .rung em { position: absolute; right: 10px; top: 6px; font-size: 14px; font-style: normal; color: var(--coral); font-weight: bold; }
+.reveal .rung::before { content: ""; position: absolute; left: -16px; top: 50%; width: 10px; height: 10px; margin-top: -5px;
+  border-radius: 3px; background: var(--gold); opacity: 0; transition: opacity .18s ease; }
+.reveal .rung:hover { transform: translateX(6px); }
+.reveal .rung:hover::before { opacity: 1; }
+.reveal .ladder-axis { position: absolute; left: 0; top: 42px; bottom: 0; width: 24px; border-left: 0; }
+.reveal .ladder-axis::before { content: ""; position: absolute; left: 10px; top: 4px; bottom: 0; border-left: 3px solid var(--grey); }
+.reveal .ladder-axis::after { content: ""; position: absolute; left: 4px; top: 0; border: 8px solid transparent; border-bottom: 12px solid var(--grey); border-top: 0; }
+.reveal .ladder-axis span { position: absolute; left: -64px; top: 50%; transform: rotate(-90deg); white-space: nowrap; font-size: 14px; color: var(--grey); width: 150px; text-align: center; }
+.reveal .cols.gm { right: 450px; left: 50px; gap: 20px; }
+.reveal .cols.gm .huge { font-size: 92px; }
+.reveal .cols.gm img.gsts { height: 225px; }
+.reveal .ladder { right: 50px; width: 360px; }
+.reveal .rung { padding-left: 22px; }
+.reveal .rung b { font-weight: bold; }
+.reveal .rung::before { left: 6px; }
+.reveal .ladder-axis span { left: -80px; }
+.reveal .rails { overflow: hidden; }

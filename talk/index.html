@@ -50,11 +50,26 @@
 <!-- ============================================================ 03 group meeting -->
 <section>
   <h2>Group Meeting</h2>
-  <div class="cols two big-words">
+  <div class="cols two big-words gm">
     <div><img class="hov solo gsts" src="img/cd/sm_bare.png?v=3a072f4f" alt="domino Michael starting material (ground state)"><div class="label">ground state</div><div class="huge ok">seconds</div></div>
     <div><img class="hov solo gsts" src="img/cd/ts_kin_bare.png?v=d072208b" alt="domino Michael kinetic transition state"><div class="label">transition state</div><div class="huge bad">days</div></div>
   </div>
-  <aside class="notes">You can sketch a molecule in IQmol and have a minimized ground state during group meeting. You can't do that for a transition state. Nobody can. A DFT TS search is hours to days, and it often fails.</aside>
+  <div class="ladder">
+    <div class="ladder-head">ladder of theory</div>
+    <div class="rails">
+      <div class="rung"><b>CCSD(T)</b><span>gold standard</span><em>days</em></div>
+      <div class="rung"><b>MP2 · double hybrids</b><span>wavefunction</span><em>hours</em></div>
+      <div class="rung"><b>hybrid DFT</b><span>ωB97X-D, B3LYP-D3</span><em>hours</em></div>
+      <div class="rung"><b>composite DFT</b><span>r2SCAN-3c</span><em>minutes</em></div>
+      <div class="rung"><b>tight binding</b><span>GFN1/GFN2-xTB</span><em>seconds</em></div>
+      <div class="rung"><b>ML potentials</b><span>ANI-2x, UMA</span><em>seconds</em></div>
+      <div class="rung"><b>force fields</b><span>MMFF94</span><em>ms</em></div>
+    </div>
+    <div class="ladder-axis"><span>cost, accuracy</span></div>
+  </div>
+  <aside class="notes">You can sketch a molecule in IQmol and have a minimized ground state during group meeting. You can't do that for a transition state. Nobody can. A DFT TS search is hours to days, and it often fails.
+
+The ladder: each rung up costs more and is usually more accurate. Force fields like MMFF94 are milliseconds but have no electrons, so they can't break bonds. ML potentials such as ANI-2x and UMA are trained on DFT and run in seconds. Tight binding, GFN-xTB, is a minimal-basis quantum method: seconds, and it does have electrons. Composite DFT, r2SCAN-3c, is minutes; hybrid DFT like ωB97X-D is the workhorse for published TSs, hours. Above that, wavefunction theory: MP2 and double hybrids, then CCSD(T), the gold standard, days for a molecule this size. Times are rough, for a ~50-atom optimisation.</aside>
 </section>
 
 <!-- ============================================================ 04 question -->
