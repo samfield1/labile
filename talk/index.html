@@ -151,9 +151,13 @@ Q2MM, "won't run": Norrby/Wiest TS force fields for MacroModel's MM3*. Hours of 
       <div class="step">hold it</div>
       <div class="arrow">↓</div>
       <div class="step">minimize the rest</div>
+      <div class="pauling">
+        <div class="eq"><i>r</i>(<i>n</i>) = <i>r</i><sub>1</sub> − <i>c</i> ln <i>n</i></div>
+        <div class="eq-key">Pauling: bond order <i>n</i> → length<br><i>r</i><sub>1</sub> = sum of covalent radii · <i>c</i> = 0.30 Å (integer), 0.50 Å (partial, fitted)<br>C···C at <i>n</i> = 0.5 → 1.85 Å</div>
+      </div>
     </div>
   </div>
-  <aside class="notes">Saddle points are hard because optimizers go downhill. But the drawing says which bonds are half formed. A bond order is a float. Hold those bonds at the right length and minimize everything else: fast, robust, can't fall off. GFN1, about 3 seconds.</aside>
+  <aside class="notes">Saddle points are hard because optimizers go downhill. But the drawing says which bonds are half formed. A bond order is a float. Hold those bonds at the right length and minimize everything else. The length comes from Pauling's bond order relation, r = r1 minus c ln n: r1 is the single-bond length from covalent radii, and c is 0.30 Å for ordinary bonds. For half-formed bonds I fitted c to TS geometries and got 0.50 Å, so a C–C half bond is held at 1.85 Å to start. That fitted constant is a calibration on our own benchmark, not a universal number. Then: fast, robust, can't fall off. GFN1, about 3 seconds.</aside>
 </section>
 
 <!-- ============================================================ 09 data -->

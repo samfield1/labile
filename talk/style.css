@@ -177,3 +177,7 @@ html.on-dark .reveal .slide-number { display: none !important; }
 .reveal .rung::before { left: 6px; }
 .reveal .ladder-axis span { left: -80px; }
 .reveal .rails { overflow: hidden; }
+.reveal .pauling { margin-top: 26px; padding-top: 16px; border-top: 3px solid var(--gold); text-align: left; }
+.reveal .pauling .eq { font-size: 34px; font-family: "Times New Roman", serif; text-align: center; }
+.reveal .pauling .eq-key { font-size: 15px; color: var(--grey); line-height: 1.45; margin-top: 8px; text-align: center; }
+.reveal .pauling sub { vertical-align: sub; font-size: 0.65em; } .reveal .pauling i { font-style: italic; }
