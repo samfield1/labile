@@ -84,10 +84,10 @@ html.on-dark .reveal .slide-number { display: none !important; }
 .reveal section[data-state="dark"] { color: #fff; }
 .reveal .title-slide img.bleed { position: absolute; right: 90px; top: 70px; height: 560px; }
 .reveal .title-block { position: absolute; left: 80px; top: 470px; }
-.reveal .title-block h1 { font-size: 56px; font-weight: bold; color: #fff; margin: 0 0 12px 0;
+.reveal .title-block h1 { font-size: 56px; font-weight: bold; color: #222; margin: 0 0 12px 0;
   text-transform: none; letter-spacing: 0; font-family: Arial, sans-serif; }
-.reveal .title-block .sub { font-size: 24px; color: #C9C9C9; margin: 0 0 18px 0; }
-.reveal .title-block .who { font-size: 19px; color: #fff; margin: 0; }
+.reveal .title-block .sub { font-size: 24px; color: #666; margin: 0 0 18px 0; }
+.reveal .title-block .who { font-size: 19px; color: #222; margin: 0; }
 .reveal .center-slide { display: flex !important; flex-direction: column; justify-content: center; align-items: center; }
 .reveal .mega { font-size: 200px; font-weight: bold; color: #fff; line-height: 1; }
 .reveal .mega-sub { font-size: 64px; font-weight: bold; color: var(--gold); margin-top: 20px; }

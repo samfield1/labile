@@ -101,24 +101,32 @@ def pair(paper, step, name):
     plt.close(fig)
 
 
-def hero(ts, name, view=(-20, 0, 0)):
-    """Title-slide structure: labile's restrained TS on black, drawn CYLview-style (talk/hero_cyl.py).
-    Forming bonds dashed gold with lengths; GFN2-xTB Wiberg orders of 1.3-1.7 drawn as 1.5 bonds."""
-    import hero_cyl as H
+def hero(ts, name, view=HERE / "src" / "hero_view.xyz", size=(1600, 1600)):
+    """Title-slide structure: labile's restrained TS in CYLview's HoukMol style (talk/houkmol.py), forming
+    bonds dashed with their lengths; GFN2-xTB Wiberg orders of 1.3-1.7 get a dashed second line (~1.5)."""
+    import houkmol as H
     res = F.load()
     refs = json.loads((F.HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
     el, X = F._xyz(res["oracle"][ts])
-    pairs = [tuple(p) for p in refs[ts]["pairs"]]
+    pairs = [tuple(sorted(p)) for p in refs[ts]["pairs"]]
     react = sorted({a for p in pairs for a in p})
     diene = [i for i in range(len(el)) if el[i] == "C" and i in refs[ts]["core"]][:4]  # C1-C4 of the diene
     phile = [a for a in react if a not in diene]
-    ring = diene + phile
-    R = H.view_matrix(X, diene, phile, (diene[3], diene[0]), *view)
-    fig = plt.figure(figsize=(4.2, 4.2), facecolor="black")
-    ax = fig.add_axes([0, 0, 1, 1], facecolor="black")
-    H.draw(ax, el, X, R, pairs, H.wiberg(el, X), gold=GOLD, label_color=GOLD, fontsize=13, ring=ring)
-    fig.savefig(IMG / name, dpi=320, facecolor="black")
-    plt.close(fig)
+    if isinstance(view, (str, Path)):  # orient onto a saved xyz (e.g. exported from the labile viewer)
+        Q = H.orient_like(el, X, view)
+    else:
+        R = H.view_matrix(X, diene, phile, (diene[3], diene[0]), *view)
+        Q = (X - X.mean(0)) @ R.T
+    D = np.linalg.norm(X[:, None] - X[None], axis=-1)
+    cov = np.array([H.TABLE[e][1] for e in el])
+    bonds = [(i, j) for i in range(len(el)) for j in range(i + 1, len(el))
+             if D[i, j] < 1.15 * (cov[i] + cov[j]) and (i, j) not in pairs]
+    w = H.wiberg(el, X)
+    deloc = {b for b in bonds if H.DELOC_LO <= w.get(b, 0) <= H.DELOC_HI}
+    pov, to_px, P = H.scene(el, Q, bonds, pairs, deloc, diene + phile, size=size)
+    H.render(pov, IMG / name, size)
+    items = [(f"{D[i, j]:.2f}", H.label_spot(P, el, bonds, (i, j), to_px)) for i, j in pairs]
+    H.label(IMG / name, items)
 
 if __name__ == "__main__":
     hero("DA-cp-acrolein-endo", "hero_da.png")
