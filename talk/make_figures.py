@@ -128,6 +128,20 @@ def hero(ts, name, view=HERE / "src" / "hero_view.xyz", size=(1600, 1600)):
     items = [(f"{D[i, j]:.2f}", H.label_spot(P, el, bonds, (i, j), to_px)) for i, j in pairs]
     H.label(IMG / name, items)
 
+
+def stamp_versions(html=HERE / "index.html"):
+    """Append ?v=<content hash> to every img/ src so browsers and GitHub Pages fetch a changed figure."""
+    import hashlib
+    import re
+
+    def sub(m):
+        f = HERE / m.group(1)
+        v = hashlib.sha1(f.read_bytes()).hexdigest()[:8] if f.exists() else None
+        return f'src="{m.group(1)}?v={v}"' if v else m.group(0)
+    text = html.read_text()
+    html.write_text(re.sub(r'src="(img/[^"?]+)(?:\?v=[^"]*)?"', sub, text))
+
+
 if __name__ == "__main__":
     hero("DA-cp-acrolein-endo", "hero_da.png")
     hill()
@@ -138,4 +152,5 @@ if __name__ == "__main__":
     F.fig_pairs(panel_b=False, out="ts20_scoreboard.png", title=False)
     import shutil
     shutil.copy(F.OUT / "ts20_scoreboard.png", IMG / "scoreboard.png")
+    stamp_versions()
     print(sorted(p.name for p in IMG.glob("*.png")))
