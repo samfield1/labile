@@ -57,8 +57,14 @@ html.on-dark .reveal .slide-number { display: none !important; }
 .reveal ul.names { list-style: none; margin: 26px 0; padding: 0; }
 .reveal ul.names li { font-size: 30px; font-weight: bold; margin: 0 0 14px 0; }
 .reveal ul.names li span { font-size: 18px; font-weight: normal; color: var(--grey); margin-left: 10px; }
-.reveal ul.names li a { color: inherit; text-decoration: none; display: inline-block; transition: transform .18s ease, color .18s ease; }
-.reveal ul.names li a:hover { transform: translateX(-10px); color: var(--coral); }
+.reveal ul.names li a, .reveal ul.names li a:visited, .reveal ul.names li a:hover, .reveal ul.names li a:focus {
+  color: var(--ink) !important; text-decoration: none; outline: none; -webkit-tap-highlight-color: transparent; }
+.reveal ul.names li a { position: relative; display: inline-block; transition: transform .18s ease; }
+.reveal ul.names li a::before { content: ""; position: absolute; left: -22px; top: 50%; width: 10px; height: 10px;
+  margin-top: -5px; border-radius: 3px; background: var(--gold); opacity: 0; transition: opacity .18s ease; }
+.reveal ul.names li a:hover { transform: translateX(8px); }
+.reveal ul.names li a:hover::before { opacity: 1; }
+.reveal ul.names li a span { color: var(--grey) !important; }
 .reveal .prior .card { display: flex; flex-direction: column; }
 .reveal .prior .card ul.names { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
 .reveal .verdict { font-size: 30px; font-weight: bold; color: var(--coral); }
