@@ -212,7 +212,7 @@ def orient_like(el, X, ref_xyz):
     return out[1]
 
 
-def wiberg(el, X, method="GFN2-xTB"):
+def wiberg(el, X, method="GFN2-xTB", mult=1):
     mol = Molecule.from_xyz(f"{len(el)}\n\n" + "\n".join(f"{e} {x:.6f} {y:.6f} {z:.6f}" for e, (x, y, z) in
-                                                          zip(el, X)), charge=0, mult=1)
+                                                          zip(el, X)), charge=0, mult=mult)
     return tb.singlepoint(mol, method=method).bond_orders(0.05)

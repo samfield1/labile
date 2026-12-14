@@ -242,14 +242,15 @@ def _da_view(ts, view):
     return el, X, pairs, diene + phile, Q
 
 
-def _houk(el, X, Q, pairs, ring, name, size, bounds=None, labels=True):
+def _houk(el, X, Q, pairs, ring, name, size, bounds=None, labels=True, mult=1, force_deloc=()):
     import houkmol as H
     D = np.linalg.norm(X[:, None] - X[None], axis=-1)
     cov = np.array([H.TABLE[e][1] for e in el])
     bonds = [(i, j) for i in range(len(el)) for j in range(i + 1, len(el))
              if D[i, j] < 1.15 * (cov[i] + cov[j]) and (i, j) not in pairs]
-    w = H.wiberg(el, X)
-    deloc = {b for b in bonds if H.DELOC_LO <= w.get(b, 0) <= H.DELOC_HI}
+    w = H.wiberg(el, X, mult=mult) if not force_deloc else {}  # radical SCF in tblite can hang; explicit bonds skip it
+    deloc = {b for b in bonds if H.DELOC_LO <= w.get(b, 0) <= H.DELOC_HI} | {tuple(sorted(b)) for b in force_deloc}
+    print(name, "1.5 bonds:", sorted((b, round(w.get(b, 0), 2)) for b in deloc))
     pov, to_px, P = H.scene(el, Q, bonds, pairs, deloc, ring, size=size, bounds=bounds)
     H.render(pov, IMG / name, size)
     if labels and pairs:
@@ -287,6 +288,27 @@ def gs_ts(ts="DA-cp-acrolein-endo", view=HERE / "src" / "hero_view.xyz", size=(1
         return c - span / 2, c + span / 2
     _houk(el, Xp, Qp, [], ring, "gs_da.png", size, box(Qp))
     _houk(el, X, Q, pairs, ring, "ts_da.png", size, box(Q), labels=False)
+
+
+def pgd2_ts(name="drawing.png", size=(1400, 1400)):
+    """Slide 4: PGD2 radical 5-exo TS (07-pgd2__TS-1-anti-anti, labile's GFN1-restrained structure), HoukMol,
+    in the view of Samuel's editor screenshot (talk/src/pgd2_view.xyz, fitted to it at 3 px RMS). Doublet.
+    The attacked alkene is drawn as a 1.5 bond."""
+    import houkmol as H
+    ts = "07-pgd2__TS-1-anti-anti"
+    el, X = F._xyz(F.load()["oracle"][ts])
+    pairs = [(2, 19)]
+    Q = H.orient_like(el, X, HERE / "src" / "pgd2_view.xyz")
+    D = np.linalg.norm(X[:, None] - X[None], axis=-1)
+    cov = np.array([H.TABLE[e][1] for e in el])
+    nb = lambda i: [j for j in range(len(el)) if j != i and D[i, j] < 1.15 * (cov[i] + cov[j]) and {i, j} != {2, 19}]  # noqa: E731
+    def n_o(j):
+        return sum(el[k] == "O" for k in nb(j))
+    # radical end carries the ester carbon (two O); the other end is the alkene carbon
+    alk = next(a for a in pairs[0] if not any(el[j] == "C" and n_o(j) == 2 for j in nb(a)))
+    other = next(j for j in nb(alk) if el[j] == "C" and n_o(j) == 0)
+    ring = [a for a in range(len(el)) if el[a] == "C" and D[a, list(pairs[0])].min() < 2.6]
+    _houk(el, X, Q, pairs, ring, name, size, mult=2, force_deloc=[(alk, other)])
 
 
 def stamp_versions(html=HERE / "index.html"):
