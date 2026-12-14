@@ -59,8 +59,27 @@ def _dashes(a, b, r, rgb):
     return out
 
 
+def _side(P, i, j, bonds, ring):
+    """Screen-plane unit vector from bond i-j toward where its second line goes: the ring centre if there is
+    one, else the side holding the other substituents (as ChemDraw draws a chain double bond)."""
+    a, b = P[i], P[j]
+    m = (a + b) / 2
+    if ring:
+        tgt = P[ring].mean(0)
+    else:
+        nb = [k for x, y in bonds for k, o in ((y, x), (x, y)) if o in (i, j) and k not in (i, j)]
+        tgt = P[nb].mean(0) if nb else m + np.array([0.0, 1.0, 0.0])
+    u = b - a
+    us = np.array([u[0], u[1], 0.0]) / np.linalg.norm(u[:2])
+    v = tgt - m
+    v[2] = 0.0
+    v -= us * (v @ us)
+    n = np.linalg.norm(v)
+    return v / n if n > 1e-6 else np.array([-us[1], us[0], 0.0])
+
+
 def scene(el, Q, bonds, ts_bonds, deloc, ring, bg=(1, 1, 1), ts_rgb=(0, 0, 0), size=(1600, 1600), pad=0.7,
-          bounds=None):
+          bounds=None, double=()):
     """POV source. Q: (n,3) view-frame coordinates, x right, y up, z toward the viewer. `bounds` = (lo, hi) in
     view x/y (Å) fixes the frame, so several structures render at one scale."""
     P = Q * np.array([1, 1, -1])  # POV is left-handed; CYLview writes -z
@@ -93,18 +112,15 @@ def scene(el, Q, bonds, ts_bonds, deloc, ring, bg=(1, 1, 1), ts_rgb=(0, 0, 0), s
         L.append(f"cylinder{{<{a[0]:.6f},{a[1]:.6f},{a[2]:.6f}>,<{b[0]:.6f},{b[1]:.6f},{b[2]:.6f}>,{B_THICK:.3f}"
                  " pigment{color rgb<0,0,0>} finish{F_normal} no_shadow}")
         if (i, j) in deloc:  # second, dashed line toward the ring centre: order ~1.5
-            m = (a + b) / 2
-            u = (b - a) / np.linalg.norm(b - a)
             # offset in the screen plane, toward the projected ring centre, so the second line sits beside
             # the bond at its depth; a 3D offset hides it behind the bond when the ring lies behind it
-            v = P[ring].mean(0) - m
-            v[2] = 0.0
-            us = np.array([u[0], u[1], 0.0])
-            us /= np.linalg.norm(us)
-            v -= us * (v @ us)
-            v /= np.linalg.norm(v)
-            off = v * 0.24
+            off = _side(P, i, j, bonds, ring) * 0.24
             L += _dashes(a + off + (b - a) * 0.2, b + off - (b - a) * 0.2, 0.45 * B_THICK, (0, 0, 0))
+        elif (i, j) in double:  # order ~2: second solid line, inset, on the substituent side
+            off = _side(P, i, j, bonds, ring if ring and all(k in ring for k in (i, j)) else []) * 0.24
+            p, q = a + off + (b - a) * 0.18, b + off - (b - a) * 0.18
+            L.append(f"cylinder{{<{p[0]:.6f},{p[1]:.6f},{p[2]:.6f}>,<{q[0]:.6f},{q[1]:.6f},{q[2]:.6f}>,"
+                     f"{0.6 * B_THICK:.4f} pigment{{color rgb<0,0,0>}} finish{{F_normal}} no_shadow}}")
     for i, j in ts_bonds:
         L += _dashes(P[i], P[j], 0.45 * B_THICK, ts_rgb)
     to_px = lambda p: ((p[0] / w + 0.5) * W, (0.5 - p[1] / h) * H)

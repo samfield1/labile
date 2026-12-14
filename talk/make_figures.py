@@ -242,7 +242,7 @@ def _da_view(ts, view):
     return el, X, pairs, diene + phile, Q
 
 
-def _houk(el, X, Q, pairs, ring, name, size, bounds=None, labels=True, mult=1, force_deloc=()):
+def _houk(el, X, Q, pairs, ring, name, size, bounds=None, labels=True, mult=1, force_deloc=(), force_double=()):
     import houkmol as H
     D = np.linalg.norm(X[:, None] - X[None], axis=-1)
     cov = np.array([H.TABLE[e][1] for e in el])
@@ -250,8 +250,14 @@ def _houk(el, X, Q, pairs, ring, name, size, bounds=None, labels=True, mult=1, f
              if D[i, j] < 1.15 * (cov[i] + cov[j]) and (i, j) not in pairs]
     w = H.wiberg(el, X, mult=mult) if not force_deloc else {}  # radical SCF in tblite can hang; explicit bonds skip it
     deloc = {b for b in bonds if H.DELOC_LO <= w.get(b, 0) <= H.DELOC_HI} | {tuple(sorted(b)) for b in force_deloc}
-    print(name, "1.5 bonds:", sorted((b, round(w.get(b, 0), 2)) for b in deloc))
-    pov, to_px, P = H.scene(el, Q, bonds, pairs, deloc, ring, size=size, bounds=bounds)
+    if w:
+        double = {b for b in bonds if w.get(b, 0) > H.DELOC_HI} - deloc
+    else:  # no Wiberg (radicals): terminal O on C is a carbonyl
+        deg = np.bincount(np.array(bonds).ravel(), minlength=len(el))
+        double = {(i, j) for i, j in bonds if {el[i], el[j]} == {"C", "O"} and deg[i if el[i] == "O" else j] == 1}
+    double |= {tuple(sorted(b)) for b in force_double}
+    print(name, "1.5 bonds:", sorted((b, round(w.get(b, 0), 2)) for b in deloc), "double:", sorted(double))
+    pov, to_px, P = H.scene(el, Q, bonds, pairs, deloc, ring, size=size, bounds=bounds, double=double)
     H.render(pov, IMG / name, size)
     if labels and pairs:
         H.label(IMG / name, [(f"{D[i, j]:.2f}", H.label_spot(P, el, bonds, (i, j), to_px)) for i, j in pairs])
