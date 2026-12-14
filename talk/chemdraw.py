@@ -80,7 +80,6 @@ def crop_to_marks(png: Path) -> None:
     im = np.array(Image.open(png).convert("RGBA"))
     white = (im[..., 3] > 0) & (im[..., :3].min(-1) > 235)
     ys, xs = np.nonzero(white)
-    h, w = white.shape
     tl = (xs + ys).argmin()
     br = (xs + ys).argmax()
     x0, y0, x1, y1 = xs[tl], ys[tl], xs[br], ys[br]
