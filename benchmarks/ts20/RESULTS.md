@@ -371,13 +371,11 @@ dE = E(minor) - E(major), GFN1-xTB electronic energy, gas phase, kcal/mol, lowes
 **(a)** Scoreboard for the 12 competing pairs, one row each, sorted by published ΔΔG‡ (the two
 sign-only aogacillin pairs last). A filled mark means ΔE = E(minor) − E(major) > 0, i.e. the
 energy picks the product experiment says wins; an empty mark means it picks the other one. The
-lowest TS is taken on each side. Columns:
-- left pair (control): GFN2-xTB and r2SCAN-3c single points on the authors' published DFT TS;
-- shaded pair: the same two single points on lobile's GFN1 restrained minimum, started in the
-  authors' conformer.
-
-Footer: pairs right out of 12, and the one-sided sign test against coin flipping (8/12 p = 0.19;
-10/12 p = 0.02; 10/12 p = 0.02; 12/12 p = 0.0002).
+lowest TS is taken on each side. The two columns are GFN2-xTB and r2SCAN-3c single points on
+lobile's GFN1 restrained minimum, started in the authors' conformer. Footer: pairs right out of
+12 and the one-sided sign test against coin flipping (10/12, p = 0.02; 12/12, p = 0.0002). The
+same energies on the published TS (8/12 and 10/12) are in the r2SCAN-3c tables above, not in the
+figure.
 
 **(b)** Two pairs drawn from lobile's structures (leptosphin aldol; pgd2 5l, the reversed case that
 GFN2 misses and r2SCAN-3c recovers). Dashed bonds are forming or breaking; RMSD is reaction-centre

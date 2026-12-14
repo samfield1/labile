@@ -105,17 +105,14 @@ says which product forms.
 experiment says wins? Pairs right out of 12 (one-sided sign test against coin flipping), with
 lobile's structure built from the authors' conformer:
 
-| energy | on the authors' published DFT TS (hours of saddle search) | on lobile's structure (3 s) |
+| energy on lobile's GFN1-xTB structure | right winner | one-sided sign test |
 |---|---|---|
-| GFN2-xTB single point (instant) | 8/12 (p = 0.19) | **10/12 (p = 0.02)** |
-| r2SCAN-3c DFT single point (~1.5 min) | 10/12 (p = 0.02) | **12/12 (p = 0.0002)** |
+| GFN2-xTB single point (instant) | **10/12** | p = 0.02 |
+| r2SCAN-3c DFT single point (~1.5 min) | **12/12** | **p = 0.0002** |
 
 How to read the table:
 
 - The p-value asks how often a coin flip would do this well: 12/12 by chance is 1 in 4,096.
-- The left column is the control: the same energy methods on the authors' own saddle point.
-  lobile's 3-second structure does at least as well with both methods, and is the only
-  structure on which DFT gets every pair.
 - Magnitudes agree too, which is secondary to the sign: MAE vs the published ΔΔG‡ (10 numeric
   pairs) is 1.5 kcal/mol at r2SCAN-3c on both lobile's and the published structure, and 1.3
   (lobile) vs 2.0 (published) at GFN2-xTB.

@@ -465,19 +465,17 @@ def fig_pairs():
     gs = fig.add_gridspec(2, 1, height_ratios=[2.35, 0.85], hspace=0.06)
     a = fig.add_subplot(gs[0])
     a.set_axis_off()
-    # columns (axes fraction): text, then four mark columns in two groups
-    X_RXN, X_STEP, X_EXP, X_DDG = 0.0, 0.172, 0.408, 0.515
-    COLS = [("gfn2_dft", "GFN2-xTB", 0.645, FOCAL_C, "o"), ("r2_dft", "r2SCAN-3c", 0.745, R2_C, "D"),
-            ("gfn2", "GFN2-xTB", 0.86, FOCAL_C, "o"), ("r2", "r2SCAN-3c", 0.955, R2_C, "D")]
+    # columns (axes fraction): text, then one mark column per energy on lobile's structure
+    X_RXN, X_STEP, X_EXP, X_DDG = 0.0, 0.2, 0.46, 0.575
+    COLS = [("gfn2", "GFN2-xTB\n(instant)", 0.775, FOCAL_C, "o"), ("r2", "r2SCAN-3c DFT\n(~1.5 min)", 0.925, R2_C, "D")]
     top = 2.6
     a.set_xlim(0, 1)
     a.set_ylim(top + n + 2.45, -0.2)
-    # lobile group band
-    a.add_patch(plt.Rectangle((0.81, 0.1), 0.19, top + n + 1.45, color="#e8f0f8", zorder=0, lw=0))
-    a.text(0.695, 0.65, "authors' DFT TS\n(hours)", ha="center", va="center", fontsize=7)
-    a.text(0.9075, 0.65, "lobile structure\n(3 s)", ha="center", va="center", fontsize=7, fontweight="bold")
+    a.text(0.85, 0.55, "energy on lobile's structure\n(GFN1-xTB, 3 s)", ha="center", va="center", fontsize=7,
+           fontweight="bold")
+    a.plot([0.72, 0.98], [1.05, 1.05], color="#444444", lw=0.5)
     for key, name, x, c, m in COLS:
-        a.text(x, 1.75, name, ha="center", va="center", fontsize=6, color=c)
+        a.text(x, 1.6, name, ha="center", va="center", fontsize=6, color=c)
     for x, t, ha in ((X_RXN, "total synthesis", "left"), (X_STEP, "selectivity-determining step", "left"),
                      (X_EXP, "experiment", "left"), (X_DDG + 0.04, "ΔΔG‡ (DFT)", "center")):
         a.text(x, 1.75, t, ha=ha, va="center", fontsize=6, color="#444444")
@@ -510,8 +508,8 @@ def fig_pairs():
                color=c, fontweight="bold" if best else "normal")
     a.scatter(0.012, yp + 0.95, s=34, color="#555555")
     a.text(0.027, yp + 0.95, "right product predicted (ΔE minor − major > 0)", va="center", fontsize=6)
-    a.scatter(0.40, yp + 0.95, s=34, color="white", edgecolor="#555555", linewidth=1.3)
-    a.text(0.415, yp + 0.95, "wrong product predicted", va="center", fontsize=6)
+    a.scatter(0.46, yp + 0.95, s=34, color="white", edgecolor="#555555", linewidth=1.3)
+    a.text(0.475, yp + 0.95, "wrong product predicted", va="center", fontsize=6)
     a.set_title("A 3-second structure picks the winning diastereomer in every pair",
                 loc="left", fontsize=8, pad=2)
     panel_letter(a, "a", dx=-0.02, dy=1.02)

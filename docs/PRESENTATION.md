@@ -84,13 +84,11 @@ context, so attach `SUBMISSION.md` and `PRIOR-ART.md` even if the slides are sho
 
 - Figure: `figures/ts20_pairs.png`, the scoreboard. One row per pair; filled mark = picked the
   winner, empty = picked the loser.
-- Walk it left to right: "Each row is a reaction from this year's literature, with the product
-  experiment says wins. The left two columns are the control: energies on the authors' own
-  transition state, hours of work. Count the empty marks. Now the shaded columns: the same
-  energies on lobile's 3-second structure."
-  - **Instant energy (GFN2-xTB): 10 of 12, p = 0.02.** The control gets 8.
+- Walk it: "Each row is a reaction from this year's literature, with the product experiment says
+  wins. The marks are energies on lobile's 3-second structure. Count the empty ones."
+  - **Instant energy (GFN2-xTB): 10 of 12, p = 0.02.**
   - **One DFT calculation on lobile's structure: 12 of 12, p = 0.0002**, which is 1 in 4,096 by
-    chance. The control gets 10.
+    chance.
 - Don't lead with magnitudes. If asked: MAE 1.5 kcal/mol, the same as DFT on the published TS
   (backup: `figures/ts20_pairs_parity.png`).
 - Say it plainly for the biologists: "Flip a coin twelve times. Getting all twelve right happens
