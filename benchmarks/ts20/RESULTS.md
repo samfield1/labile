@@ -366,24 +366,25 @@ dE = E(minor) - E(major), GFN1-xTB electronic energy, gas phase, kcal/mol, lowes
 | M6/GFN2 | test | 6 | 3/6 | 3.8 | 0.43 |
 | M6/GFN2 | all | 12 | 6/12 | 4.9 | -0.04 |
 
-## Figure: `figures/ts20_pairs.png`
+## Figure: `figures/ts20_pairs.png` (talk figure, sign only)
 
-**(a)** The 12 competing pairs. ΔE = E(minor) − E(major) from GFN1 restrained minima started in the
-authors' conformer, plotted against the published DFT ΔΔG‡. Both energies are single points on the
-same structures, so the only difference between blue and green is the energy method. The lowest TS is taken on each side.
-- Blue: GFN2 single point on the GFN1 restrained minimum.
-- Green: r2SCAN-3c single point on the same GFN1 restrained minimum (12/12, p = 0.0002).
-- Grey lines join the two levels for each pair.
-- Open markers are wrong-sign predictions.
-- The two aogacillin pairs report only which product is favoured, so they sit in their own panel.
+**(a)** Scoreboard for the 12 competing pairs, one row each, sorted by published ΔΔG‡ (the two
+sign-only aogacillin pairs last). A filled mark means ΔE = E(minor) − E(major) > 0, i.e. the
+energy picks the product experiment says wins; an empty mark means it picks the other one. The
+lowest TS is taken on each side. Columns:
+- left pair (control): GFN2-xTB and r2SCAN-3c single points on the authors' published DFT TS;
+- shaded pair: the same two single points on lobile's GFN1 restrained minimum, started in the
+  authors' conformer.
 
-**(b)** Four pairs drawn from the GFN1 restrained minima that give the blue values. Major and minor
-are aligned on the reaction core and use one scale per column. Dashed bonds are forming or
-breaking. C–H hydrogens are hidden except on and next to the reacting atoms. The RMSD is
-reaction-centre RMSD to the published TS.
+Footer: pairs right out of 12, and the one-sided sign test against coin flipping (8/12 p = 0.19;
+10/12 p = 0.02; 10/12 p = 0.02; 12/12 p = 0.0002).
 
-Pair 4 (pgd2 5l, reversed selectivity) is the case GFN2 misses and r2SCAN-3c recovers. All
-energies are electronic, gas phase.
+**(b)** Two pairs drawn from lobile's structures (leptosphin aldol; pgd2 5l, the reversed case that
+GFN2 misses and r2SCAN-3c recovers). Dashed bonds are forming or breaking; RMSD is reaction-centre
+RMSD to the published TS. All energies are electronic, gas phase.
+
+`figures/ts20_pairs_parity.png` is the earlier magnitude view (ΔE vs published ΔΔG‡, four pairs
+drawn); `figures/ts20_pairs_all.png` draws all 12 pairs.
 
 ## Update 2026-12-13 afternoon: r2SCAN-3c on the GFN1 structures
 

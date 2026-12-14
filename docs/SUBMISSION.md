@@ -101,27 +101,31 @@ says which product forms.
 3 s. On the reacting atoms it sits **0.08 Å** from the published DFT saddle (median, n = 85), and
 0.13 Å over all heavy atoms; 88% pass the pre-stated 0.25 Å criterion.
 
-**Selectivity.** All energies below are evaluated on lobile's restrained structure, built from
-the authors' conformer:
+**Selectivity: the question is the sign.** For each pair, does the energy pick the product that
+experiment says wins? Pairs right out of 12 (one-sided sign test against coin flipping), with
+lobile's structure built from the authors' conformer:
 
-| energy on lobile's structure | right winner | one-sided sign test | MAE vs published ΔΔG‡ (10 numeric) |
-|---|---|---|---|
-| GFN2-xTB single point, under a second | **10/12** | p = 0.019 | 1.3 kcal/mol |
-| r2SCAN-3c DFT single point, about 1.5 min | **12/12** | **p = 0.00024** | 1.5 kcal/mol |
-| *control:* r2SCAN-3c on the authors' own DFT TS | 10/12 | p = 0.019 | 1.5 kcal/mol |
-| *control:* GFN2-xTB on the authors' own DFT TS | 8/12 | 0.19 | 2.0 kcal/mol |
+| energy | on the authors' published DFT TS (hours of saddle search) | on lobile's structure (3 s) |
+|---|---|---|
+| GFN2-xTB single point (instant) | 8/12 (p = 0.19) | **10/12 (p = 0.02)** |
+| r2SCAN-3c DFT single point (~1.5 min) | 10/12 (p = 0.02) | **12/12 (p = 0.0002)** |
 
 How to read the table:
 
 - The p-value asks how often a coin flip would do this well: 12/12 by chance is 1 in 4,096.
-- lobile's structure is as good an input for DFT as the published saddle point: same MAE (1.5),
-  and every sign right.
+- The left column is the control: the same energy methods on the authors' own saddle point.
+  lobile's 3-second structure does at least as well with both methods, and is the only
+  structure on which DFT gets every pair.
+- Magnitudes agree too, which is secondary to the sign: MAE vs the published ΔΔG‡ (10 numeric
+  pairs) is 1.5 kcal/mol at r2SCAN-3c on both lobile's and the published structure, and 1.3
+  (lobile) vs 2.0 (published) at GFN2-xTB.
 - The two misses at GFN2 (aogacillin 19b and pgd2 5l) are fixed by the DFT single point. The two
   alkali-metal pairs (K⁺, Na⁺) are overestimated but keep the right sign.
 - Most published ΔΔG‡ values lie between 0.6 and 2.3 kcal/mol, about the size of a semiempirical
   error bar. Getting the sign right on these is a hard test.
 
-Figure: `figures/ts20_pairs.png` (parity plot plus four pairs drawn).
+Figure: `figures/ts20_pairs.png` (scoreboard: one row per pair, filled = right winner, plus two
+pairs drawn). The magnitude view is `figures/ts20_pairs_parity.png`.
 All twelve pairs: `figures/ts20_pairs_all.png`.
 
 ### Why it is original

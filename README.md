@@ -14,18 +14,21 @@ how well lobile did on them). Those papers contain **12 pairs of competing diast
 transition states**, from 8 papers, and in each pair experiment says which product wins.
 
 For each TS, lobile builds a **restrained minimum** (GFN1-xTB, half bonds held at calibrated
-lengths, about 3 s). It is not a saddle point. We then asked one question: does that structure
-predict which diastereomer wins?
+lengths, about 3 s). It is not a saddle point. We asked one question per pair: **does the energy
+pick the product that experiment says wins?** Pairs predicted right out of 12, with the
+one-sided sign test against coin flipping:
 
-| energy evaluated on lobile's structure | right winner | one-sided sign test | MAE vs published ΔΔG‡ |
-|---|---|---|---|
-| GFN2-xTB single point (instant) | **10 / 12** | p = 0.019 | 1.3 kcal/mol |
-| r2SCAN-3c DFT single point (~1.5 min) | **12 / 12** | **p = 0.00024** | 1.5 kcal/mol |
-| *for comparison:* r2SCAN-3c on the authors' published DFT TS | 10 / 12 | p = 0.019 | 1.5 kcal/mol |
+| energy | on the authors' published DFT TS (hours of saddle search) | on lobile's structure (3 s) |
+|---|---|---|
+| GFN2-xTB single point (instant) | 8/12 (p = 0.19) | **10/12 (p = 0.02)** |
+| r2SCAN-3c DFT single point (~1.5 min) | 10/12 (p = 0.02) | **12/12 (p = 0.0002)** |
 
-- The restrained structure sits **0.08 Å** from the published saddle on the reacting atoms and
-  0.13 Å over all heavy atoms (median, n = 85).
-- At the DFT level it is as good an input as the published TS: same MAE, and every sign right.
+- On lobile's structure, every energy method does at least as well as on the published saddle,
+  and one DFT single point gets **all 12**: 1 chance in 4,096 by luck.
+- The restrained structure sits **0.08 Å** from the published saddle on the reacting atoms
+  (median, n = 85).
+- Magnitudes agree as well (MAE 1.5 kcal/mol at r2SCAN-3c on both structures). The parity plot is
+  `figures/ts20_pairs_parity.png`.
 
 These are **DFT-ready transition state structures in seconds**: a 2D drawing in, and a structure
 out that a DFT single point turns into the right selectivity call.
@@ -35,7 +38,7 @@ Scope: the structures start from the authors' conformer. This project tests the 
 drawing with no 3D input, conformer choice is the remaining gap, and it is measured and reported
 in [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md).
 
-![12 competing pairs: lobile instant energies vs published DFT](figures/ts20_pairs.png)
+![Scoreboard: did each energy pick the winning diastereomer, on the published TS vs on lobile's structure](figures/ts20_pairs.png)
 
 ## Read next
 

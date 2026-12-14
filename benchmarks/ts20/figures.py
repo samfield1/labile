@@ -193,14 +193,25 @@ def _pair_numbers():
         t, e = n.rsplit("__", 1)
         if e == "oracle":  # same GFN1 restrained structures as the GFN2 points
             r2[t] = float(v)
+    gd = {json.loads(x)["ts"]: json.loads(x) for x in (HERE / "results" / "gfn2" / "dft.jsonl").read_text().splitlines()}
+    r2d = {}
+    for ln in (HERE / "dftsp" / "energies.txt").read_text().splitlines():
+        n, *_, v = ln.split()
+        t, e = n.rsplit("__", 1)
+        if e == "dft":  # the authors' published TS geometry
+            r2d[t] = float(v)
     out = []
     for p in pairs:
         def side(ks, f):
             return min(ks, key=f)
+
+        def dE(f, p=p):  # lowest TS per side, minor - major, kcal/mol
+            return (f(side(p["minor"], f)) - f(side(p["major"], f))) * HARTREE_KCAL
         fg = lambda k: g[k]["E_GFN2-xTB"]
         ma, mi = side(p["major"], fg), side(p["minor"], fg)
         ma2, mi2 = side(p["major"], r2.get), side(p["minor"], r2.get)
         out.append({**p, "gfn2": (fg(mi) - fg(ma)) * HARTREE_KCAL, "r2": (r2[mi2] - r2[ma2]) * HARTREE_KCAL,
+                    "gfn2_dft": dE(lambda k: gd[k]["E_GFN2-xTB"]), "r2_dft": dE(r2d.get),
                     "ts_major": ma, "ts_minor": mi, "rec_major": g[ma], "rec_minor": g[mi]})
     return out
 
@@ -266,7 +277,7 @@ def _kabsch_onto(Y, X, idx):
     return (Y - Y[idx].mean(0)) @ Rm + X[idx].mean(0)
 
 
-def _draw_pair(fig, cell_top, cell_bot, r, refs, label, col, rowlabels=False):
+def _draw_pair(fig, cell_top, cell_bot, r, refs, label, col, rowlabels=False, values=True):
     """Major above minor for one pair, aligned on the major's reaction core when atom order matches."""
     ref = refs[r["ts_major"]]
     refB = refs[r["ts_minor"]]
@@ -291,6 +302,8 @@ def _draw_pair(fig, cell_top, cell_bot, r, refs, label, col, rowlabels=False):
             ax.text(-0.04, 0.5, ["major", "minor"][row], transform=ax.transAxes, rotation=90,
                     ha="right", va="center", fontsize=7)
         axes.append(ax)
+    if not values:
+        return axes
     ddg = f"DFT ΔΔG‡ {r['ddG']:.1f}" if r["ddG"] is not None else "DFT: sign only"
     flag = lambda v: " ✗" if v <= 0 else ""
     axes[1].text(0.5, -0.24, f"{ddg}\nGFN2 {r['gfn2']:+.1f}{flag(r['gfn2'])} · r2SCAN-3c {r['r2']:+.1f}{flag(r['r2'])}",
@@ -336,7 +349,8 @@ def fig_pairs_all():
     return fig
 
 
-def fig_pairs():
+def fig_pairs_parity():
+    """Backup: magnitude view (parity plot). The talk figure is the sign scoreboard, fig_pairs."""
     apply_figure_style(sizes=(8, 7, 6))
     rows = _pair_numbers()
     refs = json.loads((HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
@@ -406,6 +420,114 @@ def fig_pairs():
         if c == 0:
             panel_letter(axes[0], "b", dx=-0.12, dy=1.1)
     _rescale(fig)
+    fig.savefig(OUT / "ts20_pairs_parity.png", dpi=300, bbox_inches="tight")
+    return fig
+
+
+LABEL = {  # (paper, step prefix) -> (reaction, short step)
+    ("01-glauconic", "9-ring"): ("glauconic acid", "enolate alkylation, K⁺"),
+    ("02-daphnepapytone", "NaBH4"): ("daphnepapytone A", "NaBH₄ reduction"),
+    ("03-palhinine", "L-Selectride"): ("palhinine C", "L-Selectride reduction"),
+    ("04-leptosphin", "HPESW"): ("leptosphin C", "intramolecular aldol"),
+    ("05-aogacillin", "dioxolanone aldol (19a)"): ("aogacillin", "Li-enolate aldol (19a)"),
+    ("05-aogacillin", "dioxolanone aldol (19b)"): ("aogacillin", "Li-enolate aldol (19b)"),
+    ("06-cyclolignans", "radical cyclization 7a"): ("cyclolignan", "radical cyclisation (7a)"),
+    ("06-cyclolignans", "radical cyclization 7q"): ("cyclolignan", "radical cyclisation (7q, tBu)"),
+    ("07-pgd2", "5-exo radical cyclization (5a)"): ("PGD₂", "radical 5-exo (5a)"),
+    ("07-pgd2", "5-exo radical cyclization (5l"): ("PGD₂", "radical 5-exo (5l, reversed)"),
+    ("08-pseudolaric", "(4+3) exo vs endo (11"): ("pseudolaric acid B", "(4+3) exo vs endo (11′)"),
+    ("08-pseudolaric", "(4+3) exo vs endo (21"): ("pseudolaric acid B", "(4+3) exo vs endo (21′)"),
+}
+EXPT = {"epimer not observed": "single isomer", "major only": "single isomer", "n/a": "—",
+        ">100:1 (matches dr)": ">100:1 (calc.)", "reversed selectivity": "reversed", ">=20:1": "≥20:1",
+        "19a favoured": "19a major", "19b favoured": "19b major"}
+SCORE_SHOW = [("04-leptosphin", "HPESW aldol", "leptosphin C, intramolecular aldol (19:1)"),
+              ("07-pgd2", "5-exo radical cyclization (5l, rev", "PGD₂, radical 5-exo (reversed selectivity)")]
+
+
+def _label(r):
+    return next(v for (pp, st), v in LABEL.items() if r["paper"] == pp and r["step"].startswith(st))
+
+
+def _pval(k, n):
+    from math import comb
+    return sum(comb(n, j) for j in range(k, n + 1)) / 2 ** n
+
+
+def fig_pairs():
+    """Talk figure: did each energy pick the winning product? One row per competing pair, sign only."""
+    apply_figure_style(sizes=(8, 7, 6))
+    rows = _pair_numbers()
+    rows = sorted(rows, key=lambda r: (r["ddG"] is None, -(r["ddG"] or 0)))
+    refs = json.loads((HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
+    n = len(rows)
+    fig = plt.figure(figsize=(7.2, 7.9))
+    gs = fig.add_gridspec(2, 1, height_ratios=[2.35, 0.85], hspace=0.06)
+    a = fig.add_subplot(gs[0])
+    a.set_axis_off()
+    # columns (axes fraction): text, then four mark columns in two groups
+    X_RXN, X_STEP, X_EXP, X_DDG = 0.0, 0.172, 0.408, 0.515
+    COLS = [("gfn2_dft", "GFN2-xTB", 0.645, FOCAL_C, "o"), ("r2_dft", "r2SCAN-3c", 0.745, R2_C, "D"),
+            ("gfn2", "GFN2-xTB", 0.86, FOCAL_C, "o"), ("r2", "r2SCAN-3c", 0.955, R2_C, "D")]
+    top = 2.6
+    a.set_xlim(0, 1)
+    a.set_ylim(top + n + 2.45, -0.2)
+    # lobile group band
+    a.add_patch(plt.Rectangle((0.81, 0.1), 0.19, top + n + 1.45, color="#e8f0f8", zorder=0, lw=0))
+    a.text(0.695, 0.65, "authors' DFT TS\n(hours)", ha="center", va="center", fontsize=7)
+    a.text(0.9075, 0.65, "lobile structure\n(3 s)", ha="center", va="center", fontsize=7, fontweight="bold")
+    for key, name, x, c, m in COLS:
+        a.text(x, 1.75, name, ha="center", va="center", fontsize=6, color=c)
+    for x, t, ha in ((X_RXN, "total synthesis", "left"), (X_STEP, "selectivity-determining step", "left"),
+                     (X_EXP, "experiment", "left"), (X_DDG + 0.04, "ΔΔG‡ (DFT)", "center")):
+        a.text(x, 1.75, t, ha=ha, va="center", fontsize=6, color="#444444")
+    a.plot([0, 1], [2.15, 2.15], color="k", lw=0.6)
+    for i, r in enumerate(rows):
+        y = top + i
+        if i % 2:
+            a.add_patch(plt.Rectangle((0, y - 0.5), 1, 1, color="#f4f4f4", zorder=-1, lw=0))
+        rx, st = _label(r)
+        a.text(X_RXN, y, rx, va="center", fontsize=6.5, style="italic" if False else "normal")
+        a.text(X_STEP, y, st, va="center", fontsize=6.5)
+        a.text(X_EXP, y, EXPT.get(r["expt"], r["expt"]), va="center", fontsize=6.5)
+        a.text(X_DDG + 0.04, y, f"{r['ddG']:.1f}" if r["ddG"] is not None else "sign only", va="center",
+               ha="center", fontsize=6.5, color="#444444")
+        for key, name, x, c, m in COLS:
+            ok = r[key] > 0
+            a.scatter(x, y, s=46 if m == "o" else 34, marker=m, color=c if ok else "white", edgecolor=c,
+                      linewidth=1.3, zorder=3)
+    a.plot([0, 1], [top + n - 0.45, top + n - 0.45], color="k", lw=0.6)
+    yk, yp = top + n + 0.25, top + n + 1.05
+    a.text(X_RXN, yk, "right winner", va="center", fontsize=7, fontweight="bold")
+    a.text(X_RXN, yp, "one-sided sign test", va="center", fontsize=6, color="#444444")
+    for key, name, x, c, m in COLS:
+        k = sum(r[key] > 0 for r in rows)
+        pv = _pval(k, n)
+        best = k == n
+        a.text(x, yk, f"{k}/{n}", ha="center", va="center", fontsize=8 if best else 7, color=c,
+               fontweight="bold" if best else "normal")
+        a.text(x, yp, f"p = {pv:.4f}" if pv < 0.01 else f"p = {pv:.2f}", ha="center", va="center", fontsize=6,
+               color=c, fontweight="bold" if best else "normal")
+    a.scatter(0.012, yp + 0.95, s=34, color="#555555")
+    a.text(0.027, yp + 0.95, "right product predicted (ΔE minor − major > 0)", va="center", fontsize=6)
+    a.scatter(0.40, yp + 0.95, s=34, color="white", edgecolor="#555555", linewidth=1.3)
+    a.text(0.415, yp + 0.95, "wrong product predicted", va="center", fontsize=6)
+    a.set_title("A 3-second structure picks the winning diastereomer in every pair",
+                loc="left", fontsize=8, pad=2)
+    panel_letter(a, "a", dx=-0.02, dy=1.02)
+    # b: two pairs, major | minor
+    bot = gs[1].subgridspec(1, 4, wspace=0.02)
+    for c, (paper, step, label) in enumerate(SCORE_SHOW):
+        r = next(x for x in rows if x["paper"] == paper and x["step"].startswith(step))
+        span = fig.add_subplot(bot[0, 2 * c:2 * c + 2])
+        span.set_axis_off()
+        span.set_title(label, fontsize=7, pad=2)
+        axes = _draw_pair(fig, bot[0, 2 * c], bot[0, 2 * c + 1], r, refs, "", c, values=False)
+        for ax, w in zip(axes, ("major", "minor")):
+            ax.text(0.5, 0.93, w, transform=ax.transAxes, ha="center", va="top", fontsize=6, color="#444444")
+        if c == 0:
+            panel_letter(span, "b", dx=-0.02, dy=1.05)
+    _rescale(fig)
     fig.savefig(OUT / "ts20_pairs.png", dpi=300, bbox_inches="tight")
     return fig
 
@@ -416,5 +538,6 @@ if __name__ == "__main__":
     fig_selectivity()
     fig_overlay(res)
     fig_pairs()
+    fig_pairs_parity()
     fig_pairs_all()
     print("wrote", sorted(p.name for p in OUT.glob("ts20_*.png")))
