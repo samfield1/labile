@@ -122,4 +122,4 @@ html.on-dark .reveal .slide-number { display: none !important; }
   /* thin gold outline that follows the drawing's alpha, then the soft lift shadow */
   filter: drop-shadow(1px 0 0 var(--gold)) drop-shadow(-1px 0 0 var(--gold)) drop-shadow(0 1px 0 var(--gold))
           drop-shadow(0 -1px 0 var(--gold)) drop-shadow(0 4px 10px rgba(0, 0, 0, .18)); }
-.reveal img.gsts { display: block; height: 285px; margin: 0 auto 6px auto; }
+.reveal img.gsts { display: block; height: 255px; margin: 0 auto 6px auto; }

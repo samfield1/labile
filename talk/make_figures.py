@@ -70,6 +70,9 @@ def chemdraw_pieces():
     with tempfile.TemporaryDirectory() as d:
         for name, p in CD.split(HERE / "src" / "domino_michael_ts.cdxml", DOMINO, Path(d)).items():
             CD.render(p, out / f"{name}.png")
+        bare = {"sm_bare": DOMINO["sm"][:1], "ts_kin_bare": DOMINO["ts_kin"][:1]}  # slide 3: no ChemDraw captions
+        for name, p in CD.split(HERE / "src" / "domino_michael_ts.cdxml", bare, Path(d)).items():
+            CD.render(p, out / f"{name}.png")
         for name, p in CD.split_canvas(HERE / "src" / "domino_michael_scheme.cdxml", SCHEME, Path(d)).items():
             CD.render(p, out / f"scheme_{name}.png")
             CD.crop_to_marks(out / f"scheme_{name}.png")
@@ -301,7 +304,6 @@ def stamp_versions(html=HERE / "index.html"):
 
 if __name__ == "__main__":
     hero("DA-cp-acrolein-endo", "hero_da.png")
-    gs_ts()
     hill()
     domino_hill()
     saddles()
