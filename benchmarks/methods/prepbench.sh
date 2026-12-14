@@ -12,7 +12,7 @@ module load python/3.11.4
 unset PYTHONPATH
 module load xtb/6.6.1
 source ~/claude-jobs/envs/tsbench/bin/activate
-export PYTHONPATH=~/claude-jobs/tsbench/lobile_src
+export PYTHONPATH=~/claude-jobs/tsbench/labile_src
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 mkdir -p prep
 python prepbench.py refs.json "$PIPELINE" "$VARIANT" "prep/${PIPELINE}_${VARIANT}${TAG}.jsonl" -j 16 ${ONLY:+--only "$ONLY"}

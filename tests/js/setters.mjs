@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
-const src = readFileSync(fileURLToPath(new URL('../../src/lobile/web/js/core.js', import.meta.url)), 'utf8');
+const src = readFileSync(fileURLToPath(new URL('../../src/labile/web/js/core.js', import.meta.url)), 'utf8');
 const { EditorCore, distance, angle, dihedral } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 
 // zig-zag hexane carbon chain 0-1-2-3-4-5

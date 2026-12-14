@@ -1,4 +1,4 @@
-"""Boger/Houk formal-IEDDA benchmark for lobile's TS builder.
+"""Boger/Houk formal-IEDDA benchmark for labile's TS builder.
 
 Reference: Wu, Houk, Boger, Svatunek, JACS 2022, 144, 10921 (doi 10.1021/jacs.2c03726), SI
 coordinates at M06-2X-D3/def2-TZVP/SMD(MeCN). See docs/refs/boger/README.md.
@@ -17,7 +17,7 @@ For each reference TS:
    ceiling TS; partial-pair distances vs DFT; imaginary mode count; wall time; GFN2 barrier vs
    the DFT electronic barrier from the SI energies (both from separated reactants).
 
-Level for lobile numbers: GFN2-xTB/ALPB(acetonitrile), matching the paper's SMD(MeCN).
+Level for labile numbers: GFN2-xTB/ALPB(acetonitrile), matching the paper's SMD(MeCN).
 
     uv run python benchmarks/boger.py --iter 1 --note "baseline" [--only TS1,TS2] [-j 12]
 """
@@ -40,10 +40,10 @@ import numpy as np
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdDetermineBonds, rdMolAlign
 
-from lobile import tsclean
-from lobile.elements import HARTREE_TO_KCAL, covalent_radius
-from lobile.engines import tb
-from lobile.molecule import Molecule
+from labile import tsclean
+from labile.elements import HARTREE_TO_KCAL, covalent_radius
+from labile.engines import tb
+from labile.molecule import Molecule
 
 ROOT = Path(__file__).resolve().parents[1]
 XYZ = ROOT / "docs" / "refs" / "boger" / "xyz"
@@ -314,7 +314,7 @@ def run_one(label: str, params: dict) -> dict:
         }
         (OUT / "runs" / params["iter_dir"]).mkdir(parents=True, exist_ok=True)
         (OUT / "runs" / params["iter_dir"] / f"{label}.xyz").write_text(
-            ts.mol.to_xyz(f"{label} lobile cold-start TS {METHOD}/ALPB({SOLVENT}) E={ts.energy_hartree:.8f}"))
+            ts.mol.to_xyz(f"{label} labile cold-start TS {METHOD}/ALPB({SOLVENT}) E={ts.energy_hartree:.8f}"))
     except Exception as exc:  # noqa: BLE001
         res["cold"] = {"error": f"{type(exc).__name__}: {exc}", "trace": traceback.format_exc()[-800:],
                        "seconds": time.time() - t0}
@@ -371,9 +371,9 @@ def success(r: dict) -> bool:
 
 def report(results: list[dict], iter_no: int, note: str, params: dict) -> str:
     lines = [f"## Iteration {iter_no} — {time.strftime('%Y-%m-%d %H:%M')} — {note}", "",
-             (f"Params: `{json.dumps({k: v for k, v in params.items() if k != 'iter_dir'})}`. Level for all lobile "
+             (f"Params: `{json.dumps({k: v for k, v in params.items() if k != 'iter_dir'})}`. Level for all labile "
              f"numbers: {METHOD}/ALPB({SOLVENT}). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN)."), "",
-             "| TS | step | partial pairs (DFT Å) | lobile pairs (Å) | GFN2-TS pairs (Å) | nimag | core RMSD→DFT | core RMSD→GFN2 TS | heavy RMSD→DFT | ceiling nimag / core RMSD→DFT | ΔE DFT | ΔE GFN2 | s | result |",
+             "| TS | step | partial pairs (DFT Å) | labile pairs (Å) | GFN2-TS pairs (Å) | nimag | core RMSD→DFT | core RMSD→GFN2 TS | heavy RMSD→DFT | ceiling nimag / core RMSD→DFT | ΔE DFT | ΔE GFN2 | s | result |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     ok = 0
     for r in results:
@@ -455,7 +455,7 @@ def main() -> None:
     text = report(results, args.iter, args.note, params)
     log = OUT / "LOG.md"
     if not log.exists():
-        log.write_text("# lobile benchmark log: Boger/Houk formal-IEDDA TSs\n\n"
+        log.write_text("# labile benchmark log: Boger/Houk formal-IEDDA TSs\n\n"
                        "Each iteration appends a section. Newest at the bottom. See benchmarks/boger.py "
                        "for the protocol.\n\n")
     with log.open("a") as fh:

@@ -15,7 +15,7 @@ import numpy as np
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdDetermineBonds
 
-from lobile.elements import covalent_radius, symbol_of, z_of
+from labile.elements import covalent_radius, symbol_of, z_of
 
 
 @dataclass(slots=True)

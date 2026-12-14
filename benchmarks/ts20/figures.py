@@ -83,7 +83,7 @@ def fig_selectivity():
     summ = json.loads((HERE / "results" / "summary.json").read_text())
     rows = [r for r in summ["selectivity"] if r["ddG"] is not None]
     panels = [("dft/GFN2", "at the published DFT TS"), ("oracle/GFN2", "restrained min., DFT basin"),
-              (FOCAL + "/GFN2", "lobile button, drawing only")]
+              (FOCAL + "/GFN2", "labile button, drawing only")]
     fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.6), sharex=True, sharey=True)
     lim = 20
     for ax, (key, title) in zip(axs, panels):
@@ -117,7 +117,7 @@ def fig_selectivity():
     return fig
 
 
-def _overlay(ax, res, ts, eng, label="lobile button, from the drawing", lw=(2.4, 1.1), ref_color="#555555"):
+def _overlay(ax, res, ts, eng, label="labile button, from the drawing", lw=(2.4, 1.1), ref_color="#555555"):
     refs = json.loads((HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
     ref = refs[ts]
     lines = (HERE.parents[1] / "data" / "ts20" / "all" / ref["xyz"]).read_text().split("\n")
@@ -465,13 +465,13 @@ def fig_pairs(panel_b=True, out="ts20_pairs.png", title=True):
     gs = fig.add_gridspec(2, 1, height_ratios=[2.35, 0.85], hspace=0.06) if panel_b else fig.add_gridspec(1, 1)
     a = fig.add_subplot(gs[0])
     a.set_axis_off()
-    # columns (axes fraction): text, then one mark column per energy on lobile's structure
+    # columns (axes fraction): text, then one mark column per energy on labile's structure
     X_RXN, X_STEP, X_EXP, X_DDG = 0.0, 0.2, 0.46, 0.575
     COLS = [("gfn2", "GFN2-xTB\n(instant)", 0.775, FOCAL_C, "o"), ("r2", "r2SCAN-3c DFT\n(~1.5 min)", 0.925, R2_C, "D")]
     top = 2.6
     a.set_xlim(0, 1)
     a.set_ylim(top + n + 2.45, -0.2)
-    a.text(0.85, 0.55, "energy on lobile's structure\n(GFN1-xTB, 3 s)", ha="center", va="center", fontsize=7,
+    a.text(0.85, 0.55, "energy on labile's structure\n(GFN1-xTB, 3 s)", ha="center", va="center", fontsize=7,
            fontweight="bold")
     a.plot([0.72, 0.98], [1.05, 1.05], color="#444444", lw=0.5)
     for key, name, x, c, m in COLS:

@@ -1,4 +1,4 @@
-// Thin client for the lobile server.
+// Thin client for the labile server.
 export const clientId = Math.random().toString(36).slice(2);
 
 export async function post(path, body = {}) {

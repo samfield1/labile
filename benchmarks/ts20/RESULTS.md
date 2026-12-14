@@ -7,7 +7,7 @@ labelled; energies are electronic, gas phase.
 ## The claim tested
 
 A chemist draws a **textbook TS** (graph, forming/breaking bonds as 0.5, delocalised as 1.5,
-wedges and face, charge, multiplicity, **no coordinates**). One press of lobile's **TS minimize**
+wedges and face, charge, multiplicity, **no coordinates**). One press of labile's **TS minimize**
 returns a restrained minimum. That minimum should be very close to the authors' **DFT TS**, and its
 energy should rank competing diastereomeric TSs.
 
@@ -63,7 +63,7 @@ What this says:
      benchmark rule does not.
 4. **Speed:** the FF alone gives a TS-shaped structure in 0.35 s with the same core error as the
    GFN1-based buttons.
-5. **Fixes made along the way (all in lobile):**
+5. **Fixes made along the way (all in labile):**
    - the embedder now closes the forming ring (Diels–Alder core 0.45 -> 0.04 A);
    - open-shell Wiberg orders were garbage;
    - SCF smearing fallback.
@@ -198,7 +198,7 @@ pair-level selectivity (4/4 on every pool) is not informative.
 
 ## Measurement 3: basin check (Sella from the structure)
 
-- The control is resolved. lobile's `sella_ts` from the exact DFT TS holds 17/28 saddles, the same
+- The control is resolved. labile's `sella_ts` from the exact DFT TS holds 17/28 saddles, the same
   as raw Sella, so the earlier 8/17 was 0.05 A noise leaving the basin, not a bug.
 - Sella (GFN1, unrestrained) started from the button's structure. A hit means 1 imaginary mode,
   every half bond within 0.20 A of DFT, and core RMSD <= 0.30 A (`basin.py`,
@@ -229,7 +229,7 @@ pair-level selectivity (4/4 on every pool) is not informative.
 ---
 
 ## Generated tables
-### Measurement 1: structure fidelity (lobile TS structure vs DFT TS)
+### Measurement 1: structure fidelity (labile TS structure vs DFT TS)
 
 Pass = core RMSD <= 0.25 A and every forming/breaking bond within 0.15 A. Medians over TSs with at least one drawn half bond. Time is the button only (embedding + minimize), one core.
 
@@ -372,12 +372,12 @@ dE = E(minor) - E(major), GFN1-xTB electronic energy, gas phase, kcal/mol, lowes
 sign-only aogacillin pairs last). A filled mark means ΔE = E(minor) − E(major) > 0, i.e. the
 energy picks the product experiment says wins; an empty mark means it picks the other one. The
 lowest TS is taken on each side. The two columns are GFN2-xTB and r2SCAN-3c single points on
-lobile's GFN1 restrained minimum, started in the authors' conformer. Footer: pairs right out of
+labile's GFN1 restrained minimum, started in the authors' conformer. Footer: pairs right out of
 12 and the one-sided sign test against coin flipping (10/12, p = 0.02; 12/12, p = 0.0002). The
 same energies on the published TS (8/12 and 10/12) are in the r2SCAN-3c tables above, not in the
 figure.
 
-**(b)** Two pairs drawn from lobile's structures (leptosphin aldol; pgd2 5l, the reversed case that
+**(b)** Two pairs drawn from labile's structures (leptosphin aldol; pgd2 5l, the reversed case that
 GFN2 misses and r2SCAN-3c recovers). Dashed bonds are forming or breaking; RMSD is reaction-centre
 RMSD to the published TS. All energies are electronic, gas phase.
 

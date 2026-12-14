@@ -1,4 +1,4 @@
-### Measurement 1: structure fidelity (lobile TS structure vs DFT TS)
+### Measurement 1: structure fidelity (labile TS structure vs DFT TS)
 
 Pass = core RMSD <= 0.25 A and every forming/breaking bond within 0.15 A. Medians over TSs with at least one drawn half bond. Time is the button only (embedding + minimize), one core.
 

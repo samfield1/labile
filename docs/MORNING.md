@@ -10,7 +10,7 @@ night's timeline is in `docs/NIGHT-LOG.md`. Everything is on branch `overnight-v
    atoms) when it starts in the authors' conformer. Its instant energy (a GFN2 single point) gets
    the selectivity sign 10/12 with a 1.3 kcal/mol MAE against DFT ΔΔG‡ (p ≈ 0.02). That beats GFN2
    evaluated on the DFT geometries themselves (8/12, 2.0 kcal/mol). This is the holy-grail number,
-   but it comes from a start lobile is not given.
+   but it comes from a start labile is not given.
 2. **From the drawing alone, the conformer is the gap.**
    - On the 28 older, smaller TSs the button is at the ceiling: core 0.09 Å.
    - On the 59 total-synthesis TSs (35–85 atoms) every engine lands in another conformer: core

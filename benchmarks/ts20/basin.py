@@ -18,7 +18,7 @@ from textbook import kabsch, ref_molecule
 
 def one(args):
     r, ref, base = args
-    from lobile import tsclean
+    from labile import tsclean
 
     out = {"ts": r["ts"], "engine": r["engine"]}
     t0 = time.time()

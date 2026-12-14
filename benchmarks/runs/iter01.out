@@ -23,7 +23,7 @@ TS-S1   nimag=0 rmsd=2.6164092249645585 t=299.9241213798523
 TS-S10  nimag=1 rmsd=2.1142923167881422 t=66.91897320747375 
 ## Iteration 1 — 2026-12-12 01:47 — baseline: Pauling c=0.3, partial order 0.5, auto_ts as shipped
 
-Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7}`. Level for all lobile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
+Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7}`. Level for all labile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
 
 | TS | step | partial pairs (DFT Å) | cold: nimag | cold RMSD→DFT | cold RMSD→GFN2 TS | pair MAE vs DFT | ceiling nimag / RMSD→DFT | ΔE‡ DFT | ΔE‡ GFN2 cold | s | ok |
 |---|---|---|---|---|---|---|---|---|---|---|---|

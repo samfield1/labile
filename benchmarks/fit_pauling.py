@@ -15,8 +15,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 import boger
 
-from lobile.elements import covalent_radius
-from lobile.engines import tb
+from labile.elements import covalent_radius
+from labile.engines import tb
 
 rows = []
 for lab in boger.TS_SYSTEM:

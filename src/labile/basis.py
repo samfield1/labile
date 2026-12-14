@@ -3,7 +3,7 @@
 tblite returns MO coefficients but not the basis. The basis is per element and fixed by the
 method (GFN1 and GFN2 differ: GFN1 gives H a 1s + 2s pair, GFN2 a single 1s), so it is pulled once
 per element and method from an xtb Molden file (`--gfn 1` or `--gfn 2`) and cached under
-`~/.cache/lobile/gfn<n>-basis.json`. xtb writes the contracted Gaussians it actually uses in the
+`~/.cache/labile/gfn<n>-basis.json`. xtb writes the contracted Gaussians it actually uses in the
 `[GTO]` block.
 
 Which basis is active is a context variable (`use`, `using`), set by `tb.singlepoint` and the live
@@ -28,10 +28,10 @@ from pathlib import Path
 
 import numpy as np
 
-from lobile.elements import ANGSTROM_TO_BOHR, symbol_of
+from labile.elements import ANGSTROM_TO_BOHR, symbol_of
 
-CACHE_DIR = Path.home() / ".cache" / "lobile"
-_LEVEL: contextvars.ContextVar[int] = contextvars.ContextVar("lobile_basis_level", default=1)
+CACHE_DIR = Path.home() / ".cache" / "labile"
+_LEVEL: contextvars.ContextVar[int] = contextvars.ContextVar("labile_basis_level", default=1)
 _SHELLS: dict[tuple[int, int], list] = {}
 
 
@@ -102,7 +102,7 @@ def _fetch_element(z: int, level: int) -> list[tuple[int, list[float], list[floa
     exe = shutil.which("xtb")
     if exe is None:
         raise RuntimeError(f"xtb is needed once per element to read the GFN{level} basis")
-    with tempfile.TemporaryDirectory(prefix="lobile-basis-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="labile-basis-") as tmp:
         t = Path(tmp)
         (t / "a.xyz").write_text(f"1\n\n{symbol_of(z)} 0 0 0\n")
         uhf = z % 2
@@ -235,7 +235,7 @@ def mo_on_grid(numbers, coords_ang, coefficients: np.ndarray, grid: Grid, chunk=
     return vals[..., 0] if coefficients.ndim == 1 else vals
 
 
-def write_cube(path, numbers, coords_ang, grid: Grid, values: np.ndarray, comment="lobile") -> None:
+def write_cube(path, numbers, coords_ang, grid: Grid, values: np.ndarray, comment="labile") -> None:
     c = np.asarray(coords_ang) * ANGSTROM_TO_BOHR
     lines = [comment, f"MO values, GFN{current()}-xTB", f"{len(numbers):5d} " + " ".join(
         f"{v:12.6f}" for v in grid.origin)]
@@ -258,7 +258,7 @@ def write_cube(path, numbers, coords_ang, grid: Grid, values: np.ndarray, commen
 _MOLDEN_L = {0: "s", 1: "p", 2: "d"}
 
 
-def write_molden(path, numbers, coords_ang, coefficients, energies, occupations, title="lobile"):
+def write_molden(path, numbers, coords_ang, coefficients, energies, occupations, title="labile"):
     """Molden file from tblite output, for IboView, Multiwfn, Avogadro, IQmol, Jmol.
 
     Molden order is p (x, y, z) and spherical d ([5D]: d0, d+1, d-1, d+2, d-2). Contraction

@@ -1,12 +1,12 @@
-"""lobile CLI: the group meeting path from a structure to a number.
+"""labile CLI: the group meeting path from a structure to a number.
 
-    lobile energy "CC(=O)OC"              # SMILES in, optimized GFN2 energy out
-    lobile energy mol.sdf --charge -1
-    lobile energy drawn.cdxml --solvent thf
-    lobile bonds ts.xyz                   # partial bonds, highlighted
-    lobile compare before.xyz after.xyz   # which bonds are forming and breaking
-    lobile orbitals ts.xyz                # frontier orbital table
-    lobile serve                          # the 3D editor, in a browser
+    labile energy "CC(=O)OC"              # SMILES in, optimized GFN2 energy out
+    labile energy mol.sdf --charge -1
+    labile energy drawn.cdxml --solvent thf
+    labile bonds ts.xyz                   # partial bonds, highlighted
+    labile compare before.xyz after.xyz   # which bonds are forming and breaking
+    labile orbitals ts.xyz                # frontier orbital table
+    labile serve                          # the 3D editor, in a browser
 """
 
 from __future__ import annotations
@@ -15,10 +15,10 @@ import argparse
 import sys
 from pathlib import Path
 
-from lobile import prep
-from lobile.bonds import BondTable
-from lobile.engines import xtb
-from lobile.orbitals import OrbitalSet
+from labile import prep
+from labile.bonds import BondTable
+from labile.engines import xtb
+from labile.orbitals import OrbitalSet
 
 
 def _to_xyz(target: str, scratch: Path, charge: int | None) -> tuple[Path, int, int]:
@@ -124,14 +124,14 @@ def cmd_orbitals(args) -> int:
 
 
 def cmd_serve(args) -> int:
-    from lobile.server import serve
+    from labile.server import serve
 
     serve(host=args.host, port=args.port, open_browser=not args.no_browser)
     return 0
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="lobile", description=__doc__,
+    parser = argparse.ArgumentParser(prog="labile", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", default="runs", help="where calculation directories go")
     sub = parser.add_subparsers(dest="command", required=True)

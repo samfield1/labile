@@ -1,15 +1,15 @@
-"""Automatic TS-preparation benchmark: does lobile get from a *drawing* to the DFT saddle?
+"""Automatic TS-preparation benchmark: does labile get from a *drawing* to the DFT saddle?
 
 For each reference DFT TS the script plays the user:
   1. DRAW. Topology from GFN1 Wiberg orders at the reference, rounded to what a chemist draws
      (1, 1.5, 2, 3); every forming/breaking pair set to 0.5. Fresh 3D coordinates from
-     distance-bounds embedding (`lobile.embed.ts_conformers`); R/S and E/Z of the non-partial
+     distance-bounds embedding (`labile.embed.ts_conformers`); R/S and E/Z of the non-partial
      graph are read off the reference, nothing else is.
        variant "auto": the first embedded conformer (what you get with no further input)
        variant "face": of 12 embeddings, the one whose reaction centre best matches the
                        reference (stands in for a user who draws the right face, endo/exo,
                        chair/boat). An upper-ish bound, labelled as such.
-  2. PREPARE + REFINE with lobile's own functions, GFN1-xTB throughout:
+  2. PREPARE + REFINE with labile's own functions, GFN1-xTB throughout:
        embed_sella  drawing -> Sella
        qc_sella     drawing -> quick_clean (Pauling-restrained relax) -> Sella
        guided       drawing -> tsclean.guided_ts (the one-button route)
@@ -64,8 +64,8 @@ def drawn_order(w):
 def draw(ref):
     """Reference molecule carrying user-style bonds. Coordinates are still the reference's and are
     only used for stereo perception and the 'face' selection."""
-    from lobile.engines import tb
-    from lobile.molecule import Molecule
+    from labile.engines import tb
+    from labile.molecule import Molecule
 
     m = Molecule.from_xyz(open(ref["xyz"]).read(), charge=int(ref.get("charge", 0)),
                           mult=int(ref.get("mult", 1)), perceive=False)
@@ -82,8 +82,8 @@ def draw(ref):
 
 
 def drawing_coords(m, ref, variant, seed):
-    from lobile.embed import ts_conformers
-    from lobile.tsclean import pauling_distance
+    from labile.embed import ts_conformers
+    from labile.tsclean import pauling_distance
 
     targets = {(i, j): pauling_distance(int(m.numbers[i]), int(m.numbers[j]), 0.5)
                for i, j in (tuple(sorted(p)) for p in ref["pairs"])}
@@ -97,7 +97,7 @@ def drawing_coords(m, ref, variant, seed):
 
 
 def run(label, ref, pipeline, variant):
-    from lobile import tsclean
+    from labile import tsclean
 
     t0 = time.time()
     out = {"ts": label, "pipeline": pipeline, "variant": variant, "method": METHOD,

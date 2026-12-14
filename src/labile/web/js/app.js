@@ -2,12 +2,12 @@
 import { EditorCore, ELEMENTS } from './core.js';
 import { Viewer } from './viewer.js';
 import { post, job } from './api.js';
-import { LobileScheme } from './controls/lobile.js';
+import { LabileScheme } from './controls/labile.js';
 import { GaussViewScheme } from './controls/gaussview.js';
 import { IQmolScheme } from './controls/iqmol.js';
 import { AvogadroScheme } from './controls/avogadro.js';
 
-const SCHEMES = { lobile: LobileScheme, gaussview: GaussViewScheme, iqmol: IQmolScheme, avogadro: AvogadroScheme };
+const SCHEMES = { labile: LabileScheme, gaussview: GaussViewScheme, iqmol: IQmolScheme, avogadro: AvogadroScheme };
 const $ = (id) => document.getElementById(id);
 
 const core = new EditorCore();
@@ -26,7 +26,7 @@ const ui = {
 };
 
 const ctx = { core, viewer, ui, post, job, scheme: null };
-window.lobile = ctx; // for debugging and Playwright
+window.labile = ctx; // for debugging and Playwright
 
 // ---- control schemes ------------------------------------------------------------------
 function setScheme(id) {
@@ -45,7 +45,7 @@ function setScheme(id) {
     if (t === ctx.scheme.tool) b.classList.add('active');
     tools.appendChild(b);
   }
-  localStorage.setItem('lobile.scheme', id);
+  localStorage.setItem('labile.scheme', id);
   ui.status(`controls: ${S.label}`);
 }
 
@@ -162,7 +162,7 @@ async function boot() {
     o.value = id; o.textContent = SCHEMES[id].label;
     sel.appendChild(o);
   }
-  const start = localStorage.getItem('lobile.scheme') || features.defaultScheme;
+  const start = localStorage.getItem('labile.scheme') || features.defaultScheme;
   sel.value = SCHEMES[start] ? start : features.defaultScheme;
   sel.onchange = () => setScheme(sel.value);
   setScheme(sel.value);

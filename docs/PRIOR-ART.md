@@ -54,7 +54,7 @@ chemists care about, which is selectivity.
 | **IQmol, Avogadro** | sketch a molecule, minimise it in a group meeting | ground states only; Avogadro shows one optimisation frame at a time |
 
 All of them treat a bond as present or absent, by distance or by integer order. A forming bond
-at 2.2 Å either pops into existence or never appears. **lobile treats the bond order as a float
+at 2.2 Å either pops into existence or never appears. **labile treats the bond order as a float
 throughout**, from the drawing through the force field and restraints to the display, where
 partial bonds are dotted. That is the data-model change that makes "draw a TS" possible.
 
@@ -80,7 +80,7 @@ the saddle if it ends with one imaginary frequency and every forming and breakin
 
 - Even the best fast method loses about 40% of DFT saddles. GFN2, which most people reach for,
   loses two thirds.
-- GFN1 is clearly better at holding saddles, so **lobile uses GFN1 for structures**. That choice
+- GFN1 is clearly better at holding saddles, so **labile uses GFN1 for structures**. That choice
   was made here, early, on data.
 - A saddle search from a *perturbed* DFT TS (0.05–0.2 Å of noise) loses half of the saddles GFN1
   can hold. The basin of attraction is narrower than any drawing can hit, so **chasing the saddle
@@ -91,7 +91,7 @@ shaped by the drawn half bonds.**
 
 ## 4. Partial-bond and reactive force fields: the closest prior art
 
-These are the methods that, like lobile, try to describe a TS without full quantum chemistry. We
+These are the methods that, like labile, try to describe a TS without full quantum chemistry. We
 installed and ran each of them.
 
 | method | idea | what happened on our data |
@@ -104,9 +104,9 @@ installed and ran each of them.
 **The common limitation:** every one of these needs parameters for each reaction, or cannot
 represent the reagents found in real total syntheses, or both. None takes a drawing.
 
-## 5. Where lobile sits
+## 5. Where labile sits
 
-| capability | ML TS predictors | viewers | reactive FFs | **lobile** |
+| capability | ML TS predictors | viewers | reactive FFs | **labile** |
 |---|---|---|---|---|
 | input is a 2D drawing with partial bonds | no (needs reactant + product 3D) | no | no | **yes** |
 | works without fitting per reaction | yes | n/a | no | **yes** (one global half-bond table) |
@@ -115,7 +115,7 @@ represent the reagents found in real total syntheses, or both. None takes a draw
 | validated on unselected current literature vs experiment | no | n/a | no | **yes** (12/12 at r2SCAN-3c, p = 0.0002) |
 
 **The gap, in one line:** nobody lets a chemist draw a transition state and get a DFT-grade
-structure and a selectivity call in seconds. lobile does. We measured that it works, and the
+structure and a selectivity call in seconds. labile does. We measured that it works, and the
 alternatives above show why it did not already exist.
 
 ## 6. What we deliberately did not do

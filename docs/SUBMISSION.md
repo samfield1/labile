@@ -1,10 +1,10 @@
-# lobile: transition states you can draw
+# labile: transition states you can draw
 
 **Scripps AI × Science Hackathon, December 11–14, 2026.**
 Sam Mansfield, Seiple lab, Scripps Research.
 
 > **In one sentence.** A chemist draws a transition state the way it appears in a textbook, with
-> half bonds, and in seconds lobile returns a 3D structure that a single DFT calculation turns
+> half bonds, and in seconds labile returns a 3D structure that a single DFT calculation turns
 > into the right selectivity call for **12 of 12** competing pairs taken from 2025–26 total
 > syntheses (**p = 0.0002**). Even without the DFT step, the instant semiempirical energy gets
 > **10 of 12** (p = 0.02).
@@ -33,7 +33,7 @@ Chemists can compute transition states, but slowly. A typical density functional
 search takes hours to days on a cluster, and the search often fails. What a chemist actually has
 in hand is a drawing.
 
-**lobile asks whether the drawing is enough.**
+**labile asks whether the drawing is enough.**
 
 ---
 
@@ -64,7 +64,7 @@ This became a testable hypothesis:
 
 Two quantities test it, defined before any engine ran (`docs/NIGHT-PLAN.md`):
 
-- **Structure fidelity:** RMSD of lobile's structure from the published DFT TS on the reacting
+- **Structure fidelity:** RMSD of labile's structure from the published DFT TS on the reacting
   atoms. Pass criterion: ≤ 0.25 Å, with every forming bond within 0.15 Å.
 - **Selectivity:** for each competing pair, the sign and size of ΔE = E(minor) − E(major),
   compared with the authors' DFT ΔΔG‡ and the experimental ratio.
@@ -77,7 +77,7 @@ that a chemist's drawing already says *which* bonds are half formed. If a bond o
 fixed by its order. The rest of the molecule can then simply be **minimised**, and that
 minimisation is fast, robust, and cannot fall off a saddle.
 
-This is the project's central design choice. It runs through the whole code (`src/lobile/bonds.py`
+This is the project's central design choice. It runs through the whole code (`src/labile/bonds.py`
 has no integer bond type) and the user interface (partial bonds are drawn dotted).
 
 ### The result
@@ -88,7 +88,7 @@ has no integer bond type) and the user interface (partial bonds are drawn dotted
   selectivity-determining TSs were collected (Science, JACS, JACS Au, Angewandte, Chem Sci,
   Org Lett, JOC). In the time available, 12 were processed into references: 2 of the 20 publish
   no TS coordinates, and the other 6 were not reached overnight. The 12 were fixed before any
-  lobile result existed (night log, 22:25), so no paper was dropped for doing badly. Adding the
+  labile result existed (night log, 22:25), so no paper was dropped for doing badly. Adding the
   remaining papers is straightforward future work.
 - **28 older references:** 26 from the Boger/Houk tetrazine cascade
   (doi:10.1021/jacs.2c03726) and 2 in-house Diels–Alder TSs.
@@ -103,9 +103,9 @@ says which product forms.
 
 **Selectivity: the question is the sign.** For each pair, does the energy pick the product that
 experiment says wins? Pairs right out of 12 (one-sided sign test against coin flipping), with
-lobile's structure built from the authors' conformer:
+labile's structure built from the authors' conformer:
 
-| energy on lobile's GFN1-xTB structure | right winner | one-sided sign test |
+| energy on labile's GFN1-xTB structure | right winner | one-sided sign test |
 |---|---|---|
 | GFN2-xTB single point (instant) | **10/12** | p = 0.02 |
 | r2SCAN-3c DFT single point (~1.5 min) | **12/12** | **p = 0.0002** |
@@ -114,8 +114,8 @@ How to read the table:
 
 - The p-value asks how often a coin flip would do this well: 12/12 by chance is 1 in 4,096.
 - Magnitudes agree too, which is secondary to the sign: MAE vs the published ΔΔG‡ (10 numeric
-  pairs) is 1.5 kcal/mol at r2SCAN-3c on both lobile's and the published structure, and 1.3
-  (lobile) vs 2.0 (published) at GFN2-xTB.
+  pairs) is 1.5 kcal/mol at r2SCAN-3c on both labile's and the published structure, and 1.3
+  (labile) vs 2.0 (published) at GFN2-xTB.
 - The two misses at GFN2 (aogacillin 19b and pgd2 5l) are fixed by the DFT single point. The two
   alkali-metal pairs (K⁺, Na⁺) are overestimated but keep the right sign.
 - Most published ΔΔG‡ values lie between 0.6 and 2.3 kcal/mol, about the size of a semiempirical
@@ -149,7 +149,7 @@ All twelve pairs: `figures/ts20_pairs_all.png`.
 ### Impact
 
 - **For the synthetic chemist.** "Which face does the hydride come from?" currently means an
-  overnight DFT job, if anyone runs it at all. lobile answers it during the group meeting, then
+  overnight DFT job, if anyone runs it at all. labile answers it during the group meeting, then
   gives a DFT-ready structure for the paper.
 - **For computational chemistry.** TS optimisations fail mostly because of bad starting
   geometries. A 0.08 Å starting structure is the best possible input to a saddle search; the
@@ -163,7 +163,7 @@ All twelve pairs: `figures/ts20_pairs_all.png`.
 
 ### Who it is for
 
-| field | why a transition state matters to them | what lobile gives |
+| field | why a transition state matters to them | what labile gives |
 |---|---|---|
 | Synthetic and medicinal chemistry | stereoselectivity decides which drug isomer is made | draw both TSs, read the energy difference |
 | Chemical biology and enzymology | enzymes work by stabilising TSs; TS-analogue inhibitors are a drug class | a fast way to build and look at TS geometry |
@@ -200,13 +200,13 @@ All twelve pairs: `figures/ts20_pairs_all.png`.
 
 ### What was built in four days
 
-- **A browser 3D molecular editor** (`src/lobile/web/`, about 3k lines of JS) with float bond
+- **A browser 3D molecular editor** (`src/labile/web/`, about 3k lines of JS) with float bond
   orders, dotted partial bonds, and an examples picker holding all 87 benchmark TSs with DOI and
   reaction class. The demo shows two buttons and a major/minor selectivity box.
-- **A partial-bond force field** (`src/lobile/tsff.py`): TS-shaped structures in 0.35 s with no
+- **A partial-bond force field** (`src/labile/tsff.py`): TS-shaped structures in 0.35 s with no
   quantum chemistry. It includes a spectator-topology guard, which fixed one real failure: the
   palhinine ΔE went from 2.7 to 13.3 kcal/mol against DFT 13.2.
-- **A GFN1 restrained relax** with calibrated half-bond lengths (`src/lobile/tsclean.py`).
+- **A GFN1 restrained relax** with calibrated half-bond lengths (`src/labile/tsclean.py`).
 - **In-process tblite** (GFN1/GFN2), plus Molden/GTO orbital evaluation with overlap tracking and
   phase pinning.
 - **The ts20 benchmark pipeline** (`benchmarks/ts20/`): SI PDF extraction, the drawing builder,
@@ -235,7 +235,7 @@ All twelve pairs: `figures/ts20_pairs_all.png`.
 4. **Unselected data.** The 12 pairs are every competing pair in the 12 reference papers, and the
    paper set was fixed before any result. The awkward ones (K⁺ and Na⁺ counter-ions, Li enolates, a borohydride) are counted.
 5. **Controls on the same pairs:** the same energy methods on the authors' own DFT TS. GFN2 there
-   gets 8/12, so the 10/12 on lobile's structure is not inherited from the published geometry.
+   gets 8/12, so the 10/12 on labile's structure is not inherited from the published geometry.
 6. **An independent method check.** AIMNet2 and GFN2 agree on conformer ranking one for one, which
    is why we did not claim "xTB ranks conformers wrongly" until DFT settled it.
 7. **Every failure is logged** with date, method and raw-data path (`docs/GAP-EVIDENCE.md`). That
@@ -250,8 +250,8 @@ All twelve pairs: `figures/ts20_pairs_all.png`.
 
 - **Electronic energies, gas phase.** The published values are free energies in solvent. The
   agreement holds despite this, but it is a known gap.
-- **Single points, not re-optimisation.** We show lobile's structures are DFT-ready inputs that
-  give the right energies. We do not claim each is a converged saddle point. From lobile's
+- **Single points, not re-optimisation.** We show labile's structures are DFT-ready inputs that
+  give the right energies. We do not claim each is a converged saddle point. From labile's
   structure, Sella reaches the exact DFT saddle in 20/85 cases, and in 71/85 it finds *a*
   first-order saddle (`RESULTS.md`, measurement 3).
 - **n = 12 pairs** from 8 papers. The sign test says the signal is real, not how large the error

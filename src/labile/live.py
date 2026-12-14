@@ -16,10 +16,10 @@ from dataclasses import dataclass, field
 import numpy as np
 from skimage.measure import marching_cubes
 
-from lobile import basis
-from lobile.elements import BOHR_TO_ANGSTROM, HARTREE_TO_EV, HARTREE_TO_KCAL, symbol_of
-from lobile.engines import tb
-from lobile.molecule import Molecule
+from labile import basis
+from labile.elements import BOHR_TO_ANGSTROM, HARTREE_TO_EV, HARTREE_TO_KCAL, symbol_of
+from labile.engines import tb
+from labile.molecule import Molecule
 
 RETRACK_ANGSTROM = 1.5
 
@@ -79,7 +79,7 @@ class Session:
         # Exact: <psi_old(R_old)|psi_new(R_new)> with the cross-geometry AO overlap (PySCF over
         # the GFN2 basis). Falls back to the normalised coefficient cosine if integrals fail.
         try:
-            from lobile.integrals import cross_overlap
+            from labile.integrals import cross_overlap
 
             X = cross_overlap(np.array(self.numbers), self.coords, new_coords)
             proj = lambda c: np.abs(c @ X @ C)
@@ -92,7 +92,7 @@ class Session:
         for key, t in list(self.tracked.items()):
             if key.upper().startswith("ANTI:"):
                 # rebuild the antibonds of the same atom pair at the new geometry, keep the best match
-                from lobile.integrals import bond_orbitals, ibos, orth_basis
+                from labile.integrals import bond_orbitals, ibos, orth_basis
 
                 if Cibo is None:
                     Cibo, q = ibos(np.array(self.numbers), new_coords, C[:, r.occupations > 0.5])
@@ -112,7 +112,7 @@ class Session:
                 continue
             if key.upper().startswith("IBO"):
                 if Cibo is None:
-                    from lobile.integrals import ibos
+                    from labile.integrals import ibos
 
                     Cibo, q = ibos(np.array(self.numbers), new_coords, C[:, r.occupations > 0.5])
                     self.ibo = {"coords": new_coords.copy(), "C": Cibo, "q": q}
@@ -168,7 +168,7 @@ class Session:
 
 def _session_orth(self) -> dict:
     """S^(1/2), S^(-1/2), AO->atom map and the orthogonal-basis Fock matrix (cached per geometry)."""
-    from lobile.integrals import fock_orth, orth_basis
+    from labile.integrals import fock_orth, orth_basis
 
     if getattr(self, "_orth_cache", None) is not None and np.array_equal(self._orth_cache["coords"], self.coords):
         return self._orth_cache
@@ -181,7 +181,7 @@ def _session_orth(self) -> dict:
 
 def _session_bond_orbitals(self, atoms) -> list[dict]:
     """Bonding / antibonding / lone-pair orbitals on the selected atoms, labelled for the UI."""
-    from lobile.integrals import bond_orbitals
+    from labile.integrals import bond_orbitals
 
     ib, o = self.ibos(), self._orth()
     sym = [symbol_of(int(z)) for z in self.numbers]
@@ -202,7 +202,7 @@ def _session_bond_orbitals(self, atoms) -> list[dict]:
 
 def _session_bond_entry(self, k: int) -> dict:
     """The two-centre decomposition of IBO k (for building its antibond)."""
-    from lobile.integrals import bond_orbitals
+    from labile.integrals import bond_orbitals
 
     ib, o = self.ibos(), self._orth()
     pair = sorted(int(a) for a in np.argsort(-ib["q"][k])[:2])
@@ -221,7 +221,7 @@ def _session_orbital_vector(self, label: str) -> np.ndarray:
 
 def _session_donor_acceptor(self, donor: str, acceptor: str) -> dict:
     """NBO-style E(2) proxy between two orbital labels on the current GFN2 wavefunction."""
-    from lobile.integrals import e2
+    from labile.integrals import e2
 
     o = self._orth()
     d = e2(o["F"], self._orbital_vector(donor), self._orbital_vector(acceptor))
@@ -244,7 +244,7 @@ def _session_orbital_info(self, label: str, t: Tracked) -> dict:
 
 def _session_ibos(self) -> dict:
     """IBOs for the current geometry (cached per geometry)."""
-    from lobile.integrals import ibos
+    from labile.integrals import ibos
 
     if self.ibo is not None and np.array_equal(self.ibo["coords"], self.coords):
         return self.ibo

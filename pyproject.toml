@@ -1,5 +1,5 @@
 [project]
-name = "lobile"
+name = "labile"
 version = "0.1.0"
 description = "3D structure prep, fast energies, and live frontier orbitals with partial bonds as a first class feature"
 readme = "README.md"
@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
-lobile = "lobile.__main__:main"
+labile = "labile.__main__:main"
 
 [dependency-groups]
 dev = [
@@ -32,7 +32,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/lobile"]
+packages = ["src/labile"]
 
 [tool.ruff]
 line-length = 100

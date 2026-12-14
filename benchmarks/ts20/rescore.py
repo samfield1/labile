@@ -15,8 +15,8 @@ def one(args):
     method, r = args
     if "xyz" not in r:
         return r
-    from lobile.engines import tb
-    from lobile.molecule import Molecule
+    from labile.engines import tb
+    from labile.molecule import Molecule
 
     lines = r["xyz"].strip().split("\n")
     m = Molecule.from_xyz(f"{len(lines)}\n\n" + "\n".join(lines), charge=r["charge"], mult=r["mult"],

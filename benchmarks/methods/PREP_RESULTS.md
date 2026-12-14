@@ -2,7 +2,7 @@
 
 GFN1-xTB throughout (gas). Each cell: ✅ hit (1 imaginary, forming/breaking pairs within 0.20 Å and reaction-centre RMSD ≤ 0.30 Å of DFT), 🟡 one imaginary but a different saddle, ❌ not a first-order saddle, 💥 crashed; then imaginary count, max Δpair Å / core RMSD Å. 'held' = GFN1 keeps this saddle when started AT the DFT TS (if not, no preparation can succeed at GFN1). Script: benchmarks/methods/prepbench.py.
 
-| TS | step | held | DFT TS + 0.1 Å noise | DFT TS + 0.2 Å noise | DFT TS + 0.3 Å noise | drawing → Sella | drawing (right face) → Sella | drawing → Quick clean → Sella | drawing (right face) → Quick clean → Sella | drawing → guided TS (lobile button) | drawing (right face) → guided TS | drawing → auto TS (scan + Sella) | drawing (right face) → auto TS | perturb0.05_- |
+| TS | step | held | DFT TS + 0.1 Å noise | DFT TS + 0.2 Å noise | DFT TS + 0.3 Å noise | drawing → Sella | drawing (right face) → Sella | drawing → Quick clean → Sella | drawing (right face) → Quick clean → Sella | drawing → guided TS (labile button) | drawing (right face) → guided TS | drawing → auto TS (scan + Sella) | drawing (right face) → auto TS | perturb0.05_- |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | DA-butadiene-ethylene | Diels-Alder (sync) | yes | ✅ 1i Δ0.01 / 0.03 | ❌ 0i Δ0.73 / 0.31 | ❌ 0i Δ1.75 / 0.72 | ❌ 0i Δ1.64 / 0.80 | ❌ 0i Δ1.64 / 0.80 | 🟡 1i Δ0.68 / 0.54 | 🟡 1i Δ0.68 / 0.54 | 🟡 1i Δ0.14 / 0.46 | 🟡 1i Δ0.14 / 0.46 | 🟡 1i Δ0.68 / 0.54 | 🟡 1i Δ0.68 / 0.54 | ✅ 1i Δ0.01 / 0.03 |
 | DA-cp-acrolein-endo | Diels-Alder (async) | yes | ✅ 1i Δ0.12 / 0.07 | ❌ 0i Δ1.63 / 0.80 | ✅ 1i Δ0.12 / 0.07 | ❌ 0i Δ1.37 / 0.58 | ❌ 0i Δ1.78 / 0.77 | 🟡 1i Δ1.58 / 1.16 | 🟡 1i Δ1.37 / 0.78 | 🟡 1i Δ0.32 / 0.15 | 🟡 1i Δ0.32 / 0.15 | ❌ 0i Δ0.78 / 1.62 | 🟡 1i Δ0.13 / 0.57 | ✅ 1i Δ0.12 / 0.07 |
@@ -42,7 +42,7 @@ GFN1-xTB throughout (gas). Each cell: ✅ hit (1 imaginary, forming/breaking pai
 | drawing (right face) → Sella | 2/28 | 2/17 | 0 | 60 | 172 |
 | drawing → Quick clean → Sella | 3/28 | 3/17 | 0 | 60 | 169 |
 | drawing (right face) → Quick clean → Sella | 3/28 | 3/17 | 0 | 57 | 118 |
-| drawing → guided TS (lobile button) | 8/28 | 6/17 | 0 | 256 | 446 |
+| drawing → guided TS (labile button) | 8/28 | 6/17 | 0 | 256 | 446 |
 | drawing (right face) → guided TS | 8/28 | 6/17 | 0 | 256 | 444 |
 | drawing → auto TS (scan + Sella) | 5/28 | 5/17 | 0 | 94 | 226 |
 | drawing (right face) → auto TS | 4/28 | 4/17 | 0 | 74 | 236 |

@@ -1,5 +1,5 @@
 """Run ON the GPU box: Sella TS refinement at M06-2X-D3(0)/def2-SVP (+SMD acetonitrile if
-available) with GPU4PySCF, starting from a lobile GFN2 TS guess. Writes <out>.xyz and <out>.json.
+available) with GPU4PySCF, starting from a labile GFN2 TS guess. Writes <out>.xyz and <out>.json.
 
     python dft_ts.py guess.xyz out_prefix [--charge 0] [--mult 1] [--basis def2-svp] [--steps 60]
 """

@@ -9,14 +9,14 @@
 | AMI | `ami-0c0bd0f9e3838fe5c` Deep Learning Base OSS Nvidia Driver GPU AMI (Ubuntu 24.04) 20261208 |
 | launched | 2026-12-12T09:35:59Z, on-demand, us-west-2a |
 | network | VPC `vpc-0c7b131a02a1b3b85` (aws-controltower-VPC), subnet `subnet-0e1bdfbc00c6b98d6` (hackathon-PublicSubnet1A) |
-| security group | `sg-06dd7a63b0a1ebc03` `lobile-overnight-sg`, inbound 22 from 192.26.252.1/32 only |
-| key pair | `lobile-overnight` (ed25519), `~/.ssh/lobile-overnight.pem` |
+| security group | `sg-06dd7a63b0a1ebc03` `labile-overnight-sg`, inbound 22 from 192.26.252.1/32 only |
+| key pair | `labile-overnight` (ed25519), `~/.ssh/labile-overnight.pem` |
 | root | 150 GB gp3 |
-| tags | Name=lobile-overnight, project=lobile, owner=smansfield |
+| tags | Name=labile-overnight, project=labile, owner=smansfield |
 | public IP | 35.87.249.76 (changes on stop/start) |
 
 ```bash
-ssh -i ~/.ssh/lobile-overnight.pem ubuntu@35.87.249.76
+ssh -i ~/.ssh/labile-overnight.pem ubuntu@35.87.249.76
 ```
 
 **Leave running only while in use. Terminate:** `aws ec2 terminate-instances --instance-ids i-069a6acb572aeae62 --profile SAM-scripps --region us-west-2`

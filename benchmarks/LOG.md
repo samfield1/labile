@@ -1,10 +1,10 @@
-# lobile benchmark log: Boger/Houk formal-IEDDA TSs
+# labile benchmark log: Boger/Houk formal-IEDDA TSs
 
 Each iteration appends a section. Newest at the bottom. See benchmarks/boger.py for the protocol.
 
 ## Iteration 1 — 2026-12-12 01:47 — baseline: Pauling c=0.3, partial order 0.5, auto_ts as shipped
 
-Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7}`. Level for all lobile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
+Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7}`. Level for all labile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
 
 | TS | step | partial pairs (DFT Å) | cold: nimag | cold RMSD→DFT | cold RMSD→GFN2 TS | pair MAE vs DFT | ceiling nimag / RMSD→DFT | ΔE‡ DFT | ΔE‡ GFN2 cold | s | ok |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -38,9 +38,9 @@ Mean wall time per TS (cold start, 1 core): 137 s.
 
 ## Iteration 2 — 2026-12-12 02:16 — guided_ts: fitted Pauling map (C-N 0.51, N-N 0.76, N-H 0.31; fitted on this set), bounds-embedded TS conformers, sign-aware bracket, mode-following P-RFO, scan+Sella fallback
 
-Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7, "pipeline": "guided", "fallback": true}`. Level for all lobile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
+Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7, "pipeline": "guided", "fallback": true}`. Level for all labile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
 
-| TS | step | partial pairs (DFT Å) | lobile pairs (Å) | GFN2-TS pairs (Å) | nimag | core RMSD→DFT | core RMSD→GFN2 TS | heavy RMSD→DFT | ceiling nimag / core RMSD→DFT | ΔE DFT | ΔE GFN2 | s | result |
+| TS | step | partial pairs (DFT Å) | labile pairs (Å) | GFN2-TS pairs (Å) | nimag | core RMSD→DFT | core RMSD→GFN2 TS | heavy RMSD→DFT | ceiling nimag / core RMSD→DFT | ΔE DFT | ΔE GFN2 | s | result |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | TS1 | N-attack | C4-N8 1.96 | 2.86 | 4.14 | 0 | 1.40 | 1.53 | 2.24 | 0 / 0.98 | 7.3 | -6.3 | 1175 | ⚪ no GFN2 TS |
 | TS2 | ring closure | C1-N7 1.87 | 2.00 | 2.08 | 1 | 0.18 | 0.24 | 0.64 | 1 / 0.10 | 20.8 | -6.7 | 384 | ✅ |
@@ -73,9 +73,9 @@ Mean wall time per TS (cold start, 1 core): 467 s.
 
 ## Iteration 3 — 2026-12-12 10:14 — iter2 pipeline + cold start and TS conformers hold the drawn E/Z and R/S (enforceChirality, AssignStereochemistryFrom3D)
 
-Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7, "pipeline": "guided", "fallback": true, "stereo": true}`. Level for all lobile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
+Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7, "pipeline": "guided", "fallback": true, "stereo": true}`. Level for all labile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
 
-| TS | step | partial pairs (DFT Å) | lobile pairs (Å) | GFN2-TS pairs (Å) | nimag | core RMSD→DFT | core RMSD→GFN2 TS | heavy RMSD→DFT | ceiling nimag / core RMSD→DFT | ΔE DFT | ΔE GFN2 | s | result |
+| TS | step | partial pairs (DFT Å) | labile pairs (Å) | GFN2-TS pairs (Å) | nimag | core RMSD→DFT | core RMSD→GFN2 TS | heavy RMSD→DFT | ceiling nimag / core RMSD→DFT | ΔE DFT | ΔE GFN2 | s | result |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | TS1 | N-attack | C4-N8 1.96 | 1.58 | 4.14 | 0 | 1.43 | 1.72 | 2.93 | 0 / 0.98 | 7.3 | -3.4 | 274 | ⚪ no GFN2 TS |
 | TS2 | ring closure | C1-N7 1.87 | 2.00 | 2.08 | 1 | 0.18 | 0.24 | 0.66 | 1 / 0.10 | 20.8 | -6.7 | 56 | ✅ |

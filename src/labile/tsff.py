@@ -20,9 +20,9 @@ from rdkit import Chem
 from rdkit.Chem import AllChem, rdForceFieldHelpers
 from rdkit.ForceField import rdForceField  # noqa: F401 - registers the FF classes
 
-from lobile.bonds import PARTIAL_HI
-from lobile.elements import covalent_radius
-from lobile.molecule import Molecule
+from labile.bonds import PARTIAL_HI
+from labile.elements import covalent_radius
+from labile.molecule import Molecule
 
 #: Burgi-Dunitz / Houk approach angle (deg) for attack at an sp2 centre.
 ANGLE_BD = 107.0
@@ -44,7 +44,7 @@ def _calib() -> dict:
 
 def ts_length(z1: int, z2: int, calib: dict | None = None) -> float:
     """Length (A) of a drawn half bond in a typical TS, from the fitted ratio table."""
-    from lobile.elements import symbol_of as symbol
+    from labile.elements import symbol_of as symbol
 
     c = calib or _calib()
     key = "-".join(sorted((symbol(int(z1)), symbol(int(z2)))))
@@ -53,7 +53,7 @@ def ts_length(z1: int, z2: int, calib: dict | None = None) -> float:
 
 
 def _graph(mol: Molecule) -> Chem.Mol:
-    from lobile.embed import _rdkit_graph
+    from labile.embed import _rdkit_graph
 
     rd = _rdkit_graph(mol, kekule=True)
     rd.UpdatePropertyCache(strict=False)
@@ -177,7 +177,7 @@ def topology_changed(numbers, bonds, x, new_f: float = 1.15, broken_f: float = 1
 def ts_minimize(mol: Molecule, *, method: str = "GFN1-xTB", solvent: str | None = None,
                 n_conformers: int = 30, polish: int = 3, k_restraint: float = 30.0,
                 seed: int = 0xC0FFEE, callback=None) -> dict:
-    """Drawing in, lobile TS structure out (a restrained minimum, not a saddle).
+    """Drawing in, labile TS structure out (a restrained minimum, not a saddle).
 
     1. targets: every half bond at its calibrated TS length (`ts_length`);
     2. n_conformers bounds-embedded starts, half on the product-like graph (forming ring closed),
@@ -188,9 +188,9 @@ def ts_minimize(mol: Molecule, *, method: str = "GFN1-xTB", solvent: str | None 
     """
     import time
 
-    from lobile import tsclean
-    from lobile.embed import ts_conformers
-    from lobile.engines import tb
+    from labile import tsclean
+    from labile.embed import ts_conformers
+    from labile.engines import tb
 
     t0 = time.time()
     partial = [(i, j) for (i, j), o in mol.bonds.items() if 0 < o < PARTIAL_HI]

@@ -12,9 +12,9 @@ from pathlib import Path
 
 import numpy as np
 
-from lobile.elements import covalent_radius
-from lobile.engines import tb
-from lobile.molecule import Molecule
+from labile.elements import covalent_radius
+from labile.engines import tb
+from labile.molecule import Molecule
 
 ROOT = Path(__file__).resolve().parents[2] / "data" / "ts20"
 Z = {e: i + 1 for i, e in enumerate(

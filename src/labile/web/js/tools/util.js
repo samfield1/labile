@@ -16,7 +16,7 @@ export function debounce(fn, ms) {
   let t = null;
   return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
-// Pauling bond order <-> length, mirrors lobile.tsclean (keep in sync; server is authoritative)
+// Pauling bond order <-> length, mirrors labile.tsclean (keep in sync; server is authoritative)
 import { elementInfo } from '../core.js';
 export const PAULING = { c: 0.5 }; // pooled partial-bond c; per-pair fits below mirror tsclean.PAIR_PARAMS
 const PAIR = { 'C-N': [1.46, 0.51], 'N-N': [1.42, 0.76], 'H-N': [1.03, 0.31] };

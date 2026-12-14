@@ -25,7 +25,7 @@ export function mount(ctx, body) {
     try {
       const text = await post('/api/export', { molecule: core.toJSON(), fmt: fmt.value, restraints: core.restraints, method: core.method });
       const ext = { xtb: 'inp', orca: 'inp', gaussian: 'gjf' }[fmt.value] || fmt.value;
-      download(`lobile.${ext}`, text);
+      download(`labile.${ext}`, text);
     } catch (e) { ui.error(e); }
   };
   const exSel = h('select', { style: 'flex:1' }, h('option', { value: '' }, 'examples…'));

@@ -1,4 +1,4 @@
-"""Local web server: `lobile serve` opens the editor in a browser.
+"""Local web server: `labile serve` opens the editor in a browser.
 
 The browser owns the molecule while editing; the server is stateless except for one orbital
 tracking `Session` per client id. Long jobs (clean, Sella, auto-TS, scans, frequencies) run over
@@ -23,17 +23,17 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from lobile import basis, live, tsclean
-from lobile import molecule as molmod
-from lobile.assemble import assemble
-from lobile.elements import HARTREE_TO_KCAL
-from lobile.engines import tb
-from lobile.molecule import Molecule
+from labile import basis, live, tsclean
+from labile import molecule as molmod
+from labile.assemble import assemble
+from labile.elements import HARTREE_TO_KCAL
+from labile.engines import tb
+from labile.molecule import Molecule
 
 WEB = Path(__file__).parent / "web"
 RUNS = Path.cwd() / "runs"
 
-app = FastAPI(title="lobile")
+app = FastAPI(title="labile")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 
 
@@ -122,7 +122,7 @@ def export(body: dict):
         p = RUNS / f"export-{int(time.time() * 1000)}.molden"
         p.parent.mkdir(exist_ok=True)
         basis.write_molden(p, m.numbers, m.coords, r.coefficients, r.orbital_energies,
-                           r.occupations, title=f"lobile {r.method}")
+                           r.occupations, title=f"labile {r.method}")
         return PlainTextResponse(p.read_text())
     if fmt == "orca":
         return PlainTextResponse(orca_input(m, _restraints(body.get("restraints"))))
@@ -132,7 +132,7 @@ def export(body: dict):
 
 
 def xtb_input(m: Molecule, rs: list[tsclean.Restraint]) -> str:
-    """xtb detailed input ($constrain) for the restraints, for a run outside lobile."""
+    """xtb detailed input ($constrain) for the restraints, for a run outside labile."""
     lines = ["$constrain", "  force constant=0.5"]
     for r in rs:
         a = ",".join(str(i + 1) for i in r.atoms)
@@ -152,7 +152,7 @@ def orca_input(m: Molecule, rs) -> str:
 
 def gaussian_input(m: Molecule) -> str:
     out = ["%nprocshared=8", "%mem=16GB", "# wb97xd/def2svp opt=(ts,calcfc,noeigentest) freq", "",
-           "lobile TS guess", "", f"{m.charge} {m.mult}"]
+           "labile TS guess", "", f"{m.charge} {m.mult}"]
     for s, c in zip(m.symbols, m.coords):
         out.append(f" {s:<2} {c[0]:12.6f} {c[1]:12.6f} {c[2]:12.6f}")
     out.append("")
@@ -409,7 +409,7 @@ def api_donor_acceptor(body: dict):
 @app.post("/api/ibos")
 def api_ibos(body: dict):
     """Intrinsic bond orbitals on the session method (IAO = orthogonalised minimal basis), labelled."""
-    from lobile.integrals import ibo_label
+    from labile.integrals import ibo_label
 
     m = _mol(body["molecule"])
     s = _session(body.get("client"))
@@ -430,7 +430,7 @@ def ibo_flow(body: dict):
     """Electron flow between two geometries (e.g. the ends of an IRC): match IBOs by exact
     overlap, return the ones whose charge centroid moved most, as arrows (Knizia & Klein,
     Angew. Chem. 2015, but on xTB rather than DFT)."""
-    from lobile.integrals import cross_overlap, ibo_label, ibos
+    from labile.integrals import cross_overlap, ibo_label, ibos
 
     m = _mol(body["molecule"])
     xa = np.array(body["from"])
@@ -520,7 +520,7 @@ def _run_job(op: str, msg: dict, emit) -> dict:
     if op == "ffmin":
         # Minimize: partial-bond FF (MMFF94 + calibrated half-bond lengths + attack angles) on the
         # geometry on screen. On a molecule without partial bonds it is a plain MMFF clean-up.
-        from lobile import tsff
+        from labile import tsff
 
         t0 = time.time()
         x, info = tsff.minimize(m, m.coords)
@@ -532,7 +532,7 @@ def _run_job(op: str, msg: dict, emit) -> dict:
     if op == "gfnts":
         # GFN TS: the ts20 benchmark protocol. GFN1 relax with every partial bond held at its
         # calibrated TS length (k = 30 eV/A^2), then a GFN2 single point for the energy.
-        from lobile import tsff
+        from labile import tsff
 
         partial = [(i, j) for (i, j), o in m.bonds.items() if 0 < o < tsff.PARTIAL_HI]
         held = [tsclean.Restraint("distance", (i, j), tsff.ts_length(m.numbers[i], m.numbers[j]), 30.0,
@@ -547,8 +547,8 @@ def _run_job(op: str, msg: dict, emit) -> dict:
                     "note": f"{len(partial)} partial bond(s) held at calibrated TS lengths; energy = GFN2 single point"})
         return out
     if op == "tsmin":
-        # the TS-minimize button: drawing -> restrained minimum shaped like the DFT TS (lobile.tsff)
-        from lobile import tsff
+        # the TS-minimize button: drawing -> restrained minimum shaped like the DFT TS (labile.tsff)
+        from labile import tsff
 
         r = tsff.ts_minimize(m, method=method, solvent=solvent,
                              n_conformers=int(params.get("n_conformers", 30)),
@@ -671,7 +671,7 @@ def serve(host: str = "127.0.0.1", port: int = 8771, open_browser: bool = True) 
     url = f"http://{host}:{port}/"
     if open_browser:
         threading.Timer(1.0, lambda: _open(url)).start()
-    print(f"lobile: {url}")
+    print(f"labile: {url}")
     uvicorn.run(app, host=host, port=port, log_level="warning")
 
 

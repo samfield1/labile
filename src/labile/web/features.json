@@ -1,12 +1,12 @@
 {
  "_comment": "Toggle tools on/off here (enabled), or move them between sidebars (side). Each is js/tools/<name>.js exporting mount(ctx, bodyEl). Order is display order.",
  "schemes": [
-  "lobile",
+  "labile",
   "gaussview",
   "iqmol",
   "avogadro"
  ],
- "defaultScheme": "lobile",
+ "defaultScheme": "labile",
  "tools": [
   {
    "name": "builder",

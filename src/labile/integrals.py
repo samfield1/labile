@@ -19,8 +19,8 @@ from functools import cache
 import numpy as np
 from pyscf import gto
 
-from lobile import basis
-from lobile.elements import symbol_of
+from labile import basis
+from labile.elements import symbol_of
 
 _L = {0: 0, 1: 1, 2: 2}
 

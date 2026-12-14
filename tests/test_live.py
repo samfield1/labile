@@ -2,9 +2,9 @@
 import numpy as np
 import pytest
 
-from lobile import basis, live, tsclean
-from lobile.assemble import assemble
-from lobile.molecule import Molecule, from_smiles
+from labile import basis, live, tsclean
+from labile.assemble import assemble
+from labile.molecule import Molecule, from_smiles
 
 FORMAMIDE = """6
 formamide
@@ -21,7 +21,7 @@ H2S = "3\n\nS 0 0 0\nH 1.3 0.2 0\nH -0.3 1.3 0.1\n"
 @pytest.mark.parametrize("xyz", [FORMAMIDE, H2S])
 def test_mos_orthonormal_on_grid(xyz):
     """C^T S C = 1 with S from our real-space AOs: the basis and AO order match tblite (s, p, d)."""
-    from lobile.engines import tb
+    from labile.engines import tb
 
     m = Molecule.from_xyz(xyz)
     r = tb.singlepoint(m)
@@ -33,7 +33,7 @@ def test_mos_orthonormal_on_grid(xyz):
 
 
 def test_fast_grid_matches_reference():
-    from lobile.engines import tb
+    from labile.engines import tb
 
     m = Molecule.from_xyz(FORMAMIDE)
     r = tb.singlepoint(m)
@@ -119,7 +119,7 @@ def test_molecule_json_requires_charge():
 def test_server_endpoints():
     from fastapi.testclient import TestClient
 
-    from lobile.server import app
+    from labile.server import app
 
     c = TestClient(app)
     m = c.post("/api/smiles", json={"smiles": "C=C"}).json()
@@ -139,8 +139,8 @@ def test_open_shell_wbo_symmetric():
     symmetric Wiberg matrix (zero diagonal, C-H near 1) for a doublet."""
     import numpy as np
 
-    from lobile.engines import tb
-    from lobile.molecule import Molecule
+    from labile.engines import tb
+    from labile.molecule import Molecule
 
     methyl = "4\n\nC 0 0 0\nH 1.08 0 0\nH -0.54 0.935 0\nH -0.54 -0.935 0\n"
     m = Molecule.from_xyz(methyl, charge=0, mult=2, perceive=False)
@@ -155,9 +155,9 @@ def test_tsff_holds_half_bonds_at_ts_length():
     C-C TS length (~2.22 A) and no quantum chemistry."""
     import numpy as np
 
-    from lobile import tsff
-    from lobile.embed import ts_conformers
-    from lobile.molecule import Molecule
+    from labile import tsff
+    from labile.embed import ts_conformers
+    from labile.molecule import Molecule
 
     # butadiene (0-3) + ethylene (4,5), hydrogens 6-15
     z = [6, 6, 6, 6, 6, 6] + [1] * 10
@@ -177,8 +177,8 @@ def test_ts_minimize_closes_diels_alder_ring():
     the DFT TS). Before the product-graph embedding the diene came out twisted at ~3.3-3.5 A."""
     import numpy as np
 
-    from lobile import tsff
-    from lobile.molecule import Molecule
+    from labile import tsff
+    from labile.molecule import Molecule
 
     z = [6] * 6 + [1] * 10
     bonds = {(0, 1): 1.5, (1, 2): 1.5, (2, 3): 1.5, (4, 5): 1.5, (0, 5): 0.5, (3, 4): 0.5,
@@ -196,7 +196,7 @@ def test_topology_guard_flags_new_and_broken_bonds():
     """The guard fires on an undrawn bond and on a stretched drawn bond, and ignores half bonds."""
     import numpy as np
 
-    from lobile import tsff
+    from labile import tsff
 
     # ethane-like C-C (drawn 1.0) plus a third carbon with a drawn half bond to C1
     z = [6, 6, 6]

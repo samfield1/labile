@@ -17,6 +17,6 @@ export function mount(ctx, body) {
     row(h('label', {}, 'style', style), h('label', {}, 'bg', bg)),
     row(...toggles),
     row(btn('Fit', () => viewer.fit()), btn('X', () => viewer.viewAlong('x')), btn('Y', () => viewer.viewAlong('y')), btn('Z', () => viewer.viewAlong('z'))),
-    row(btn('Screenshot PNG', () => download('lobile.png', viewer.screenshot()))),
+    row(btn('Screenshot PNG', () => download('labile.png', viewer.screenshot()))),
   );
 }

@@ -1,4 +1,4 @@
-// lobile scheme: IQmol's editor plus Samuel's partial-bond gestures, written as a binding table.
+// labile scheme: IQmol's editor plus Samuel's partial-bond gestures, written as a binding table.
 //
 // Each row is [tool, button, modifiers, target, action, help]. The first row that matches the
 // drag (or click) and whose action returns non-null wins. Edit the table, not the dispatcher.
@@ -101,9 +101,9 @@ function helpFor(tool) {
     + ' · <b>wheel</b> zoom · <b>wheel on bond</b> order ±0.05 (shift ±0.25)';
 }
 
-export class LobileScheme extends ControlScheme {
-  static id = 'lobile';
-  static label = 'lobile (IQmol + partial bonds)';
+export class LabileScheme extends ControlScheme {
+  static id = 'labile';
+  static label = 'labile (IQmol + partial bonds)';
   static tools = ['build', 'select'];
   static get help() { return helpFor('build'); }
 

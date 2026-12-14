@@ -1,7 +1,7 @@
 // Orbitals: frontier list from the last single point; click to draw. "Track" keeps the same
 // orbital (by maximum overlap) and the same phase while you edit: the label you clicked follows
 // the orbital, and the panel says when its rank changed (an avoided crossing), instead of the
-// lobes silently swapping. That is lobile commitment 2.
+// lobes silently swapping. That is labile commitment 2.
 import { h, row, btn, debounce } from './util.js';
 
 export function mount(ctx, body) {
@@ -196,7 +196,7 @@ export function mount(ctx, body) {
     row(btn('Bond orbitals', () => listIBOs(), 'Localised (IBO) orbitals of the selected bond or atom: σ/π, σ*/π*, lone pairs. Once open, the list follows whatever you click.')),
     pairInfo, iboList,
     row(btn('Export Molden', async () => {
-      try { const text = await post('/api/export', { molecule: core.toJSON(), fmt: 'molden', method: core.method }); const { download } = await import('./util.js'); download('lobile.molden', text); } catch (e) { ui.error(e); }
+      try { const text = await post('/api/export', { molecule: core.toJSON(), fmt: 'molden', method: core.method }); const { download } = await import('./util.js'); download('labile.molden', text); } catch (e) { ui.error(e); }
     }, 'GFN2 orbitals in Molden format: open in IboView, Multiwfn, Avogadro, IQmol')),
   );
   renderTable(null);

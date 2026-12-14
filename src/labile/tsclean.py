@@ -26,8 +26,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from lobile.bonds import PARTIAL_HI
-from lobile.elements import (
+from labile.bonds import PARTIAL_HI
+from labile.elements import (
     ANGSTROM_TO_BOHR,
     BOHR_TO_ANGSTROM,
     HARTREE_TO_EV,
@@ -35,8 +35,8 @@ from lobile.elements import (
     covalent_radius,
     mass,
 )
-from lobile.engines import tb
-from lobile.molecule import Molecule
+from labile.engines import tb
+from labile.molecule import Molecule
 
 #: Pauling's constant for integer bond orders (A). Correct for C-C single/double/triple.
 PAULING_C_INTEGER = 0.30
@@ -656,7 +656,7 @@ def auto_ts(
     3. relaxed scan of all partial bonds together, as offsets from the cleaned distances,
     4. Sella from the scan maximum (Cartesian, exact initial Hessian).
     """
-    from lobile.assemble import assemble
+    from labile.assemble import assemble
 
     log = log if log is not None else []
     partial = [(i, j) for (i, j), o in mol.bonds.items() if 0 < o < PARTIAL_HI]
@@ -912,7 +912,7 @@ def guided_ts(
     """Partial bonds in, saddle out, without a scan: assemble, quick clean, P-RFO following the
     mode that stretches the drawn partial bonds. Falls back to `auto_ts` (scan + Sella) if P-RFO
     does not converge to exactly one imaginary mode."""
-    from lobile.assemble import assemble
+    from labile.assemble import assemble
 
     log = log if log is not None else []
     partial = [(i, j) for (i, j), o in mol.bonds.items() if 0 < o < PARTIAL_HI]
@@ -921,7 +921,7 @@ def guided_ts(
     targets = {(i, j): pauling_distance(int(mol.numbers[i]), int(mol.numbers[j]), mol.bonds[(i, j)], c)
                for i, j in partial}
     # candidates: the user's own geometry (assembled) plus distance-bounds conformers
-    from lobile.embed import ts_conformers
+    from labile.embed import ts_conformers
 
     a, alog = assemble(mol, targets)
     log += alog

@@ -16,8 +16,8 @@ from rdkit import Chem
 from rdkit.Chem import AllChem, rdDistGeom
 from rdkit.DistanceGeometry import DoTriangleSmoothing
 
-from lobile.bonds import PARTIAL_HI
-from lobile.molecule import Molecule
+from labile.bonds import PARTIAL_HI
+from labile.molecule import Molecule
 
 
 def _rdkit_graph(mol: Molecule, kekule: bool = False) -> Chem.Mol:

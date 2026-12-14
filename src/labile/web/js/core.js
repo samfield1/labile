@@ -1,5 +1,5 @@
 // EditorCore: the molecule, selection, undo/redo, geometry operations.
-// Bond orders are floats everywhere (lobile commitment 1).
+// Bond orders are floats everywhere (labile commitment 1).
 
 export const ELEMENTS = {
   H: { z: 1, color: 0xffffff, r: 0.32, vdw: 1.2 },

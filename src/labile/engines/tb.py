@@ -23,9 +23,9 @@ from dataclasses import dataclass
 import numpy as np
 from tblite.interface import Calculator
 
-from lobile import basis
-from lobile.elements import ANGSTROM_TO_BOHR, BOHR_TO_ANGSTROM
-from lobile.molecule import Molecule
+from labile import basis
+from labile.elements import ANGSTROM_TO_BOHR, BOHR_TO_ANGSTROM
+from labile.molecule import Molecule
 
 _LOCK = threading.Lock()
 

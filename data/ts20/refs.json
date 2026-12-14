@@ -1,6 +1,6 @@
 {
  "01-glauconic__TS-8-E": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/01-glauconic__TS-8-E.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/01-glauconic__TS-8-E.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (ORCA input '*xyzfile 0 1')",
@@ -47,7 +47,7 @@
   "G_si": null
  },
  "01-glauconic__TS-8-Z": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/01-glauconic__TS-8-Z.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/01-glauconic__TS-8-Z.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (ORCA input '*xyzfile 0 1')",
@@ -94,7 +94,7 @@
   "G_si": null
  },
  "01-glauconic__TS-epi8-E": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/01-glauconic__TS-epi8-E.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/01-glauconic__TS-epi8-E.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (ORCA input '*xyzfile 0 1')",
@@ -141,7 +141,7 @@
   "G_si": null
  },
  "01-glauconic__TS-epi8-Z": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/01-glauconic__TS-epi8-Z.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/01-glauconic__TS-epi8-Z.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (ORCA input '*xyzfile 0 1')",
@@ -188,7 +188,7 @@
   "G_si": null
  },
  "01-glauconic__TS-S15-8": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/01-glauconic__TS-S15-8.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/01-glauconic__TS-S15-8.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (ORCA input '*xyzfile 0 1')",
@@ -234,7 +234,7 @@
   "G_si": null
  },
  "01-glauconic__TS-S15-epi8": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/01-glauconic__TS-S15-epi8.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/01-glauconic__TS-S15-epi8.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (ORCA input '*xyzfile 0 1')",
@@ -280,7 +280,7 @@
   "G_si": null
  },
  "02-daphnepapytone__TSax": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/02-daphnepapytone__TSax.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/02-daphnepapytone__TSax.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model (NaBH4 + 3 MeOH, Tomoda model)",
@@ -297,7 +297,7 @@
   "G_si": null
  },
  "02-daphnepapytone__TSeq": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/02-daphnepapytone__TSeq.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/02-daphnepapytone__TSeq.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model (NaBH4 + 3 MeOH, Tomoda model)",
@@ -314,7 +314,7 @@
   "G_si": null
  },
  "03-palhinine__32a-TS": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/03-palhinine__32a-TS.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/03-palhinine__32a-TS.xyz",
   "charge": -1,
   "mult": 1,
   "charge_evidence": "derived: model has no Li, only BH(sBu)3-; neutral would be odd-electron",
@@ -363,7 +363,7 @@
   "G_si": null
  },
  "03-palhinine__33a-TS": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/03-palhinine__33a-TS.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/03-palhinine__33a-TS.xyz",
   "charge": -1,
   "mult": 1,
   "charge_evidence": "derived: model has no Li, only BH(sBu)3-; neutral would be odd-electron",
@@ -412,7 +412,7 @@
   "G_si": null
  },
  "04-leptosphin__TS1": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/04-leptosphin__TS1.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/04-leptosphin__TS1.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -479,7 +479,7 @@
   "G_si": null
  },
  "04-leptosphin__TS2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/04-leptosphin__TS2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/04-leptosphin__TS2.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -546,7 +546,7 @@
   "G_si": null
  },
  "05-aogacillin__TS-I": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/05-aogacillin__TS-I.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/05-aogacillin__TS-I.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -583,7 +583,7 @@
   "G_si": null
  },
  "05-aogacillin__TS-II": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/05-aogacillin__TS-II.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/05-aogacillin__TS-II.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -620,7 +620,7 @@
   "G_si": null
  },
  "05-aogacillin__TS-III": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/05-aogacillin__TS-III.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/05-aogacillin__TS-III.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -657,7 +657,7 @@
   "G_si": null
  },
  "05-aogacillin__TS-IV": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/05-aogacillin__TS-IV.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/05-aogacillin__TS-IV.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -694,7 +694,7 @@
   "G_si": null
  },
  "06-cyclolignans__ts-I": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/06-cyclolignans__ts-I.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/06-cyclolignans__ts-I.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical cyclization, doublet)",
@@ -731,7 +731,7 @@
   "G_si": null
  },
  "06-cyclolignans__ts-I-2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/06-cyclolignans__ts-I-2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/06-cyclolignans__ts-I-2.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical cyclization, doublet)",
@@ -768,7 +768,7 @@
   "G_si": null
  },
  "06-cyclolignans__ts-I-anti": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/06-cyclolignans__ts-I-anti.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/06-cyclolignans__ts-I-anti.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical cyclization, doublet)",
@@ -805,7 +805,7 @@
   "G_si": null
  },
  "06-cyclolignans__ts-I-anti-2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/06-cyclolignans__ts-I-anti-2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/06-cyclolignans__ts-I-anti-2.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical cyclization, doublet)",
@@ -842,7 +842,7 @@
   "G_si": null
  },
  "06-cyclolignans__ts-I-tBu": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/06-cyclolignans__ts-I-tBu.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/06-cyclolignans__ts-I-tBu.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical cyclization, doublet)",
@@ -879,7 +879,7 @@
   "G_si": null
  },
  "06-cyclolignans__ts-I-tBu-2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/06-cyclolignans__ts-I-tBu-2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/06-cyclolignans__ts-I-tBu-2.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical cyclization, doublet)",
@@ -916,7 +916,7 @@
   "G_si": null
  },
  "06-cyclolignans__ts-I-tBu-anti": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/06-cyclolignans__ts-I-tBu-anti.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/06-cyclolignans__ts-I-tBu-anti.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical cyclization, doublet)",
@@ -953,7 +953,7 @@
   "G_si": null
  },
  "06-cyclolignans__ts-I-tBu-anti-2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/06-cyclolignans__ts-I-tBu-anti-2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/06-cyclolignans__ts-I-tBu-anti-2.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical cyclization, doublet)",
@@ -990,7 +990,7 @@
   "G_si": null
  },
  "07-pgd2__TS-1-syn-anti": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/07-pgd2__TS-1-syn-anti.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/07-pgd2__TS-1-syn-anti.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical 5-exo, doublet)",
@@ -1026,7 +1026,7 @@
   "G_si": null
  },
  "07-pgd2__TS-1-anti-anti": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/07-pgd2__TS-1-anti-anti.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/07-pgd2__TS-1-anti-anti.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical 5-exo, doublet)",
@@ -1062,7 +1062,7 @@
   "G_si": null
  },
  "07-pgd2__TS-2-anti-anti": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/07-pgd2__TS-2-anti-anti.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/07-pgd2__TS-2-anti-anti.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical 5-exo, doublet)",
@@ -1098,7 +1098,7 @@
   "G_si": null
  },
  "07-pgd2__TS-2-syn-anti-anti": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/07-pgd2__TS-2-syn-anti-anti.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/07-pgd2__TS-2-syn-anti-anti.xyz",
   "charge": 0,
   "mult": 2,
   "charge_evidence": "neutral-model (radical 5-exo, doublet)",
@@ -1134,7 +1134,7 @@
   "G_si": null
  },
  "08-pseudolaric__TS-11-Exo1": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/08-pseudolaric__TS-11-Exo1.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/08-pseudolaric__TS-11-Exo1.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (SI 'Charge = 0 Multiplicity = 1')",
@@ -1183,7 +1183,7 @@
   "G_si": -2471.577211
  },
  "08-pseudolaric__TS-11-Exo2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/08-pseudolaric__TS-11-Exo2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/08-pseudolaric__TS-11-Exo2.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (SI 'Charge = 0 Multiplicity = 1')",
@@ -1232,7 +1232,7 @@
   "G_si": -2432.304368
  },
  "08-pseudolaric__TS-11-Exo3": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/08-pseudolaric__TS-11-Exo3.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/08-pseudolaric__TS-11-Exo3.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (SI 'Charge = 0 Multiplicity = 1')",
@@ -1281,7 +1281,7 @@
   "G_si": -2432.300052
  },
  "08-pseudolaric__TS-11-Exo4": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/08-pseudolaric__TS-11-Exo4.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/08-pseudolaric__TS-11-Exo4.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (SI 'Charge = 0 Multiplicity = 1')",
@@ -1330,7 +1330,7 @@
   "G_si": -2432.298749
  },
  "08-pseudolaric__TS-11-Endo1": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/08-pseudolaric__TS-11-Endo1.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/08-pseudolaric__TS-11-Endo1.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (SI 'Charge = 0 Multiplicity = 1')",
@@ -1379,7 +1379,7 @@
   "G_si": -2432.299803
  },
  "08-pseudolaric__TS-11-Endo2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/08-pseudolaric__TS-11-Endo2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/08-pseudolaric__TS-11-Endo2.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (SI 'Charge = 0 Multiplicity = 1')",
@@ -1428,7 +1428,7 @@
   "G_si": -2432.301306
  },
  "08-pseudolaric__TS-21-Exo1": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/08-pseudolaric__TS-21-Exo1.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/08-pseudolaric__TS-21-Exo1.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (SI 'Charge = 0 Multiplicity = 1')",
@@ -1477,7 +1477,7 @@
   "G_si": -2471.605037
  },
  "08-pseudolaric__TS-21-Exo2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/08-pseudolaric__TS-21-Exo2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/08-pseudolaric__TS-21-Exo2.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (SI 'Charge = 0 Multiplicity = 1')",
@@ -1526,7 +1526,7 @@
   "G_si": -2471.578826
  },
  "08-pseudolaric__TS-21-Endo": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/08-pseudolaric__TS-21-Endo.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/08-pseudolaric__TS-21-Endo.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "explicit (SI 'Charge = 0 Multiplicity = 1')",
@@ -1575,7 +1575,7 @@
   "G_si": -2471.578385
  },
  "13-collinoketones__TS1": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/13-collinoketones__TS1.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/13-collinoketones__TS1.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1611,7 +1611,7 @@
   "G_si": -1117.502789
  },
  "13-collinoketones__TS2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/13-collinoketones__TS2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/13-collinoketones__TS2.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1647,7 +1647,7 @@
   "G_si": -1117.500547
  },
  "13-collinoketones__TS3": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/13-collinoketones__TS3.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/13-collinoketones__TS3.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1683,7 +1683,7 @@
   "G_si": -1117.504104
  },
  "13-collinoketones__TS4": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/13-collinoketones__TS4.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/13-collinoketones__TS4.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1734,7 +1734,7 @@
   "G_si": -1117.522259
  },
  "13-collinoketones__TS5": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/13-collinoketones__TS5.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/13-collinoketones__TS5.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1785,7 +1785,7 @@
   "G_si": -1117.525203
  },
  "14-spiroaspertrione__TS-7-E8": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/14-spiroaspertrione__TS-7-E8.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/14-spiroaspertrione__TS-7-E8.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1835,7 +1835,7 @@
   "G_si": null
  },
  "15-lugdunomycin__TS1": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/15-lugdunomycin__TS1.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/15-lugdunomycin__TS1.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1872,7 +1872,7 @@
   "G_si": null
  },
  "15-lugdunomycin__TS2": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/15-lugdunomycin__TS2.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/15-lugdunomycin__TS2.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1909,7 +1909,7 @@
   "G_si": null
  },
  "15-lugdunomycin__TS3": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/15-lugdunomycin__TS3.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/15-lugdunomycin__TS3.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1946,7 +1946,7 @@
   "G_si": null
  },
  "15-lugdunomycin__TS4": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/15-lugdunomycin__TS4.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/15-lugdunomycin__TS4.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -1983,7 +1983,7 @@
   "G_si": null
  },
  "15-lugdunomycin__TS5": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/15-lugdunomycin__TS5.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/15-lugdunomycin__TS5.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2020,7 +2020,7 @@
   "G_si": null
  },
  "15-lugdunomycin__TS6": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/15-lugdunomycin__TS6.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/15-lugdunomycin__TS6.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2057,7 +2057,7 @@
   "G_si": null
  },
  "15-lugdunomycin__TS7": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/15-lugdunomycin__TS7.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/15-lugdunomycin__TS7.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2094,7 +2094,7 @@
   "G_si": null
  },
  "15-lugdunomycin__TS8": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/15-lugdunomycin__TS8.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/15-lugdunomycin__TS8.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2146,7 +2146,7 @@
   "G_si": null
  },
  "16-acaulone__TS-E-5": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/16-acaulone__TS-E-5.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/16-acaulone__TS-E-5.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2181,7 +2181,7 @@
   "G_si": null
  },
  "16-acaulone__TS-E-6": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/16-acaulone__TS-E-6.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/16-acaulone__TS-E-6.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2216,7 +2216,7 @@
   "G_si": null
  },
  "16-acaulone__TSregio-E-7": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/16-acaulone__TSregio-E-7.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/16-acaulone__TSregio-E-7.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2266,7 +2266,7 @@
   "G_si": null
  },
  "16-acaulone__TSregio-E-8": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/16-acaulone__TSregio-E-8.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/16-acaulone__TSregio-E-8.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2301,7 +2301,7 @@
   "G_si": null
  },
  "16-acaulone__TS-Z-9": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/16-acaulone__TS-Z-9.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/16-acaulone__TS-Z-9.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2336,7 +2336,7 @@
   "G_si": null
  },
  "16-acaulone__TS-Z-10": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/16-acaulone__TS-Z-10.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/16-acaulone__TS-Z-10.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2371,7 +2371,7 @@
   "G_si": null
  },
  "16-acaulone__TSregio-Z-11": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/16-acaulone__TSregio-Z-11.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/16-acaulone__TSregio-Z-11.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",
@@ -2421,7 +2421,7 @@
   "G_si": null
  },
  "16-acaulone__TSregio-Z-12": {
-  "xyz": "/home/smansfield/lobile/data/ts20/refs/16-acaulone__TSregio-Z-12.xyz",
+  "xyz": "/home/smansfield/labile/data/ts20/refs/16-acaulone__TSregio-Z-12.xyz",
   "charge": 0,
   "mult": 1,
   "charge_evidence": "neutral-model",

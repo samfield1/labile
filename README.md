@@ -1,4 +1,4 @@
-# lobile
+# labile
 
 > **Hackathon judges and evaluators: start with [`docs/SUBMISSION.md`](docs/SUBMISSION.md).**
 > It is the complete write-up for the Scripps AI × Science Hackathon, organised by the three
@@ -8,32 +8,32 @@
 > [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md) (every number, generated from raw
 > results).
 >
-> **Talk slides:** https://samfield1.github.io/lobile/
+> **Talk slides:** https://samfield1.github.io/labile/
 
-**lobe** + **labile**: orbital lobes, and bonds that are neither there nor not there.
+*labile*: bonds that are neither there nor not there.
 
-lobile is a 3D molecular editor where a bond order is a float. You draw a transition state the way
+labile is a 3D molecular editor where a bond order is a float. You draw a transition state the way
 it appears in a mechanism scheme, with forming and breaking bonds as half bonds, and one button
 turns it into a 3D structure and an energy in seconds.
 
 ## The result
 
-lobile was tested on **87 published DFT transition states**. 59 of them come from **12 total
+labile was tested on **87 published DFT transition states**. 59 of them come from **12 total
 syntheses published in 2025–26**, out of 20 collected; the set was fixed before any result (not chosen for
-how well lobile did on them). Those papers contain **12 pairs of competing diastereomeric
+how well labile did on them). Those papers contain **12 pairs of competing diastereomeric
 transition states**, from 8 papers, and in each pair experiment says which product wins.
 
-For each TS, lobile builds a **restrained minimum** (GFN1-xTB, half bonds held at calibrated
+For each TS, labile builds a **restrained minimum** (GFN1-xTB, half bonds held at calibrated
 lengths, about 3 s). It is not a saddle point. We asked one question per pair: **does the energy
 pick the product that experiment says wins?** Pairs predicted right out of 12, with the
 one-sided sign test against coin flipping:
 
-| energy on lobile's GFN1-xTB structure | right winner | one-sided sign test |
+| energy on labile's GFN1-xTB structure | right winner | one-sided sign test |
 |---|---|---|
 | GFN2-xTB single point (instant) | **10/12** | p = 0.02 |
 | r2SCAN-3c DFT single point (~1.5 min) | **12/12** | **p = 0.0002** |
 
-- One DFT single point on lobile's structure gets **all 12**: 1 chance in 4,096 by luck.
+- One DFT single point on labile's structure gets **all 12**: 1 chance in 4,096 by luck.
 - The restrained structure sits **0.08 Å** from the published saddle on the reacting atoms
   (median, n = 85).
 - Magnitudes agree as well (MAE 1.5 kcal/mol at r2SCAN-3c on both structures). The parity plot is
@@ -47,7 +47,7 @@ Scope: the structures start from the authors' conformer. This project tests the 
 drawing with no 3D input, conformer choice is the remaining gap, and it is measured and reported
 in [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md).
 
-![Scoreboard: did each energy on lobile's structure pick the winning diastereomer](figures/ts20_pairs.png)
+![Scoreboard: did each energy on labile's structure pick the winning diastereomer](figures/ts20_pairs.png)
 
 ## Read next
 
@@ -63,7 +63,7 @@ in [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md).
 
 ```bash
 uv sync
-uv run lobile serve          # opens http://127.0.0.1:8771
+uv run labile serve          # opens http://127.0.0.1:8771
 ```
 
 1. Open **Files & examples** and pick a transition state from the **TS benchmark** groups. Pair
@@ -85,11 +85,11 @@ Requires `xtb` on PATH for the command-line tools. The editor uses tblite in-pro
 ## Command line
 
 ```bash
-lobile energy "CC(=O)OC"                 # SMILES in, optimized energy and partial bonds out
-lobile energy drawn.cdxml --solvent thf
-lobile bonds ts.xyz                      # partial bond table (Wiberg orders as floats)
-lobile compare reactant.xyz product.xyz  # which bonds form and break
-lobile orbitals ts.xyz --depth 3         # tracked frontier orbitals
+labile energy "CC(=O)OC"                 # SMILES in, optimized energy and partial bonds out
+labile energy drawn.cdxml --solvent thf
+labile bonds ts.xyz                      # partial bond table (Wiberg orders as floats)
+labile compare reactant.xyz product.xyz  # which bonds form and break
+labile orbitals ts.xyz --depth 3         # tracked frontier orbitals
 ```
 
 ## Design commitments
@@ -97,7 +97,7 @@ lobile orbitals ts.xyz --depth 3         # tracked frontier orbitals
 1. **A bond order is a float.** There is no integer bond type anywhere in the code. A transition
    state is a bond at 0.42 and another at 0.61, and that pair *is* the step.
 2. **Orbitals are tracked, not indexed.** "HOMO" is a position in a sorted list, and it changes
-   hands at avoided crossings. lobile follows orbitals by maximum overlap and pins their phase.
+   hands at avoided crossings. labile follows orbitals by maximum overlap and pins their phase.
 3. **Preparation is the product.** The quantum chemistry takes seconds. The half hour goes to
    drawing the molecule and getting the charge right. Charge is always explicit, never guessed.
 
@@ -105,13 +105,13 @@ lobile orbitals ts.xyz --depth 3         # tracked frontier orbitals
 
 | path | what |
 |---|---|
-| `src/lobile/tsff.py` | partial-bond force field, TS minimize, spectator-topology guard |
-| `src/lobile/tsclean.py` | GFN1 restrained relax with calibrated half-bond lengths; Sella refinement |
-| `src/lobile/bonds.py` | float bond orders, partial-bond classification |
-| `src/lobile/embed.py`, `prep.py` | drawing / SMILES / CDXML → 3D with explicit charge and multiplicity |
-| `src/lobile/engines/` | tblite (in-process GFN1/GFN2) and the xtb driver |
-| `src/lobile/orbitals.py`, `basis.py` | Molden parsing, GTO evaluation, orbital tracking and phase |
-| `src/lobile/server.py`, `web/` | the browser editor (three.js) |
+| `src/labile/tsff.py` | partial-bond force field, TS minimize, spectator-topology guard |
+| `src/labile/tsclean.py` | GFN1 restrained relax with calibrated half-bond lengths; Sella refinement |
+| `src/labile/bonds.py` | float bond orders, partial-bond classification |
+| `src/labile/embed.py`, `prep.py` | drawing / SMILES / CDXML → 3D with explicit charge and multiplicity |
+| `src/labile/engines/` | tblite (in-process GFN1/GFN2) and the xtb driver |
+| `src/labile/orbitals.py`, `basis.py` | Molden parsing, GTO evaluation, orbital tracking and phase |
+| `src/labile/server.py`, `web/` | the browser editor (three.js) |
 | `benchmarks/ts20/` | the 87-TS benchmark: SI extraction, drawings, engines, DFT single points, figures |
 | `benchmarks/methods/` | prior-art evaluations (fast methods, ReaxFF, EVB/SEAM, Q2MM) |
 | `data/ts20/` | reference TSs, competing pairs, paper metadata (DOIs) |

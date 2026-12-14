@@ -17,7 +17,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-from lobile.bonds import BondTable
+from labile.bonds import BondTable
 
 HARTREE_TO_KCAL = 627.5094740631
 

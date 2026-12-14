@@ -1,7 +1,7 @@
 # Gap evidence for the presentation
 
 Every evaluation of prior art and every failure along the way goes here, because together they
-establish the gap lobile fills. Append as things happen; date each entry; give the method/level
+establish the gap labile fills. Append as things happen; date each entry; give the method/level
 and where the raw result lives. Failures count as much as successes.
 
 ## The claim these support
@@ -28,7 +28,7 @@ B3LYP-D3BJ/def2-SVP gas). Full table: `benchmarks/methods/RESULTS.md`.
 | GFN-FF | 0/28 | 7/28 | ~48 s |
 
 Takeaway: even the best fast method loses ~40% of DFT saddles; GFN2 (the usual default) loses
-two thirds. GFN1 + ANI-2x together keep 23/28. Led to GFN1 becoming lobile's default.
+two thirds. GFN1 + ANI-2x together keep 23/28. Led to GFN1 becoming labile's default.
 
 ### 2026-12-12 — partial-bond / reactive force fields on Diels–Alder
 Same protocol; DFT refs butadiene+ethylene (2.273/2.270 Å, sync) and Cp+acrolein endo
@@ -46,14 +46,14 @@ Takeaway: ReaxFF without reparameterisation is unusable for organic TSs. EVB/SEA
 land near the saddle, but need a per-reaction fit and can't reproduce substituent-driven
 asynchronicity. Useful as a seed, not an answer.
 
-**Control resolved (2026-12-12, 23:30):** lobile's `sella_ts` started from the *exact* DFT TS
+**Control resolved (2026-12-12, 23:30):** labile's `sella_ts` started from the *exact* DFT TS
 (`perturb0.0`, job 48742534) holds 17/28 saddles, identical to raw Sella. No calculator bug. The
 drop to 8/17 at 0.05 Å RMS noise is real basin loss: the GFN1 saddle basin around these TSs is
 narrower than 0.05 Å per coordinate for half of them. The rows below stand as measured.
 
 <!-- prepbench:auto:start -->
 ### 2026-12-12 — automatic drawing → TS benchmark (auto-generated)
-From a drawing (fresh 3D embedding, forming/breaking bonds at 0.5), how often does each lobile route reach the DFT saddle at GFN1-xTB? Full table: `benchmarks/methods/PREP_RESULTS.md`.
+From a drawing (fresh 3D embedding, forming/breaking bonds at 0.5), how often does each labile route reach the DFT saddle at GFN1-xTB? Full table: `benchmarks/methods/PREP_RESULTS.md`.
 
 | route | hits / all | hits where GFN1 holds the saddle | crashed | median s |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ From a drawing (fresh 3D embedding, forming/breaking bonds at 0.5), how often do
 | drawing (right face) → Sella | 2/28 | 2/17 | 0 | 60 |
 | drawing → Quick clean → Sella | 3/28 | 3/17 | 0 | 60 |
 | drawing (right face) → Quick clean → Sella | 3/28 | 3/17 | 0 | 57 |
-| drawing → guided TS (lobile button) | 8/28 | 6/17 | 0 | 256 |
+| drawing → guided TS (labile button) | 8/28 | 6/17 | 0 | 256 |
 | drawing (right face) → guided TS | 8/28 | 6/17 | 0 | 256 |
 | drawing → auto TS (scan + Sella) | 5/28 | 5/17 | 0 | 94 |
 | drawing (right face) → auto TS | 4/28 | 4/17 | 0 | 74 |
@@ -169,14 +169,14 @@ energies are compared against the authors' DFT ΔΔG‡.
   changes the mechanism for ionic TSs; solvent (CPCM CH2Cl2) rerun parked.
 - **GFN2-xTB as default** (2026-12-12): lost 19/28 saddles; GFN1 held more.
 - **Orbital basis mismatch** (2026-12-12): GFN1 orbitals were being drawn on the GFN2 basis
-  (lobile bug, fixed in b6c111b). IPEA1-xTB's basis isn't exported by xtb, so its orbitals can't
+  (labile bug, fixed in b6c111b). IPEA1-xTB's basis isn't exported by xtb, so its orbitals can't
   be drawn at all.
-- **lobile's own TS embedder crashed on a drawn Diels–Alder** (2026-12-12, found by the
+- **labile's own TS embedder crashed on a drawn Diels–Alder** (2026-12-12, found by the
   automatic benchmark's first smoke run): a 1.5 bond off a ring (the diene's central bond in the
   TS) became an RDKit aromatic bond, which RDKit refuses outside rings, so every drawing → TS
   route died before any chemistry. Fixed (Kekulé pattern off-ring). Shows why the benchmark has
   to run automatically: by-hand testing never drew that bond as 1.5.
-- **lobile's embedder ignored every partial bond between separate molecules** (2026-12-12,
+- **labile's embedder ignored every partial bond between separate molecules** (2026-12-12,
   benchmark smoke run 2): RDKit embeds disconnected fragments one at a time by default, which
   throws away inter-fragment distance bounds, i.e. the forming bonds of any bimolecular TS. Drawn
   Diels–Alder pairs came back 3–6 Å apart. Fixing that exposed a third failure: RDKit's van der
@@ -188,14 +188,14 @@ energies are compared against the authors' DFT ΔΔG‡.
   roughly 0.1–0.2 Å RMS per coordinate, tighter than what a drawing gives, which is the case for
   better preparation.
 - **Tooling for TS trajectories**: Avogadro shows one ORCA optimisation frame at a time with no
-  energy plot (GaussView-style trajectory view is missing in the free tools); lobile's path panel
+  energy plot (GaussView-style trajectory view is missing in the free tools); labile's path panel
   was re-enabled to cover it.
 - **Published SI coordinates are hard to reuse** (2026-12-12 night, ts20 set): across the 12
   JACS/JACS Au/Angew/OL/Chem Sci/JOC/Science papers used, coordinates come as PDF text, XYZ files,
   ZIPs or a GitHub repo; one splits a TS across a page break with headers mid-block
   (spiroaspertrione), and none states charge/multiplicity next to every structure. 59 usable TSs
   needed an automatic extractor plus per-paper checks.
-- **xtb's open-shell bond orders** (lobile bug, found by the ts20 radicals): tblite returns the
+- **xtb's open-shell bond orders** (labile bug, found by the ts20 radicals): tblite returns the
   spin-resolved Wiberg matrix with a mislabelled shape; summing the "spin" axis gave nonsense for
   every doublet (C-C 1.65 at 2.6 A). Fixed in `engines/tb.py`, test added.
 - **A drawn 0.5 is not a TS bond length** (ts20): Pauling at order 0.5 puts a forming C-C at

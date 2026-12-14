@@ -1,4 +1,4 @@
-"""Drive the lobile editor headless: load, check console, screenshot. Usage: drive.py OUTDIR"""
+"""Drive the labile editor headless: load, check console, screenshot. Usage: drive.py OUTDIR"""
 import sys
 import time
 from pathlib import Path
@@ -14,9 +14,9 @@ with sync_playwright() as p:
     pg.on("console", lambda m: errors.append(f"{m.type}: {m.text}") if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     pg.goto(URL)
-    pg.wait_for_function("window.lobile && window.lobile.core.mol.atoms.length > 0", timeout=20000)
+    pg.wait_for_function("window.labile && window.labile.core.mol.atoms.length > 0", timeout=20000)
     time.sleep(1)
     pg.screenshot(path=str(out / "01-boot.png"))
-    print("atoms", pg.evaluate("window.lobile.core.mol.atoms.length"))
+    print("atoms", pg.evaluate("window.labile.core.mol.atoms.length"))
     print("\n".join(errors) or "no console errors")
     b.close()

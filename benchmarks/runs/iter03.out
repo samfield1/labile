@@ -23,9 +23,9 @@ TS-S1   nimag=1 rmsd=2.3931744551359895 t=305.5106658935547
 TS-S2   nimag=1 rmsd=1.9696409788259661 t=319.06276178359985 
 ## Iteration 3 — 2026-12-12 10:14 — iter2 pipeline + cold start and TS conformers hold the drawn E/Z and R/S (enforceChirality, AssignStereochemistryFrom3D)
 
-Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7, "pipeline": "guided", "fallback": true, "stereo": true}`. Level for all lobile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
+Params: `{"order": 0.5, "c": null, "ceiling": true, "seed": 7, "pipeline": "guided", "fallback": true, "stereo": true}`. Level for all labile numbers: GFN2-xTB/ALPB(acetonitrile). Reference: M06-2X-D3/def2-TZVP/SMD(MeCN).
 
-| TS | step | partial pairs (DFT Å) | lobile pairs (Å) | GFN2-TS pairs (Å) | nimag | core RMSD→DFT | core RMSD→GFN2 TS | heavy RMSD→DFT | ceiling nimag / core RMSD→DFT | ΔE DFT | ΔE GFN2 | s | result |
+| TS | step | partial pairs (DFT Å) | labile pairs (Å) | GFN2-TS pairs (Å) | nimag | core RMSD→DFT | core RMSD→GFN2 TS | heavy RMSD→DFT | ceiling nimag / core RMSD→DFT | ΔE DFT | ΔE GFN2 | s | result |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | TS1 | N-attack | C4-N8 1.96 | 1.58 | 4.14 | 0 | 1.43 | 1.72 | 2.93 | 0 / 0.98 | 7.3 | -3.4 | 274 | ⚪ no GFN2 TS |
 | TS2 | ring closure | C1-N7 1.87 | 2.00 | 2.08 | 1 | 0.18 | 0.24 | 0.66 | 1 / 0.10 | 20.8 | -6.7 | 56 | ✅ |

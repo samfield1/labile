@@ -22,7 +22,7 @@ context, so attach `SUBMISSION.md` and `PRIOR-ART.md` even if the slides are sho
 
 ### 1. Title (10 s)
 
-**lobile: transition states you can draw.** Sam Mansfield (Seiple lab). One line underneath:
+**labile: transition states you can draw.** Sam Mansfield (Seiple lab). One line underneath:
 "Draw a transition state. Get the right answer, with p = 0.0002."
 
 ### 2. The problem, for a biologist (45 s)
@@ -58,7 +58,7 @@ context, so attach `SUBMISSION.md` and `PRIOR-ART.md` even if the slides are sho
 
 ### 5. The idea: a bond order is a float (45 s)
 
-- Show a textbook TS drawing with dashed half bonds next to the lobile editor with dotted bonds.
+- Show a textbook TS drawing with dashed half bonds next to the labile editor with dotted bonds.
 - "Saddle points are hard because optimisers go downhill. But the drawing already says which
   bonds are half formed. Hold those at the right length and *minimise everything else*: fast,
   robust, and it can't fall off."
@@ -76,8 +76,8 @@ context, so attach `SUBMISSION.md` and `PRIOR-ART.md` even if the slides are sho
 
 ### 7. Structure: 0.08 Å (30 s)
 
-- Figure: `figures/ts20_overlay.png` (lobile vs published TS overlaid).
-- "On the reacting atoms, lobile's 3-second structure sits 0.08 Å from the published DFT saddle,
+- Figure: `figures/ts20_overlay.png` (labile vs published TS overlaid).
+- "On the reacting atoms, labile's 3-second structure sits 0.08 Å from the published DFT saddle,
   less than a tenth of a bond length. 88% pass our pre-stated cutoff."
 
 ### 8. The headline: 12 out of 12 (60 s) ← the most important slide
@@ -85,9 +85,9 @@ context, so attach `SUBMISSION.md` and `PRIOR-ART.md` even if the slides are sho
 - Figure: `figures/ts20_pairs.png`, the scoreboard. One row per pair; filled mark = picked the
   winner, empty = picked the loser.
 - Walk it: "Each row is a reaction from this year's literature, with the product experiment says
-  wins. The marks are energies on lobile's 3-second structure. Count the empty ones."
+  wins. The marks are energies on labile's 3-second structure. Count the empty ones."
   - **Instant energy (GFN2-xTB): 10 of 12, p = 0.02.**
-  - **One DFT calculation on lobile's structure: 12 of 12, p = 0.0002**, which is 1 in 4,096 by
+  - **One DFT calculation on labile's structure: 12 of 12, p = 0.0002**, which is 1 in 4,096 by
     chance.
 - Don't lead with magnitudes. If asked: MAE 1.5 kcal/mol, the same as DFT on the published TS
   (backup: `figures/ts20_pairs_parity.png`).
@@ -130,7 +130,7 @@ See the demo script below. Keep a screenshot fallback on the next slide.
 
 **Before the talk:**
 
-- Run `uv run lobile serve` on the `demo` branch and open http://127.0.0.1:8771.
+- Run `uv run labile serve` on the `demo` branch and open http://127.0.0.1:8771.
 - Rehearse the pgd2 pair once so the xTB parameters are cached and you know the timing.
 - Have `figures/ts20_pairs.png` open in a second tab.
 
@@ -155,7 +155,7 @@ See the demo script below. Keep a screenshot fallback on the next slide.
 
 ## Backup slide: all 12 pairs
 
-ΔE = E(minor) − E(major) in kcal/mol, on lobile's GFN1 restrained structure. Positive means the
+ΔE = E(minor) − E(major) in kcal/mol, on labile's GFN1 restrained structure. Positive means the
 right product is predicted.
 
 | paper | step | published ΔΔG‡ | GFN2-xTB | r2SCAN-3c | experiment |
@@ -192,7 +192,7 @@ good as the hours-long DFT saddle. From a bare drawing we measured 9/12 (noisy),
 cause: counter-ions move and xTB has a conformer bias, both confirmed by DFT. That is the next
 step, and it is in the data model (drawn metal contacts).
 
-**"Is lobile's structure actually a transition state?"**
+**"Is labile's structure actually a transition state?"**
 No, it is a restrained minimum, and we say so. We validated it as a DFT *input*: single points
 give the right selectivity 12/12 with the same error as the published saddle. Sella from our
 structure finds a first-order saddle 71/85 times, and the exact published one 20/85 times. On
@@ -220,7 +220,7 @@ benchmark.
 
 **"Why not just run DFT?"**
 A DFT TS search on a 60-atom system is hours to days, and it often fails from a bad guess.
-lobile gives a structure in seconds that a 1.5-minute single point turns into the right call.
+labile gives a structure in seconds that a 1.5-minute single point turns into the right call.
 
 **"What did the AI do?"**
 Claude Code was the engineering and literature partner: SI extraction, code, running jobs. The

@@ -18,7 +18,7 @@ LABEL = {"perturb0.1_-": "DFT TS + 0.1 Å noise", "perturb0.2_-": "DFT TS + 0.2 
          "embed_sella_auto": "drawing → Sella", "embed_sella_face": "drawing (right face) → Sella",
          "qc_sella_auto": "drawing → Quick clean → Sella",
          "qc_sella_face": "drawing (right face) → Quick clean → Sella",
-         "guided_auto": "drawing → guided TS (lobile button)",
+         "guided_auto": "drawing → guided TS (labile button)",
          "guided_face": "drawing (right face) → guided TS",
          "auto_ts_auto": "drawing → auto TS (scan + Sella)", "auto_ts_face": "drawing (right face) → auto TS"}
 
@@ -77,7 +77,7 @@ def main(prep_dir, gfn1_file):
     block = ["<!-- prepbench:auto:start -->",
              f"### {datetime.date.today()} — automatic drawing → TS benchmark (auto-generated)",
              "From a drawing (fresh 3D embedding, forming/breaking bonds at 0.5), how often does each "
-             "lobile route reach the DFT saddle at GFN1-xTB? Full table: "
+             "labile route reach the DFT saddle at GFN1-xTB? Full table: "
              "`benchmarks/methods/PREP_RESULTS.md`.", "",
              "| route | hits / all | hits where GFN1 holds the saddle | crashed | median s |",
              "|---|---|---|---|---|"]

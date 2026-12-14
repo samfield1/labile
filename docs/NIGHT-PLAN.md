@@ -3,7 +3,7 @@
 ## The claim under test (Samuel's theory)
 A chemist draws a **textbook TS**: the 2D picture from a mechanism scheme, with forming and
 breaking bonds as half bonds, delocalised bonds as 1.5, and the face or diastereomer chosen. One
-press of lobile's **TS minimize** button turns it into a 3D structure, in seconds, that is very
+press of labile's **TS minimize** button turns it into a 3D structure, in seconds, that is very
 close to the **DFT-optimised saddle point**. The holy grail: an **instant energy** for that
 structure, so two competing drawings (major and minor diastereomer) show their energy difference,
 and so the selectivity, in real time.
@@ -25,7 +25,7 @@ failure goes into `docs/GAP-EVIDENCE.md`.
     benchmark builds it from the published TS: the graph from rounded Wiberg orders; stereo and
     face read off the reference, as a chemist reads them off the paper's figure. The reference
     coordinates are then discarded.
-- **lobile TS structure:** the output of pressing **TS minimize** on the drawing. It is a
+- **labile TS structure:** the output of pressing **TS minimize** on the drawing. It is a
   restrained minimum shaped like the TS, *not* a saddle point. The candidate minimize engines:
   - **M0 `quick_clean`** (as built today): bounds embedding with partial-bond targets, then GFN1
     with Pauling restraints on the half bonds.
@@ -38,11 +38,11 @@ failure goes into `docs/GAP-EVIDENCE.md`.
   - **M3 = M2 then a short M0 polish**, if M2 alone falls short.
 - **DFT TS:** the authors' published optimised first-order saddle at their level of theory. This
   is the reference structure and the reference ΔΔG‡.
-- **Saddle refinement** (Sella from the lobile structure): secondary. It answers "does the button
+- **Saddle refinement** (Sella from the labile structure): secondary. It answers "does the button
   put you in the right basin", which is yesterday's metric, not the main claim.
 
 ## The measurements (in order of importance)
-1. **Structure fidelity: lobile TS structure against DFT TS.**
+1. **Structure fidelity: labile TS structure against DFT TS.**
    - Reaction-centre RMSD.
    - Error in each forming/breaking bond length.
    - Whole heavy-atom RMSD.
@@ -52,14 +52,14 @@ failure goes into `docs/GAP-EVIDENCE.md`.
    Success criterion, stated up front: core RMSD ≤ 0.25 Å and every forming bond within 0.15 Å.
 2. **Instant energy and selectivity.** For each competing pair, ΔE = E(minor) − E(major), with the
    energy taken as either:
-   - a GFN1 single point on each lobile TS structure (milliseconds: the real-time candidate), or
+   - a GFN1 single point on each labile TS structure (milliseconds: the real-time candidate), or
    - the GFN1 energy of the restrained minimum the button already reports.
 
    Compare with the paper's DFT ΔΔG‡ and the experimental ratio: is the sign right, the error in
    kcal/mol, and the rank correlation across all pairs. Report the same quantity at the DFT
    geometries too, which separates "wrong structure" from "wrong method". Labelled honestly:
    electronic GFN1 energy, gas phase, against Gibbs energy in the authors' solvent.
-3. **Basin check (secondary):** Sella at GFN1 from the lobile structure. Does it reach the DFT
+3. **Basin check (secondary):** Sella at GFN1 from the labile structure. Does it reach the DFT
    saddle (1 imaginary, bonds within 0.20 Å)? This is the existing prepbench metric.
 
 ## Ground rules for the night
@@ -74,7 +74,7 @@ failure goes into `docs/GAP-EVIDENCE.md`.
   headline numbers until Samuel confirms.
 - `docs/NIGHT-LOG.md` gets a timestamped line per milestone and per failure. Commit on
   `overnight-viewer` after each phase.
-- First action after resume: save a memory recording Samuel's definitions of drawing / lobile TS
+- First action after resume: save a memory recording Samuel's definitions of drawing / labile TS
   structure / DFT TS and the holy-grail claim, so later sessions frame the work the same way.
 
 ## Phase 0 (≈30 min): staging
@@ -103,13 +103,13 @@ New `benchmarks/ts20/extract_si.py`:
   `Molecule` + stereo spec, the same object the editor would send.
 - Run **M0 and M1** (no saddle search) on the 28 existing TSs and the 20 new ones, on garibaldi.
   Record measurements 1 and 2, timing included.
-- Also fix the failing control found tonight. lobile's `sella_ts` from the DFT TS + 0.05 Å keeps
+- Also fix the failing control found tonight. labile's `sella_ts` from the DFT TS + 0.05 Å keeps
   8 of the 17 saddles raw Sella holds; the suspect is SCF restart in a reused tblite calculator.
   It only affects measurement 3. One test job compares a fresh calculator with the reused one;
   then fix `engines/tb.py` / `tsclean.sella_ts`, add a unit test, and rerun measurement 3.
 
 ## Phase 3 (≈3 h): partial-bond FF v0, the specialised minimize
-Built in `src/lobile/tsff.py`, wired as a `/api/ts_minimize` engine choice alongside quick_clean:
+Built in `src/labile/tsff.py`, wired as a `/api/ts_minimize` engine choice alongside quick_clean:
 - Energy:
   - MMFF94 (RDKit) for all non-partial terms, on a Kekulé-rounded graph;
   - plus partial bonds as Morse/harmonic terms, with rest length from Pauling at the drawn order
@@ -142,7 +142,7 @@ into one table: same drawings, same metrics, every method.
 - Draft figures (figure-style skill) in `figures/`:
   1. fidelity per engine (core RMSD strip plot, time on a second axis);
   2. instant ΔE against DFT ΔΔG‡ (parity, sign errors highlighted, experiment as colour);
-  3. an overlay picture of one showcase TS: drawing, lobile structure, DFT TS.
+  3. an overlay picture of one showcase TS: drawing, labile structure, DFT TS.
 - `docs/MORNING.md` (one page):
   - headline numbers;
   - whether the theory holds, and where it fails;

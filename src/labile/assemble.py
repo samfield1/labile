@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from lobile.molecule import Molecule
+from labile.molecule import Molecule
 
 
 def _neighbours(mol: Molecule, i: int, min_order: float = 0.5) -> list[int]:

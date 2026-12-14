@@ -77,7 +77,7 @@ def overlay(ts, name):
     slide_style()
     res = F.load()
     fig, ax = plt.subplots(figsize=(7, 6))
-    F._overlay(ax, res, ts, "oracle", label="lobile", lw=(10.0, 2.4), ref_color="#c4c4c4")
+    F._overlay(ax, res, ts, "oracle", label="labile", lw=(10.0, 2.4), ref_color="#c4c4c4")
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.08), ncol=2, frameon=False, fontsize=15)
     fig.savefig(IMG / name)
     plt.close(fig)
@@ -101,7 +101,7 @@ def pair(paper, step, name):
 
 
 def hero(ts, name):
-    """Title-slide structure: lobile's restrained TS on pure black, forming bonds dotted in gold."""
+    """Title-slide structure: labile's restrained TS on pure black, forming bonds dotted in gold."""
     res = F.load()
     refs = json.loads((F.HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
     el, X = F._xyz(res["oracle"][ts])

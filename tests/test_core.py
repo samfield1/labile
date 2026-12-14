@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from lobile import prep
-from lobile.bonds import Bond, BondTable
-from lobile.engines import xtb
-from lobile.orbitals import OrbitalSet, follow, overlap_matrix, phase_align, track
+from labile import prep
+from labile.bonds import Bond, BondTable
+from labile.engines import xtb
+from labile.orbitals import OrbitalSet, follow, overlap_matrix, phase_align, track
 
 HAS_XTB = shutil.which("xtb") is not None
 needs_xtb = pytest.mark.skipif(not HAS_XTB, reason="xtb not installed")

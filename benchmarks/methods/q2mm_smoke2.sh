@@ -21,5 +21,5 @@ $SCHRODINGER/run python3 ~/claude-jobs/tsbench/q2mm_fld.py $SCHRODINGER/macromod
 cp $SCHRODINGER/mmshare-v7.1/data/atom.typ atom.typ
 $SCHRODINGER/run python3 ~/claude-jobs/q2mm/q2mm/calculate.py -d . -me cyclohexene.mae -mb cyclohexene.mae -p 2>&1 | grep -v -E "WARNING mmat|LMUTIL" | head -30
 grep -i -E "error|Total Energy" cyclohexene.q2mm.log | head -3 || true
-grep -n "lobile smoke" cyclohexene.q2mm.mmo | head -3 || true
+grep -n "labile smoke" cyclohexene.q2mm.mmo | head -3 || true
 $SCHRODINGER/run python3 ~/claude-jobs/q2mm/q2mm/parameters.py -f mm3.fld -a 2>&1 | grep -v -E "WARNING mmat|LMUTIL" | head -8

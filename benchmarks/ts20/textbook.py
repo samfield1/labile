@@ -1,9 +1,9 @@
-"""Textbook drawing -> lobile TS structure, scored against the published DFT TS.
+"""Textbook drawing -> labile TS structure, scored against the published DFT TS.
 
 Terms (docs/NIGHT-PLAN.md):
   textbook drawing   graph + float bond orders (forming/breaking 0.5, delocalised 1.5, the rest
                      rounded) + configuration labels + charge/multiplicity. NO coordinates.
-  lobile TS structure  what the TS-minimize button returns for the drawing: a restrained
+  labile TS structure  what the TS-minimize button returns for the drawing: a restrained
                      minimum shaped like the TS, not a saddle.
   DFT TS             the authors' optimised saddle (the reference).
 
@@ -25,8 +25,8 @@ Engines (the minimize button):
   M0  embed (labels) -> first face-matching conformer -> quick_clean (Pauling-restrained GFN1)
   M1  embed 12 -> face-matching ones scored by GFN1 + restraint energy -> quick_clean best 3 -> keep
       the lowest (tsclean.guided_ts's front half, no saddle search)
-  M0c M0 with the calibrated half-bond lengths (lobile.tsff.ts_length) and k = 30 eV/A^2
-  M2  partial-bond force field (lobile.tsff): MMFF94 + half-bond + approach-angle terms, no QM
+  M0c M0 with the calibrated half-bond lengths (labile.tsff.ts_length) and k = 30 eV/A^2
+  M2  partial-bond force field (labile.tsff): MMFF94 + half-bond + approach-angle terms, no QM
   M3  M2 then <= 80 steps of GFN1 under the calibrated restraints
   M2e M2 on 30 face-matched conformers, keep the lowest GFN1 single point (real-time candidate)
   M4  M2e, then the M3 polish on the best 3; keep the lowest GFN1 energy
@@ -143,14 +143,14 @@ class Drawing:
     breaking: list[tuple[int, int]] = field(default_factory=list)  # the scheme's arrows; the rest form
 
     def molecule(self):
-        from lobile.molecule import Molecule
+        from labile.molecule import Molecule
 
         return Molecule(np.array(self.numbers), np.zeros((len(self.numbers), 3)), dict(self.bonds),
                         self.charge, self.mult)
 
 
 def ref_molecule(ref, base: Path):
-    from lobile.molecule import Molecule
+    from labile.molecule import Molecule
 
     p = Path(ref["xyz"])
     if not p.is_absolute():
@@ -164,8 +164,8 @@ def ref_molecule(ref, base: Path):
 def draw(ref_mol, pairs) -> Drawing:
     """Read the textbook drawing off a reference structure. The coordinates are used here and only
     here, to read bond orders and configuration labels, as a chemist reads them off a figure."""
-    from lobile.embed import stereo_tags
-    from lobile.engines import tb
+    from labile.embed import stereo_tags
+    from labile.engines import tb
 
     r = tb.singlepoint(ref_mol, METHOD)
     bonds = {}
@@ -188,19 +188,19 @@ def draw(ref_mol, pairs) -> Drawing:
 
 
 def _targets(d: Drawing):
-    from lobile.tsclean import pauling_distance
+    from labile.tsclean import pauling_distance
 
     return {p: pauling_distance(d.numbers[p[0]], d.numbers[p[1]], d.bonds[p]) for p in d.pairs}
 
 
 def _targets_cal(d: Drawing):
-    from lobile.tsff import ts_length
+    from labile.tsff import ts_length
 
     return {p: ts_length(d.numbers[p[0]], d.numbers[p[1]]) for p in d.pairs}
 
 
 def _candidates(d: Drawing, n: int, seed: int, targets=None):
-    from lobile.embed import ts_conformers
+    from labile.embed import ts_conformers
 
     confs = ts_conformers(d.molecule(), targets or _targets(d), n=n, seed=seed, stereo=d.stereo,
                           graph=GRAPH)
@@ -212,7 +212,7 @@ def _candidates(d: Drawing, n: int, seed: int, targets=None):
 
 
 def m0(d: Drawing, seed=0xC0FFEE):
-    from lobile import tsclean
+    from labile import tsclean
 
     cands, fm, ncf = _candidates(d, 12, seed)
     mol = d.molecule()
@@ -223,8 +223,8 @@ def m0(d: Drawing, seed=0xC0FFEE):
 
 
 def m1(d: Drawing, seed=0xC0FFEE, n_clean=3):
-    from lobile import tsclean
-    from lobile.engines import tb
+    from labile import tsclean
+    from labile.engines import tb
 
     cands, fm, ncf = _candidates(d, 12, seed)
     mol = d.molecule()
@@ -255,14 +255,14 @@ K_CAL = 30.0  # eV/A^2, three times quick_clean's default: GFN1 pulled 0.5 bonds
 
 
 def _cal_restraints(d: Drawing):
-    from lobile.tsclean import Restraint
+    from labile.tsclean import Restraint
 
     return [Restraint("distance", p, t, K_CAL, "partial-bond") for p, t in _targets_cal(d).items()]
 
 
 def m0c(d: Drawing, seed=0xC0FFEE):
     """M0 with calibrated half-bond lengths (tsff.ts_length) and a stiffer restraint."""
-    from lobile import tsclean
+    from labile import tsclean
 
     cands, fm, ncf = _candidates(d, 12, seed, _targets_cal(d))
     mol = d.molecule()
@@ -274,7 +274,7 @@ def m0c(d: Drawing, seed=0xC0FFEE):
 
 def m2(d: Drawing, seed=0xC0FFEE):
     """Partial-bond force field only: no quantum chemistry."""
-    from lobile import tsff
+    from labile import tsff
 
     cands, fm, ncf = _candidates(d, 12, seed, _targets_cal(d))
     mol = d.molecule()
@@ -292,7 +292,7 @@ def m2(d: Drawing, seed=0xC0FFEE):
 
 def m3(d: Drawing, seed=0xC0FFEE):
     """M2, then a short GFN1 polish under the calibrated restraints."""
-    from lobile import tsclean
+    from labile import tsclean
 
     x, info = m2(d, seed)
     mol = d.molecule()
@@ -304,8 +304,8 @@ def m3(d: Drawing, seed=0xC0FFEE):
 
 def _ff_ensemble(d: Drawing, n: int, seed):
     """FF-minimise up to n face-matched conformers, rank by GFN1 single point (unrestrained)."""
-    from lobile import tsff
-    from lobile.engines import tb
+    from labile import tsff
+    from labile.engines import tb
 
     cands, fm, ncf = _candidates(d, n, seed, _targets_cal(d))
     mol = d.molecule()
@@ -334,7 +334,7 @@ def m2e(d: Drawing, seed=0xC0FFEE):
 
 def m4(d: Drawing, seed=0xC0FFEE, n_polish=3):
     """M2e, then the best n_polish get the M3 polish; keep the lowest GFN1 energy."""
-    from lobile import tsclean
+    from labile import tsclean
 
     ranked, info = _ff_ensemble(d, 30, seed)
     best = None
@@ -351,7 +351,7 @@ def m4(d: Drawing, seed=0xC0FFEE, n_polish=3):
 def m4g(d: Drawing, seed=0xC0FFEE, n_polish=3):
     """M4 with the spectator-topology guard (tsff.topology_changed) on FF candidates and on the
     polished structures; falls back to unguarded if nothing passes. This is what ts_minimize ships."""
-    from lobile import tsclean, tsff
+    from labile import tsclean, tsff
 
     ranked, info = _ff_ensemble(d, 30, seed)
     mol0 = d.molecule()
@@ -433,7 +433,7 @@ def m6(d: Drawing, seed=0xC0FFEE):
 
 
 def oracle2(d: Drawing, x_ref):
-    from lobile import tsclean
+    from labile import tsclean
 
     mol0 = d.molecule()
     mol0.coords = x_ref.copy()
@@ -449,8 +449,8 @@ def m5(d: Drawing, seed=0xC0FFEE, n_keep=8, threads=4, polish_method=METHOD):
     import subprocess
     import tempfile
 
-    from lobile import tsclean
-    from lobile.elements import symbol_of
+    from labile import tsclean
+    from labile.elements import symbol_of
 
     x0, info = m4(d, seed)
     work = Path(tempfile.mkdtemp(prefix="crest-", dir=os.environ.get("CREST_SCRATCH", None)))
@@ -511,7 +511,7 @@ def score(x, x_ref, ref, d: Drawing):
 
 
 def run(label, ref, engine, base):
-    from lobile.engines import tb
+    from labile.engines import tb
 
     out = {"ts": label, "engine": engine, "method": METHOD, "paper": ref.get("paper", ref.get("step")),
            "charge": int(ref.get("charge", 0)), "mult": int(ref.get("mult", 1))}
@@ -529,7 +529,7 @@ def run(label, ref, engine, base):
             # CEILING, not an engine: M0c's restrained relax started from the DFT TS itself. Says
             # whether the restrained surface has its minimum at the DFT TS, i.e. whether the
             # button's target is right independent of finding the basin.
-            from lobile import tsclean
+            from labile import tsclean
 
             mol0 = d.molecule()
             mol0.coords = x_ref.copy()
