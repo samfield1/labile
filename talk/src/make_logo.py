@@ -77,11 +77,16 @@ r_c, r_h, bw = 26 * S, 15 * S, 10 * S
 subs = []
 for x, sgn in zip(cxs, (-1, 1)):
     for v in (-1, 1):
-        subs.append(((x, cy), (x + sgn * int(0.55 * dx) + v * int(0.35 * skew), cy + v * int(0.75 * pd))))
+        subs.append(((x, cy), (x + sgn * int(0.62 * dx) - v * int(0.55 * skew), cy + v * int(0.55 * pd))))  # in-plane: depth runs along (-skew, +pd)
 for a_, b_ in subs:
     d.line([a_, b_], fill=INK, width=bw)
     d.ellipse([b_[0] - r_h, b_[1] - r_h, b_[0] + r_h, b_[1] + r_h], fill=(245, 245, 245), outline=INK, width=3 * S)
 d.line([(cxs[0], cy), (cxs[1], cy)], fill=INK, width=bw)
+# second line of the C=C, offset in the plane toward the back and inset from the atoms
+n = np.hypot(skew, pd)
+ox, oy = 0.6 * pd * skew / n, -0.6 * pd * pd / n
+inset = 0.28 * (cxs[1] - cxs[0])
+d.line([(cxs[0] + inset + ox, cy + oy), (cxs[1] - inset + ox, cy + oy)], fill=INK, width=bw)
 for x in cxs:
     d.ellipse([x - r_c, cy - r_c, x + r_c, cy + r_c], fill=(70, 70, 70), outline=INK, width=3 * S)
 
