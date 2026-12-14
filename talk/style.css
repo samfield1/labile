@@ -112,3 +112,11 @@ html.on-dark .reveal .slide-number { display: none !important; }
 .reveal table.score tfoot td { border-top: 2px solid #000; font-weight: bold; font-size: 24px; padding-top: 10px; text-align: center; }
 .reveal table.score tfoot td:first-child { text-align: left; }
 .reveal table.score tfoot td.best { font-size: 34px; }
+
+/* hoverable structures: a figure box (.overlay/.stack) with absolutely placed <img class="hov"> */
+.reveal .overlay { position: absolute; left: 50%; transform: translateX(-50%); }
+.reveal .overlay > img { position: absolute; margin: 0; max-width: none; }
+.reveal img.hov { transition: transform .18s ease, filter .18s ease; transform-origin: 50% 50%; }
+.reveal .overlay > img.hov:hover, .reveal img.hov.solo:hover {
+  transform: scale(1.06); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .18)); }
+.reveal img.gsts { display: block; height: 285px; margin: 0 auto 6px auto; }

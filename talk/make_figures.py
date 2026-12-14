@@ -56,6 +56,9 @@ DOMINO = {"sm": ["131", "793245"], "ts_kin": ["793247", "793298"], "ts_thermo": 
           "p_kin": ["176", "218"], "p_thermo": ["220", "262"]}
 
 
+SCHEME = {"sm": ["793305", "793372"], "product": ["793255"], "rest": []}  # top-level ids in domino_michael_scheme.cdxml
+
+
 def chemdraw_pieces():
     """Render the domino-Michael structures and the general scheme with ChemDraw -> talk/img/cd/*.png.
     Needs Windows ChemDraw; the PNGs are committed so the deck rebuilds without it."""
@@ -67,6 +70,9 @@ def chemdraw_pieces():
     with tempfile.TemporaryDirectory() as d:
         for name, p in CD.split(HERE / "src" / "domino_michael_ts.cdxml", DOMINO, Path(d)).items():
             CD.render(p, out / f"{name}.png")
+        for name, p in CD.split_canvas(HERE / "src" / "domino_michael_scheme.cdxml", SCHEME, Path(d)).items():
+            CD.render(p, out / f"scheme_{name}.png")
+            CD.crop_to_marks(out / f"scheme_{name}.png")
     CD.render(HERE / "src" / "domino_michael_scheme.cdxml", IMG / "domino_scheme.png")
 
 
@@ -90,10 +96,12 @@ def domino_hill():
     ax.text(xa + 0.012, (hk + ht) / 2, "ΔΔG‡", va="center", ha="left", fontsize=17)
     cd = IMG / "cd"
     z = 0.25  # one zoom for every structure, so they keep ChemDraw's relative scale
+    abs_ = {}
 
     def put(name, xy, align):
         im = np.asarray(Image.open(cd / f"{name}.png").convert("RGBA"))
-        ax.add_artist(AnnotationBbox(OffsetImage(im, zoom=z), xy, frameon=False, box_alignment=align, zorder=5))
+        abs_[name] = ax.add_artist(AnnotationBbox(OffsetImage(im, zoom=z), xy, frameon=False, box_alignment=align,
+                                                  zorder=5))
     put("sm", (0.06, 0.06), (0.5, 0.0))
     put("ts_kin", (0.37, hk + 0.08), (0.5, 0.0))
     put("ts_thermo", (0.63, ht + 0.08), (0.5, 0.0))
@@ -105,8 +113,61 @@ def domino_hill():
     ax.set_ylabel("energy", fontsize=16)
     ax.set_ylim(-2.25, 2.3)
     ax.set_xlim(-0.07, 1.25)
-    fig.savefig(IMG / "domino_hill.png")
+    # The structures go on the slide as separate <img>s (hover); the PNG carries only the curves. Fix the frame
+    # (no tight bbox) so figure fractions map straight onto the slide box.
+    fig.subplots_adjust(left=0.035, right=0.995, bottom=0.01, top=0.99)
+    fig.canvas.draw()
+    W, H = fig.bbox.width, fig.bbox.height
+    boxes = {"curves": (0.0, 0.0, 1.0, 1.0)}  # (left, top, right, bottom) in figure fractions, y down
+    for name, ab in abs_.items():
+        e = ab.get_window_extent(fig.canvas.get_renderer())
+        boxes[name] = (e.x0 / W, 1 - e.y1 / H, e.x1 / W, 1 - e.y0 / H)
+        ab.remove()
+    fig.savefig(IMG / "domino_hill.png", bbox_inches=None)
     plt.close(fig)
+    L, T = min(b[0] for b in boxes.values()), min(b[1] for b in boxes.values())
+    R, B = max(b[2] for b in boxes.values()), max(b[3] for b in boxes.values())
+    layout = {n: {"left": (b[0] - L) / (R - L), "top": (b[1] - T) / (B - T), "width": (b[2] - b[0]) / (R - L),
+                  "height": (b[3] - b[1]) / (B - T)} for n, b in boxes.items()}
+    _domino_html(layout, (R - L) * W / ((B - T) * H))
+
+
+def _domino_html(layout, aspect, html=HERE / "index.html", height=452, top=224):
+    """Write slide 2's figure block (between the domino markers in index.html): curves PNG plus one hoverable <img>
+    per structure, and the general scheme split into hoverable SM/product layers over the reagents."""
+    def pct(v):
+        return f"{100 * v:.3f}%"
+    c = layout.pop("curves")
+    imgs = "\n".join(f'    <img class="hov" src="img/cd/{n}.png" alt="{n}" style="left:{pct(d["left"])}; top:{pct(d["top"])}; '
+                     f'width:{pct(d["width"])}">' for n, d in layout.items())
+    curves = (f'<img class="curves" src="img/domino_hill.png" style="left:{pct(c["left"])}; top:{pct(c["top"])}; '
+              f'width:{pct(c["width"])}; height:{pct(c["height"])}" alt="energy diagram: the kinetic TS is lower and gives '
+              'the less stable product; the thermal TS is higher and gives the more stable product">')
+    from PIL import Image
+    full = Image.open(IMG / "cd" / "scheme_rest.png").size  # every layer shares this canvas (split_canvas)
+    layers = []
+    for n, alt in (("rest", "reagents: HCO2Et, KOtBu; then Ph3CO(CH2)2CHO, DBU"), ("sm", "(+)-dihydrocarvone"),
+                   ("product", "bicyclic aldol product")):
+        im = Image.open(IMG / "cd" / f"scheme_{n}.png").convert("RGBA")
+        sx, sy = full[0] / im.width, full[1] / im.height  # layers can differ by a few px; map onto one canvas
+        x0, y0, x1, y1 = im.getbbox()
+        im.crop((x0, y0, x1, y1)).save(IMG / "cd" / f"scheme_{n}_crop.png")
+        cls = ' class="hov"' if n != "rest" else ""
+        layers.append(f'    <img{cls} src="img/cd/scheme_{n}_crop.png" alt="{alt}" style="left:{pct(x0 * sx / full[0])}; '
+                      f'top:{pct(y0 * sy / full[1])}; width:{pct((x1 - x0) * sx / full[0])}">')
+    layers = "\n".join(layers)
+    block = f"""<!-- domino:begin (generated by make_figures.domino_hill) -->
+  <div class="overlay" style="top:90px; height:136px; aspect-ratio:{full[0] / full[1]:.4f}">
+{layers}
+  </div>
+  <div class="overlay" style="top:{top}px; height:{height}px; aspect-ratio:{aspect:.4f}">
+    {curves}
+{imgs}
+  </div>
+  <!-- domino:end -->"""
+    import re
+    text = html.read_text()
+    html.write_text(re.sub(r"<!-- domino:begin.*?<!-- domino:end -->", lambda m: block, text, flags=re.S))
 
 
 def saddles():
@@ -160,9 +221,8 @@ def pair(paper, step, name):
     plt.close(fig)
 
 
-def hero(ts, name, view=HERE / "src" / "hero_view.xyz", size=(1600, 1600)):
-    """Title-slide structure: labile's restrained TS in CYLview's HoukMol style (talk/houkmol.py), forming
-    bonds dashed with their lengths; GFN2-xTB Wiberg orders of 1.3-1.7 get a dashed second line (~1.5)."""
+def _da_view(ts, view):
+    """The DA TS in the hero view: elements, coords, forming pairs, the six ring atoms, view-frame coords."""
     import houkmol as H
     res = F.load()
     refs = json.loads((F.HERE.parents[1] / "data" / "ts20" / "all" / "refs.json").read_text())
@@ -176,16 +236,54 @@ def hero(ts, name, view=HERE / "src" / "hero_view.xyz", size=(1600, 1600)):
     else:
         R = H.view_matrix(X, diene, phile, (diene[3], diene[0]), *view)
         Q = (X - X.mean(0)) @ R.T
+    return el, X, pairs, diene + phile, Q
+
+
+def _houk(el, X, Q, pairs, ring, name, size, bounds=None, labels=True):
+    import houkmol as H
     D = np.linalg.norm(X[:, None] - X[None], axis=-1)
     cov = np.array([H.TABLE[e][1] for e in el])
     bonds = [(i, j) for i in range(len(el)) for j in range(i + 1, len(el))
              if D[i, j] < 1.15 * (cov[i] + cov[j]) and (i, j) not in pairs]
     w = H.wiberg(el, X)
     deloc = {b for b in bonds if H.DELOC_LO <= w.get(b, 0) <= H.DELOC_HI}
-    pov, to_px, P = H.scene(el, Q, bonds, pairs, deloc, diene + phile, size=size)
+    pov, to_px, P = H.scene(el, Q, bonds, pairs, deloc, ring, size=size, bounds=bounds)
     H.render(pov, IMG / name, size)
-    items = [(f"{D[i, j]:.2f}", H.label_spot(P, el, bonds, (i, j), to_px)) for i, j in pairs]
-    H.label(IMG / name, items)
+    if labels and pairs:
+        H.label(IMG / name, [(f"{D[i, j]:.2f}", H.label_spot(P, el, bonds, (i, j), to_px)) for i, j in pairs])
+
+
+def hero(ts, name, view=HERE / "src" / "hero_view.xyz", size=(1600, 1600)):
+    """Title-slide structure: labile's restrained TS in CYLview's HoukMol style (talk/houkmol.py), forming
+    bonds dashed with their lengths; GFN2-xTB Wiberg orders of 1.3-1.7 get a dashed second line (~1.5)."""
+    el, X, pairs, ring, Q = _da_view(ts, view)
+    _houk(el, X, Q, pairs, ring, name, size)
+
+
+def gs_ts(ts="DA-cp-acrolein-endo", view=HERE / "src" / "hero_view.xyz", size=(1200, 1000), tilt=(-30, 0)):
+    """Slide 3: the endo cycloadduct (GFN2-xTB minimum, talk/src/da_endo_product_gfn2.xyz) and the TS, same view
+    and same scale. The product is fitted onto the TS's heavy atoms in the view frame (same atom order)."""
+    el, X, pairs, ring, Q = _da_view(ts, view)
+    L = [ln.split() for ln in (HERE / "src" / "da_endo_product_gfn2.xyz").read_text().splitlines()[2:] if ln.strip()]
+    assert [x[0] for x in L] == el, "product atom order must match the TS"
+    Xp = np.array([[float(v) for v in x[1:4]] for x in L])
+    hv = [i for i, e in enumerate(el) if e != "H"]
+    a, b = Xp[hv] - Xp[hv].mean(0), Q[hv] - Q[hv].mean(0)
+    u, _, vt = np.linalg.svd(a.T @ b)
+    Rm = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ vt))]) @ vt
+    Qp = (Xp - Xp[hv].mean(0)) @ Rm + Q[hv].mean(0)
+    if tilt:  # same extra rotation for both, about screen x then y (degrees)
+        ax_, ay_ = np.radians(tilt)
+        Rx = np.array([[1, 0, 0], [0, np.cos(ax_), -np.sin(ax_)], [0, np.sin(ax_), np.cos(ax_)]])
+        Ry = np.array([[np.cos(ay_), 0, np.sin(ay_)], [0, 1, 0], [-np.sin(ay_), 0, np.cos(ay_)]])
+        Q, Qp = Q @ (Ry @ Rx).T, Qp @ (Ry @ Rx).T
+    span = np.max([np.ptp(Q[:, :2], 0), np.ptp(Qp[:, :2], 0)], 0)  # one scale for both, each centred on itself
+
+    def box(q):
+        c = (q[:, :2].min(0) + q[:, :2].max(0)) / 2
+        return c - span / 2, c + span / 2
+    _houk(el, Xp, Qp, [], ring, "gs_da.png", size, box(Qp))
+    _houk(el, X, Q, pairs, ring, "ts_da.png", size, box(Q), labels=False)
 
 
 def stamp_versions(html=HERE / "index.html"):
@@ -203,6 +301,7 @@ def stamp_versions(html=HERE / "index.html"):
 
 if __name__ == "__main__":
     hero("DA-cp-acrolein-endo", "hero_da.png")
+    gs_ts()
     hill()
     domino_hill()
     saddles()

@@ -59,10 +59,12 @@ def _dashes(a, b, r, rgb):
     return out
 
 
-def scene(el, Q, bonds, ts_bonds, deloc, ring, bg=(1, 1, 1), ts_rgb=(0, 0, 0), size=(1600, 1600), pad=0.7):
-    """POV source. Q: (n,3) view-frame coordinates, x right, y up, z toward the viewer."""
+def scene(el, Q, bonds, ts_bonds, deloc, ring, bg=(1, 1, 1), ts_rgb=(0, 0, 0), size=(1600, 1600), pad=0.7,
+          bounds=None):
+    """POV source. Q: (n,3) view-frame coordinates, x right, y up, z toward the viewer. `bounds` = (lo, hi) in
+    view x/y (Å) fixes the frame, so several structures render at one scale."""
     P = Q * np.array([1, 1, -1])  # POV is left-handed; CYLview writes -z
-    lo, hi = P[:, :2].min(0) - pad, P[:, :2].max(0) + pad
+    lo, hi = (P[:, :2].min(0) - pad, P[:, :2].max(0) + pad) if bounds is None else (np.asarray(bounds[0]) - pad, np.asarray(bounds[1]) + pad)
     c = (lo + hi) / 2
     w, h = hi - lo
     W, H = size
@@ -73,7 +75,7 @@ def scene(el, Q, bonds, ts_bonds, deloc, ring, bg=(1, 1, 1), ts_rgb=(0, 0, 0), s
     P = P - np.array([c[0], c[1], 0])
     L = [f"camera{{orthographic location <0,0,-100> look_at <0,0,0> right x*{w:.5f} up y*{h:.5f}}}",
          f"light_source{{<{2 * P[:, 0].min():.5f},{2 * P[:, 1].max():.5f},{P[:, 2].min() - 10:.5f}> color rgb<1,1,1>}}",
-         f"background{{color rgb<{bg[0]:.2f},{bg[1]:.2f},{bg[2]:.2f}>}}",
+         f"background{{color rgbt<{bg[0]:.2f},{bg[1]:.2f},{bg[2]:.2f},1>}}"  # transparent: +UA,
          "#declare F_normal = finish{" + " ".join(f"{k} {v:.3f}" for k, v in FINISH.items()) + "}",
          "#declare F_flat = finish{specular 0.001 roughness 0.020 diffuse 0.800 ambient 0.800}"]
     qt = Q_SIZE / 1000.0
@@ -114,7 +116,7 @@ def render(pov: str, out: Path, size=(1600, 1600)):
         src = Path(d) / "scene.pov"
         src.write_text(pov)
         subprocess.run([povray_exe(), f"+I{src}", f"+O{Path(d) / 'out.png'}", f"+W{size[0]}", f"+H{size[1]}",
-                        "+A0.1", "+AM2", "+R3", "-D", "+FN", "+Q11"], check=True, capture_output=True, cwd=d)
+                        "+A0.1", "+AM2", "+R3", "-D", "+FN", "+Q11", "+UA"], check=True, capture_output=True, cwd=d)
         shutil.copy(Path(d) / "out.png", out)
 
 
@@ -145,7 +147,7 @@ def label_spot(P, el, bonds, pair, to_px, r_text=0.32):
 
 def label(png: Path, items, font_px=62, color=(0, 0, 0)):
     """items: [(text, (px, py))]. CYLview labels are plain black Arial; DejaVu Sans stands in."""
-    im = Image.open(png).convert("RGB")
+    im = Image.open(png).convert("RGBA")
     dr = ImageDraw.Draw(im)
     try:
         f = ImageFont.truetype("DejaVuSans.ttf", font_px)
