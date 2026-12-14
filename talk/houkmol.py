@@ -31,7 +31,7 @@ TABLE = {"H": ((1.0, 1.0, 1.0), 0.40), "C": ((0.75, 0.75, 0.75), 0.77), "N": ((0
          "O": ((1.0, 0.0, 0.0), 0.73), "F": ((0.0, 1.0, 0.0), 0.72), "S": ((1.0, 1.0, 0.0), 1.02)}
 B_THICK = 0.09          # bond_thickness 2 ("Thin")
 Q_SIZE = 5              # quadrant thickness setting
-FINISH = dict(specular=0.4, roughness=0.02, diffuse=0.5, ambient=0.6)  # Plastic + quadrants
+FINISH = {"specular": 0.4, "roughness": 0.02, "diffuse": 0.5, "ambient": 0.6}  # Plastic + quadrants
 
 
 def povray_exe() -> str:
@@ -100,7 +100,7 @@ def scene(el, Q, bonds, ts_bonds, deloc, ring, bg=(1, 1, 1), ts_rgb=(0, 0, 0), s
             L += _dashes(a + off + (b - a) * 0.2, b + off - (b - a) * 0.2, 0.45 * B_THICK, (0, 0, 0))
     for i, j in ts_bonds:
         L += _dashes(P[i], P[j], 0.45 * B_THICK, ts_rgb)
-    to_px = lambda p: ((p[0] / w + 0.5) * W, (0.5 - p[1] / h) * H)  # noqa: E731
+    to_px = lambda p: ((p[0] / w + 0.5) * W, (0.5 - p[1] / h) * H)
     return "\n".join(L) + "\n", to_px, P
 
 
