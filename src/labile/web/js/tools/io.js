@@ -1,6 +1,9 @@
-// Files: open (button or drag-drop onto the viewport), export, and the bundled examples
+// Files: open (button or drag-drop onto the viewport), save inputs for ORCA / Gaussian / xyz
+// (export.js), and the bundled examples
 // (web/examples/*.json, built by examples/*/build.py) with their citation.
 import { h, row, btn, download } from './util.js';
+import { ELEMENTS } from '../core.js';
+import { DEFAULTS, isTS, orcaInput, gaussianInput, xyzBlock, safeName, zip } from '../export.js';
 
 export function mount(ctx, body) {
   const { core, post, ui, viewer } = ctx;
@@ -20,14 +23,100 @@ export function mount(ctx, body) {
   vp.addEventListener('dragover', (e) => e.preventDefault());
   vp.addEventListener('drop', async (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openText(f.name, await f.text()); });
 
-  const fmt = h('select', {}, ...['xyz', 'mol', 'molden', 'xtb', 'orca', 'gaussian'].map((f) => h('option', { value: f }, f)));
-  const exp = async () => {
-    try {
-      const text = await post('/api/export', { molecule: core.toJSON(), fmt: fmt.value, restraints: core.restraints, method: core.method });
-      const ext = { xtb: 'inp', orca: 'inp', gaussian: 'gjf' }[fmt.value] || fmt.value;
-      download(`labile.${ext}`, text);
-    } catch (e) { ui.error(e); }
+  // ---- Save: input files for the DFT engines (export.js) ---------------------------------------
+  const SKEY = 'labile.export.v1';
+  const opts = { engine: 'orca', scope: 'current', orca: { ...DEFAULTS.orca }, gaussian: { ...DEFAULTS.gaussian } };
+  try { const o = JSON.parse(localStorage.getItem(SKEY)); if (o) for (const k of Object.keys(opts)) if (o[k] !== undefined) opts[k] = typeof opts[k] === 'object' ? { ...opts[k], ...o[k] } : o[k]; } catch { /* defaults */ }
+  const keep = () => localStorage.setItem(SKEY, JSON.stringify(opts));
+
+  const engine = h('select', {}, h('option', { value: 'orca' }, 'ORCA'), h('option', { value: 'gaussian' }, 'Gaussian'), h('option', { value: 'xyz' }, 'xyz'));
+  const scope = h('select', {}, h('option', { value: 'current' }, 'this structure'), h('option', { value: 'all' }, 'all snapshots'));
+  engine.value = opts.engine; scope.value = opts.scope;
+  const summary = h('div', { class: 'muted' });
+  const settings = h('div');
+
+  const field = (eng, key, label, attrs = {}) => {
+    const inp = h('input', { type: 'text', value: opts[eng][key], ...attrs });
+    inp.onchange = () => { opts[eng][key] = inp.value.trim() || DEFAULTS[eng][key]; inp.value = opts[eng][key]; keep(); describe(); };
+    return h('label', { class: 'muted' }, label, inp);
   };
+  function renderSettings() {
+    const e = engine.value;
+    if (e === 'xyz') { settings.replaceChildren(); return; }
+    settings.replaceChildren(
+      row(field(e, 'method', 'method', { style: 'width:150px' })),
+      row(field(e, 'nprocs', 'cores', { style: 'width:40px' }),
+        e === 'orca' ? field(e, 'maxcore', 'MB/core', { style: 'width:60px' }) : field(e, 'mem', 'memory', { style: 'width:60px' })),
+      row(btn('Defaults', () => { opts[e] = { ...DEFAULTS[e] }; keep(); renderSettings(); describe(); }, 'restore the default method and resources')));
+  }
+
+  const electrons = (m) => m.atoms.reduce((n, a) => n + (ELEMENTS[a.el]?.z ?? 0), 0) - m.charge;
+  const parityOk = (m) => (electrons(m) + m.mult - 1) % 2 === 0;
+  // what will be written for the structure on screen, so nothing about the job is a surprise
+  function describe() {
+    const m = core.mol;
+    if (!m.atoms.length) { summary.textContent = 'nothing on screen'; return; }
+    const solv = core.solvent ? (engine.value === 'orca' ? `CPCM ${core.solvent}` : `SMD ${core.solvent}`) : 'gas phase';
+    const kind = isTS(m) ? `TS guess → ${engine.value === 'orca' ? 'OptTS' : 'opt=ts'} Freq` : 'minimum → Opt Freq';
+    const parts = engine.value === 'xyz' ? [`${m.atoms.length} atoms`] : [kind, opts[engine.value].method, solv, `charge ${m.charge}, mult ${m.mult}`];
+    summary.replaceChildren(parts.join(' · '), parityOk(m) ? '' : h('div', { class: 'warn' }, 'charge/multiplicity parity mismatch: fix before running'));
+  }
+  core.on('change', describe);
+  engine.onchange = () => { opts.engine = engine.value; keep(); renderSettings(); describe(); };
+  scope.onchange = () => { opts.scope = scope.value; keep(); };
+
+  // {name, mol} for every structure being saved
+  function structures() {
+    const st = ctx.snapshotState?.() || { snaps: [], current: -1, edited: false };
+    if (scope.value === 'all') {
+      if (!st.snaps.length) throw new Error('no snapshots to save');
+      return st.snaps.map((s) => ({ name: safeName(s.name), mol: s.mol, energy: s.energy, method: s.method }));
+    }
+    if (!core.mol.atoms.length) throw new Error('nothing on screen to save');
+    const snap = st.current >= 0 && !st.edited ? st.snaps[st.current] : null;
+    return [{ name: safeName(snap?.name || ctx.session?.active?.name || core.mol.title), mol: core.toJSON() }];
+  }
+  function files() {
+    const list = structures();
+    const e = engine.value;
+    if (e === 'xyz') {
+      const text = list.map((s) => xyzBlock(s.mol, s.energy != null ? `${s.name}  E=${s.energy.toFixed(8)} Eh [${s.method}]` : s.name)).join('');
+      const base = list.length > 1 ? safeName(ctx.session?.active?.name) : list[0].name;
+      return { name: `${base}.xyz`, text, list };
+    }
+    const seen = {};
+    const out = list.map((s) => {
+      const n = seen[s.name] = (seen[s.name] || 0) + 1; // repeated snapshot names stay distinct
+      const name = n > 1 ? `${s.name}_${n}` : s.name;
+      const o = { ...opts[e], name, solvent: core.solvent };
+      return { name: `${name}.${e === 'orca' ? 'inp' : 'gjf'}`, text: e === 'orca' ? orcaInput(s.mol, o) : gaussianInput(s.mol, o), mol: s.mol };
+    });
+    return out.length === 1 ? { ...out[0], list } : { name: `${safeName(ctx.session?.active?.name)}_${e}.zip`, files: out, list };
+  }
+  function save() {
+    try {
+      const f = files();
+      const bad = f.list.filter((s) => !parityOk(s.mol)).map((s) => s.name);
+      if (bad.length && !confirm(`Charge/multiplicity parity mismatch in ${bad.join(', ')}. Save anyway?`)) return;
+      download(f.name, f.files ? zip(f.files) : f.text);
+      ui.status(`saved ${f.name}${f.files ? ` (${f.files.length} inputs)` : ''}`);
+    } catch (e) { ui.error(e); }
+  }
+  function preview() {
+    try {
+      const f = files();
+      const text = f.files ? f.files.map((x) => `==> ${x.name} <==\n${x.text}`).join('\n') : f.text;
+      const m = document.getElementById('modal');
+      m.replaceChildren(h('h3', {}, f.name), h('textarea', { readonly: true, spellcheck: 'false', class: 'mono', style: 'width:640px;height:420px;white-space:pre' }, text),
+        row(btn('Close', () => m.classList.add('hidden')), btn('Save', () => { m.classList.add('hidden'); save(); })));
+      m.classList.remove('hidden');
+    } catch (e) { ui.error(e); }
+  }
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+  });
+  renderSettings(); describe();
+
   const exSel = h('select', { style: 'flex:1' }, h('option', { value: '' }, 'examples…'));
   const exMeta = h('div', { class: 'ex-meta' });
   fetch('/static/examples/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((list) => {
@@ -42,7 +131,10 @@ export function mount(ctx, body) {
   body.append(
     row(btn('Open file…', () => file.click()), h('label', { class: 'muted' }, 'xyz charge', charge), file),
     h('div', { class: 'muted' }, 'or drop a file on the viewport'),
-    row(fmt, btn('Export', exp)),
+    h('div', { class: 'sub' }, 'Save for DFT'),
+    row(engine, scope, btn('Save', save, 'download the input (Ctrl+S)'), btn('Preview', preview)),
+    summary, settings,
+    h('div', { class: 'sub' }, 'Examples'),
     row(exSel), exMeta,
   );
 }

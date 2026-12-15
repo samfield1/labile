@@ -114,9 +114,6 @@ def export(body: dict):
         from rdkit import Chem
 
         return PlainTextResponse(Chem.MolToMolBlock(m.to_rdkit()))
-    if fmt == "xtb":
-        rs = _restraints(body.get("restraints")) + tsclean.partial_bond_restraints(m)
-        return PlainTextResponse(xtb_input(m, rs))
     if fmt == "molden":
         r = tb.singlepoint(m, body.get("method", "GFN1-xTB"))
         p = RUNS / f"export-{int(time.time() * 1000)}.molden"
@@ -124,10 +121,6 @@ def export(body: dict):
         basis.write_molden(p, m.numbers, m.coords, r.coefficients, r.orbital_energies,
                            r.occupations, title=f"labile {r.method}")
         return PlainTextResponse(p.read_text())
-    if fmt == "orca":
-        return PlainTextResponse(orca_input(m, _restraints(body.get("restraints"))))
-    if fmt == "gaussian":
-        return PlainTextResponse(gaussian_input(m))
     raise HTTPException(400, f"unknown export format {fmt}")
 
 
@@ -139,24 +132,6 @@ def xtb_input(m: Molecule, rs: list[tsclean.Restraint]) -> str:
         lines.append(f"  {r.kind}: {a}, {r.target:.4f}")
     lines += ["$end", f"$chrg {m.charge}", f"$spin {m.uhf}", "$end"]
     return "\n".join(lines) + "\n"
-
-
-def orca_input(m: Molecule, rs) -> str:
-    out = ["! r2SCAN-3c OptTS Freq", "%geom", "  Calc_Hess true", "end",
-           f"* xyz {m.charge} {m.mult}"]
-    for s, c in zip(m.symbols, m.coords):
-        out.append(f"  {s:<2} {c[0]:12.6f} {c[1]:12.6f} {c[2]:12.6f}")
-    out.append("*")
-    return "\n".join(out) + "\n"
-
-
-def gaussian_input(m: Molecule) -> str:
-    out = ["%nprocshared=8", "%mem=16GB", "# wb97xd/def2svp opt=(ts,calcfc,noeigentest) freq", "",
-           "labile TS guess", "", f"{m.charge} {m.mult}"]
-    for s, c in zip(m.symbols, m.coords):
-        out.append(f" {s:<2} {c[0]:12.6f} {c[1]:12.6f} {c[2]:12.6f}")
-    out.append("")
-    return "\n".join(out) + "\n"
 
 
 @app.post("/api/addh")

@@ -75,3 +75,4 @@ details.more > summary { cursor: pointer; opacity: 0.8; margin-bottom: 4px; }
 .ex-note { margin-top: 3px; opacity: 0.85; font-style: italic; }
 #sessionbar select { max-width: 220px; }
 button.danger { background: #7a2630; border-color: #b33a47; color: #fff; }
+.sub { margin: 8px 0 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #8a93a3; }
