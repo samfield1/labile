@@ -1,7 +1,8 @@
-"""Build labile's default example: cyclopentadiene + maleic anhydride, endo vs exo.
+"""Build labile's default example: furan + maleic anhydride, endo vs exo.
 
 The textbook case of kinetic vs thermodynamic control: the endo adduct forms faster, the exo
-adduct is the more stable one. Five structures: the reactant complex, the endo and exo TSs and
+adduct is the more stable one. Furan rather than cyclopentadiene because Cp + MA is so
+exothermic that at this level both restrained TSs score below the reactant complex. Five structures: the reactant complex, the endo and exo TSs and
 the two adducts. Every structure goes through the app's own path (server._run_job: 'ffmin' then
 'gfnts'), so stored energies carry the app's method label. Each TS is built from its own adduct
 (the two new C-C bonds become 0.5, the diene and dienophile bonds 1.5); the reactant complex is
@@ -26,8 +27,14 @@ from labile import server
 from labile.molecule import Molecule, from_smiles
 
 OUT = Path(__file__).resolve().parents[2] / "src" / "labile" / "web" / "examples" / "diels_alder.json"
-META = json.loads((OUT).read_text())["meta"] if OUT.exists() else {}  # citation and note, edited by hand
-ADDUCT = "O=C1OC(=O)C2C1C1C=CC2C1"  # 5-norbornene-2,3-dicarboxylic anhydride, stereo enumerated below
+META = {
+    "rxn": "Diels–Alder: furan + maleic anhydride, endo (kinetic) vs exo (thermodynamic)",
+    "title": "Rulíšek, L. et al. An Experimental and Theoretical Study of Stereoselectivity of Furan–Maleic Anhydride and Furan–Maleimide Diels–Alder Reactions",
+    "journal": "J. Org. Chem.", "year": 2005, "doi": "10.1021/jo050759z",
+    "note": "GFN2//GFN1 restrained puts the endo TS 0.4 kcal/mol below exo and the exo adduct 0.8 below endo, the experimental pattern. The +3 kcal/mol barrier over the reactant complex is far too low; trust the gaps, not the barrier.",
+}
+# The adduct, 7-oxanorbornene-2,3-dicarboxylic anhydride; stereo is enumerated below.
+ADDUCT = "O=C1OC(=O)C2C1C1C=CC2O1"
 SEEDS = (11, 23, 37)
 KCAL = 627.509474
 
@@ -45,8 +52,12 @@ def relax(mol: Molecule) -> tuple[Molecule, dict]:
 
 
 def frame(rd: Chem.Mol) -> dict[str, int]:
-    """Norbornene atom roles: c1/c4 bridgeheads, c2/c3 anhydride carbons, c5=c6 alkene, c7 CH2."""
-    c7 = next(a.GetIdx() for a in rd.GetAtoms() if a.GetSymbol() == "C" and a.GetTotalNumHs(includeNeighbors=True) == 2)
+    """Norbornene atom roles: c1/c4 bridgeheads, c2/c3 anhydride carbons, c5=c6 alkene, c7 the
+    one-atom bridge (CH2 from cyclopentadiene, O from furan: the ring O not in the anhydride)."""
+    c7 = next(a.GetIdx() for a in rd.GetAtoms() if a.IsInRing() and (
+        (a.GetSymbol() == "C" and a.GetTotalNumHs(includeNeighbors=True) == 2) or
+        (a.GetSymbol() == "O" and all(n.GetSymbol() == "C" and n.GetTotalNumHs(includeNeighbors=True) == 1
+                                      for n in a.GetNeighbors()))))
     c1, c4 = (n.GetIdx() for n in rd.GetAtomWithIdx(c7).GetNeighbors() if n.GetSymbol() == "C")
     def alkene(b):
         return next(n.GetIdx() for n in rd.GetAtomWithIdx(b).GetNeighbors()
@@ -75,9 +86,13 @@ def adducts() -> dict[str, str]:
         e = AllChem.MMFFGetMoleculeForceField(m, AllChem.MMFFGetMoleculeProperties(m)).CalcEnergy()
         x = m.GetConformer().GetPositions()
         f = frame(m)
-        base = x[[f["c1"], f["c4"]]].mean(0)
-        anh = x[[f["c2"], f["c3"]]].mean(0) - base
-        kind = "endo" if anh @ (x[[f["c5"], f["c6"]]].mean(0) - base) < anh @ (x[f["c7"]] - base) else "exo"
+        ring = set(f.values())
+        co = [n.GetIdx() for c in ("c2", "c3") for n in m.GetAtomWithIdx(f[c]).GetNeighbors()
+              if n.GetAtomicNum() == 6 and n.GetIdx() not in ring]
+        base = x[[f["c2"], f["c3"]]].mean(0)
+        anh = x[co].mean(0) - base        # which face the anhydride carbonyls sit on
+        alk = x[[f["c5"], f["c6"]]].mean(0) - base
+        kind = "endo" if anh @ alk > anh @ (x[f["c7"]] - base) else "exo"
         if kind not in best or e < best[kind][0]:
             best[kind] = (e, smi)
     assert set(best) == {"endo", "exo"}, best
@@ -158,9 +173,8 @@ def main() -> None:
     e0 = entries[0]["energy"]
     for e in entries:
         print(f"  {e['name']:20s} {KCAL * (e['energy'] - e0):+7.1f} kcal/mol  [{e['method']}]")
-    # Reference row is the reactant complex (first entry). Note: at this level both restrained TSs
-    # score below it, so only the TS-TS gap and the adduct gap mean anything (see META["note"]).
-    OUT.write_text(json.dumps({"title": "Cyclopentadiene + maleic anhydride: endo (kinetic) vs exo (thermodynamic)",
+    # Reference row is the reactant complex (first entry).
+    OUT.write_text(json.dumps({"title": "Furan + maleic anhydride: endo (kinetic) vs exo (thermodynamic)",
                                "show": "sm", "meta": META, "entries": entries}, indent=1))
     print(f"wrote {OUT}")
 
