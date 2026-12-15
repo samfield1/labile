@@ -1,98 +1,78 @@
-# labile logo: a pi bond built from two Scripps marks (each already a p orbital) standing on the two
-# carbons of an alkene, the molecular plane cutting through their waists. Top lobes gold, bottom lobes
-# coral (opposite phase). Input: favicon-180.png (the mark, from make_favicons.py). Output: logo.png.
-# Run from the repo root:  python3 talk/src/make_logo.py
+# labile logo: the wordmark "labile" in Arial Bold with a heavy reaction-energy curve riding over it.
+# The curve is flat over "la", rises to a single barrier over the i and falls back; a coral dot floats
+# over the summit (the transition state), so it also stands in for the dot of the i.
+# Gold #FFC951 strokes and wordmark for dark backgrounds (GitHub dark, the app sidebar); --ink dark
+# gives near-black #111 for light backgrounds. The coral dot (#EF634F) is the same in both.
+# Self-contained: no input files. Run from the repo root:
+#   python3 talk/src/make_logo.py [OUT.png] [--ink gold|dark] [--width 800]
+import argparse
+import os
+
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
 
-S = 4                      # supersample
-W, H = 900 * S, 600 * S
-GOLD, CORAL = (255, 204, 51), (239, 99, 79)
-PLANE, EDGE, INK = (226, 230, 236), (150, 156, 166), (25, 25, 25)
+ap = argparse.ArgumentParser()
+ap.add_argument("out", nargs="?", default="logo.png")
+ap.add_argument("--ink", choices=("gold", "dark"), default="gold")
+ap.add_argument("--width", type=int, default=800, help="output width in px, margin included")
+args = ap.parse_args()
 
-src = np.asarray(Image.open("favicon-180.png"))[:, :, 3].astype(float) / 255
-ys, xs = np.nonzero(src > 0.5)
-src = src[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-h0, w0 = src.shape
-# waist = narrowest row between the big lobe and the loop
-widths = (src > 0.5).sum(1)
-lo, hi = int(0.45 * h0), int(0.85 * h0)
-waist = lo + int(np.argmin(widths[lo:hi]))
-
-mh = int(330 * S)
-scale = mh / h0
-mw = int(w0 * scale)
-mask = Image.fromarray((src * 255).astype(np.uint8)).resize((mw, mh), Image.LANCZOS)
-mask = mask.filter(ImageFilter.GaussianBlur(1.5 * S)).point(lambda v: 0 if v < 100 else 255 if v > 155 else (v - 100) * 255 // 55)
-wy = int(waist * scale)    # waist row in the scaled mark
-
-# where the waist sits on the canvas, and carbon spacing (lobes overlap a little: the pi overlap)
-cy = wy + int(30 * S)
-dx = int(0.42 * mw)
-cxs = [W // 2 - dx, W // 2 + dx]
-# column of the waist centre inside the mark
-mrow = np.asarray(mask)[wy] > 128
-wx = int(np.nonzero(mrow)[0].mean())
+GOLD, DARK, CORAL = (255, 201, 81), (17, 17, 17), (239, 99, 79)
+INK = GOLD if args.ink == "gold" else DARK
+FONT = next(f for f in ["/mnt/c/Windows/Fonts/arialbd.ttf",                      # Arial Bold (read only)
+                        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"] if os.path.exists(f))
+K = 2048                       # working scale: the word is set at K/2 px, everything else scales with K
+TEXT = "labile"
 
 
-def lobe(part, colour, x):
-    m = np.asarray(mask).copy()
-    if part == "top":
-        m[wy:] = 0
-    else:
-        m[:wy] = 0
-    layer = Image.new("RGBA", (W, H), colour + (0,))
-    a = Image.new("L", (W, H), 0)
-    a.paste(Image.fromarray(m), (x - wx, cy - wy))
-    layer.putalpha(a)
-    # thin darker rim so two overlapping lobes stay readable as two marks
-    rim = a.filter(ImageFilter.MaxFilter(2 * (S // 2) * 2 + 1))
-    rim_layer = Image.new("RGBA", (W, H), tuple(int(c * 0.78) for c in colour) + (0,))
-    rim_layer.putalpha(rim)
-    return rim_layer, layer
+def g(x, m, s):
+    return np.exp(-((x - m) / s) ** 2)
 
 
-img = Image.new("RGBA", (W, H), (255, 255, 255, 0))
-for x in cxs:                                   # bottom lobes, under the plane
-    for lay in lobe("bottom", CORAL, x):
-        img.alpha_composite(lay)
-
-# molecular plane in perspective
-pw, pd = int(dx + 0.62 * mw), int(55 * S)
-skew = int(95 * S)
-quad = [(W // 2 - pw - skew, cy + pd), (W // 2 + pw - skew, cy + pd), (W // 2 + pw + skew, cy - pd), (W // 2 - pw + skew, cy - pd)]
-pl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-d = ImageDraw.Draw(pl)
-d.polygon(quad, fill=PLANE + (190,), outline=EDGE + (255,), width=3 * S)
-img.alpha_composite(pl)
-
-for x in cxs:                                   # top lobes, over the plane
-    for lay in lobe("top", GOLD, x):
-        img.alpha_composite(lay)
+def stroke(d, pts, w, col):
+    """Round-capped stroke as densely stamped disks (PIL's wide line leaves hairline gaps on curves)."""
+    seg = np.r_[0, np.cumsum(np.hypot(*np.diff(pts, axis=0).T))]
+    s = np.arange(0, seg[-1] + 1e-6, max(1.0, w / 12))
+    r = w / 2
+    for x, y in zip(np.interp(s, seg, pts[:, 0]), np.interp(s, seg, pts[:, 1])):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=col)
 
 
-# sigma skeleton on the plane: C=C plus four substituents
+f = ImageFont.truetype(FONT, int(0.5 * K))
+asc, desc = f.getmetrics()
+cap = -f.getbbox("l", anchor="ls")[1]                       # ascender height of the l
+word_w = int(sum(f.getlength(ch) for ch in TEXT))
+i_x = sum(f.getlength(ch) for ch in TEXT[:TEXT.index("i")]) + f.getlength("i") / 2
+
+pad = 0.15 * K
+img = Image.new("RGBA", (int(word_w + 2 * pad), int(asc + desc + 0.9 * K)), (0, 0, 0, 0))
 d = ImageDraw.Draw(img)
-r_c, r_h, bw = 26 * S, 15 * S, 10 * S
-subs = []
-for x, sgn in zip(cxs, (-1, 1)):
-    for v in (-1, 1):
-        subs.append(((x, cy), (x + sgn * int(0.62 * dx) - v * int(0.55 * skew), cy + v * int(0.55 * pd))))  # in-plane: depth runs along (-skew, +pd)
-for a_, b_ in subs:
-    d.line([a_, b_], fill=INK, width=bw)
-    d.ellipse([b_[0] - r_h, b_[1] - r_h, b_[0] + r_h, b_[1] + r_h], fill=(245, 245, 245), outline=INK, width=3 * S)
-d.line([(cxs[0], cy), (cxs[1], cy)], fill=INK, width=bw)
-# second line of the C=C, offset in the plane toward the back and inset from the atoms
-n = np.hypot(skew, pd)
-ox, oy = 0.6 * pd * skew / n, -0.6 * pd * pd / n
-inset = 0.28 * (cxs[1] - cxs[0])
-d.line([(cxs[0] + inset + ox, cy + oy), (cxs[1] - inset + ox, cy + oy)], fill=INK, width=bw)
-for x in cxs:
-    d.ellipse([x - r_c, cy - r_c, x + r_c, cy + r_c], fill=(70, 70, 70), outline=INK, width=3 * S)
+wy = int(0.75 * K)
+x = pad
+for ch in TEXT:                # letter by letter, so the i sits exactly where i_x says
+    d.text((x, wy + asc), ch, font=f, fill=INK, anchor="ls")
+    x += f.getlength(ch)
 
+# the energy curve: flat line just above the ascenders, one Gaussian barrier centred over the i
+w = 0.07 * K
+y_line = wy + asc - cap - 0.12 * K
+xs = np.linspace(pad * 0.4, pad + word_w + pad * 0.6, 1600)
+ys = y_line - 0.30 * K * g(xs, pad + i_x, 0.16 * K)
+pts = np.column_stack([xs, ys])
+stroke(d, pts, w, INK)
 
-bbox = img.getbbox()
-img = img.crop(bbox)
-img = img.resize((img.width // S, img.height // S), Image.LANCZOS)
-img.save("logo.png")
-print("logo.png", img.size)
+# transition-state dot floating over the summit
+x, y = pts[int(np.argmin(pts[:, 1]))]
+r = 0.055 * K
+cy = y - r * 1.9
+d.ellipse([x - r, cy - r, x + r, cy + r], fill=CORAL)
+
+# trim to the ink, even margin, scale to the requested width
+img = img.crop(img.getbbox())
+m = int(0.03 * img.width)
+out = Image.new("RGBA", (img.width + 2 * m, img.height + 2 * m), (0, 0, 0, 0))
+out.alpha_composite(img, (m, m))
+out = out.resize((args.width, round(args.width * out.height / out.width)), Image.LANCZOS)
+out.save(args.out)
+print(args.out, out.size)
