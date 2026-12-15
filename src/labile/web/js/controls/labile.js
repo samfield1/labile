@@ -40,7 +40,7 @@ export const DRAG = [
 export const CLICK = [
   ['select', R, '*', 'hit', (sc, s) => sc.selectClick(s), 'remove from selection'],
   ['select', L, '*', 'hit', (sc, s) => sc.selectClick(s, { add: true }), 'add to selection (shift/ctrl toggles)'],
-  ['build', L, '', 'hatom', (sc, s, ev) => (sc.core.element !== 'H' ? sc.placeAtomClick(s, ev) : null), 'replace it with the current element (+ its H)'],
+  ['build', L, '', 'hatom', (sc, s, ev) => (sc.core.group || sc.core.element !== 'H' ? sc.placeAtomClick(s, ev) : null), 'replace it with the current element or group (+ its H)'],
   ['build', L, '*', 'hit', (sc, s) => sc.selectClick(s), 'select (shift/ctrl toggles)'],
   ['build', L, '', 'empty', (sc, s, ev) => sc.placeAtomClick(s, ev), 'place atom'],
   ['*', L, '*', 'empty', (sc, s) => sc.selectClick(s), 'clear selection (Build: with shift/ctrl held)'],

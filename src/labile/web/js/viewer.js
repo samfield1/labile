@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { elementInfo, v } from './core.js';
 
 const PARTIAL_COLOR = 0xb8bec8;  // dotted partial bonds: neutral grey, like a drawn TS
-const FRAC_COLOR = 0xffd27a;
 const SELECT_COLOR = 0x33ccff;
 const HOVER_COLOR = 0xffff66;
 
@@ -310,7 +309,7 @@ export class Viewer {
     const frac = o - whole;
     const lines = [];
     for (let k = 0; k < Math.min(whole, 3); k++) lines.push({ kind: 'solid' });
-    if (frac > 0.02) lines.push({ kind: o < 1 ? 'partial' : 'frac', frac });
+    if (frac > 0.02) lines.push({ kind: 'partial' });
     const n = lines.length;
     const gap = this.style === 'wire' ? 0.12 : 0.2;
     lines.forEach((ln, k) => {
@@ -322,13 +321,10 @@ export class Viewer {
         const mid = v.scale(v.add(a, c), 0.5);
         this.cyl(a, mid, r, elementInfo(this.core.mol.atoms[b.i].el).color);
         this.cyl(mid, c, r, elementInfo(this.core.mol.atoms[b.j].el).color);
-      } else if (ln.kind === 'partial') {
-        // partial (forming/breaking) bond: a dotted line, as in a drawn TS
-        this.dots(a, c, Math.max(0.07, R * 0.85), PARTIAL_COLOR, 0.17);
       } else {
-        // fractional part above 1 (e.g. 1.5): one thin plain stick, thickness follows the fraction
-        const rr = Math.max(0.03, r * (0.25 + 0.35 * ln.frac));
-        this.cyl(a, c, rr, FRAC_COLOR);
+        // the fractional part of any order is one dotted line, as in a drawn TS: 0.5 is a lone
+        // dotted line, 1.5 is a solid line beside a dotted one, 2.5 two solid beside a dotted
+        this.dots(a, c, Math.max(0.07, R * 0.85), PARTIAL_COLOR, 0.17);
       }
     });
     // invisible pick cylinder

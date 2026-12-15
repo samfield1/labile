@@ -14,10 +14,17 @@ export function mount(ctx, body) {
   try { ({ snaps = [], ref = 0 } = JSON.parse(localStorage.getItem(KEY)) || {}); } catch { snaps = []; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ snaps, ref })); } catch { ui.status('snapshots too large to keep across refresh', 'warn'); } };
 
-  const formula = () => {
+  const formula = (mol = core.mol) => {
     const c = {};
-    for (const a of core.mol.atoms) c[a.el] = (c[a.el] || 0) + 1;
+    for (const a of mol.atoms) c[a.el] = (c[a.el] || 0) + 1;
     return Object.keys(c).sort().map((e) => e + (c[e] > 1 ? c[e] : '')).join('');
+  };
+  // prefill from precomputed entries {name, molecule, energy, method, solvent}; first one is the reference
+  ctx.seedSnapshots = (entries, { replace = false } = {}) => {
+    if (snaps.length && !replace) return;
+    snaps = entries.map((e) => ({ name: e.name, mol: e.molecule, energy: e.energy, method: e.method, solvent: e.solvent ?? null, formula: formula(e.molecule) }));
+    ref = 0;
+    render();
   };
   const level = (s) => `${s.method}${s.solvent ? `, ALPB ${s.solvent}` : ', gas phase'}`;
   const comparable = (a, b) => a && b && a.energy !== null && b.energy !== null && a.method === b.method && a.solvent === b.solvent && a.formula === b.formula;

@@ -2,6 +2,7 @@
 import { EditorCore, ELEMENTS } from './core.js';
 import { Viewer } from './viewer.js';
 import { post, job } from './api.js';
+import { GROUPS } from './groups.js';
 import { LabileScheme } from './controls/labile.js';
 import { GaussViewScheme } from './controls/gaussview.js';
 import { IQmolScheme } from './controls/iqmol.js';
@@ -60,15 +61,26 @@ function elementBar() {
     bar.appendChild(b);
   }
   const more = document.createElement('button');
+  more.id = 'more-el';
   more.textContent = '…';
-  more.title = 'periodic table';
+  more.title = 'more elements and substituent groups';
   more.onclick = () => periodicTable();
   bar.appendChild(more);
 }
 export function setElement(el) {
   core.element = el;
+  core.group = null;
+  const listed = ['H', 'C', 'N', 'O', 'F', 'P', 'S', 'Cl', 'Br'].includes(el);
+  $('more-el').textContent = listed ? '…' : el;
   [...$('elementbar').children].forEach((b) => b.classList.toggle('active', b.textContent === el));
   ui.status(`element: ${el}`);
+}
+// a substituent group is a drawing tool like an element (see groups.js)
+export function setGroup(name, smiles) {
+  core.group = { name, smiles };
+  $('more-el').textContent = name;
+  [...$('elementbar').children].forEach((b) => b.classList.toggle('active', b.id === 'more-el'));
+  ui.status(`group ${name}: click an H to replace it, an atom to grow from it, or empty space to place it`);
 }
 function periodicTable() {
   const layout = [
@@ -76,7 +88,26 @@ function periodicTable() {
     'K,Ca,Sc,Ti,V,Cr,Mn,Fe,Co,Ni,Cu,Zn,Ga,Ge,As,Se,Br,Kr', 'Rb,Sr,Y,Zr,Nb,Mo,Tc,Ru,Rh,Pd,Ag,Cd,In,Sn,Sb,Te,I,Xe',
     'Cs,Ba,La,Hf,Ta,W,Re,Os,Ir,Pt,Au,Hg,Tl,Pb,Bi,Po,At,Rn'];
   const m = $('modal');
-  m.innerHTML = '<h3>Element</h3><div class="ptable"></div><div class="row" style="margin-top:8px"><button id="pt-close">Close</button></div>';
+  m.innerHTML = '<h3>Element</h3><div class="ptable"></div><h3 style="margin-top:10px">Group</h3><div class="gtable"></div>'
+    + '<div class="row" style="margin-top:6px"><input id="pt-smiles" type="text" placeholder="custom group SMILES, attach at * e.g. [*]C1CC1" style="flex:1"><button id="pt-use">Use</button></div>'
+    + '<div class="row" style="margin-top:8px"><button id="pt-close">Close</button></div>';
+  const gt = m.querySelector('.gtable');
+  for (const [name, smi] of Object.entries(GROUPS)) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.title = smi;
+    b.onclick = () => { setGroup(name, smi); m.classList.add('hidden'); };
+    gt.appendChild(b);
+  }
+  const custom = m.querySelector('#pt-smiles');
+  const useCustom = () => {
+    const s = custom.value.trim();
+    if (!s) return;
+    setGroup(s.length > 8 ? 'custom' : s, s.includes('*') ? s.replace(/\[?\*\]?/, '[*]') : `[*]${s}`);
+    m.classList.add('hidden');
+  };
+  m.querySelector('#pt-use').onclick = useCustom;
+  custom.addEventListener('keydown', (e) => { if (e.key === 'Enter') useCustom(); });
   const g = m.querySelector('.ptable');
   for (const row of layout) for (const el of row.split(',')) {
     const b = document.createElement(el ? 'button' : 'span');
@@ -173,12 +204,21 @@ async function boot() {
   $('fit').onclick = () => viewer.fit();
   window.addEventListener('keydown', onKey);
   await mountTools(features);
-  // start with something on screen
+  // start with the default example on screen (built by examples/domino_michael/build.py)
+  await loadDefault({ startup: true });
+}
+
+// The domino Michael / aldol from slide 2: SM on screen, all five structures in Snapshots.
+// At startup the snapshots are only seeded when the list is empty, so user work is never replaced.
+async function loadDefault({ startup = false } = {}) {
   try {
-    const m = await post('/api/smiles', { smiles: 'C=CC=C.C=C' });
-    core.setMolecule(m, { keepUndo: false });
+    const d = await (await fetch('/static/default.json', { cache: 'no-cache' })).json();
+    const show = d.entries.find((e) => e.role === d.show) || d.entries[0];
+    core.setMolecule(show.molecule, { keepUndo: !startup });
     viewer.fit();
-    ui.status('loaded butadiene + ethylene. Try: left-drag a terminal C onto an ethylene C, then wheel on the new bond.');
+    ctx.seedSnapshots?.(d.entries, { replace: !startup });
+    ui.status(`${d.title}. Snapshots holds the SM, both TSs and both products.`);
   } catch (e) { ui.error(e); }
 }
+ctx.loadDefault = loadDefault;
 boot();

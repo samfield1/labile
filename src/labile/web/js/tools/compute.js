@@ -76,7 +76,7 @@ export function mount(ctx, body) {
   // ---- the two steps ------------------------------------------------------------------------
   async function ffMinimize() {
     const res = await run('ffmin', 'Minimize');
-    if (res) { core.energy = null; showEnergy(); ui.setEnergy('Minimize done: geometry only. GFN TS gives the energy.'); }
+    if (res) { core.energy = null; showEnergy(); ui.setEnergy('Minimize: geometry only (GFN TS for an energy)'); }
   }
   async function gfnTS() {
     const res = await run('gfnts', 'GFN TS');

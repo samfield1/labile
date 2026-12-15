@@ -1,0 +1,110 @@
+"""Build labile's default example: the domino Michael / intramolecular aldol from
+Ninomiya, Nagasawa, Iwabuchi, Chem. Sci. 2025, 16, 15707 (doi:10.1039/d5sc04197j), as drawn on
+slide 2 of the talk (talk/src/domino_michael_ts.cdxml).
+
+Five structures: the enol SM, the kinetic and thermal aldol TSs, and the two carbinol epimers.
+The kinetic product has the new OH axial, the thermal product equatorial (read off the
+perspective drawings; the CDXML carries no parseable stereo at that carbon).
+
+Every structure goes through the same code the app runs (server._run_job: 'ffmin' then 'gfnts'),
+so the stored energies carry the app's method label and compare directly with anything a user
+computes. Each TS is built from its own product: the new C-C bond becomes 0.5, the enol and
+carbonyl bonds 1.5, and the proton goes back to the enol oxygen, matching the drawn TS.
+
+Run:  uv run python examples/domino_michael/build.py
+Out:  src/labile/web/default.json
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+from rdkit import Chem
+
+from labile import server
+from labile.molecule import Molecule, from_smiles
+
+OUT = Path(__file__).resolve().parents[2] / "src" / "labile" / "web" / "default.json"
+SM = "[H]C(=O)CC[C@]1(C([H])=O)C(O)=C(C)CC[C@@]1([H])C(=C)C"
+PRODUCT = "[H]C(=O)[C@]12CC[C{s}H](O)[C@](C)(CC[C@@]1([H])C(=C)C)C2=O"
+EPIMER = {"kinetic": "@@", "thermal": "@"}  # @@: OH axial, @: OH equatorial (checked in 3D)
+SEEDS = (11, 23, 37, 51)
+
+
+def run(op: str, mol: Molecule) -> dict:
+    msg = {"molecule": mol.to_json(), "method": "GFN2-xTB", "solvent": None, "restraints": [], "params": {}}
+    return server._run_job(op, msg, lambda _d: None)
+
+
+def relax(mol: Molecule) -> tuple[Molecule, dict]:
+    """Minimize then GFN TS, exactly the app's two buttons."""
+    m = Molecule.from_json(run("ffmin", mol)["molecule"])
+    res = run("gfnts", m)
+    return Molecule.from_json(res["molecule"]), res
+
+
+def best_conformer(smiles: str) -> tuple[Molecule, dict]:
+    out = [relax(from_smiles(smiles, seed=s)) for s in SEEDS]
+    return min(out, key=lambda t: t[1]["energy_hartree"])
+
+
+def ts_from_product(prod: Molecule, smiles: str) -> Molecule:
+    """Undo the aldol on the product geometry: C-C 0.5, C-O(H) and C=O 1.5, H back on the enol O."""
+    rd = Chem.AddHs(Chem.MolFromSmiles(smiles))  # same atom order as from_smiles
+    patt = Chem.MolFromSmarts("[H:5][OX2:2][CH1;R:1][CX4;H0;R:3][CX3;R:4]=[OX1:6]")
+    c, o, q, k, h, ok = (dict(zip([a.GetAtomMapNum() for a in patt.GetAtoms()],
+                                  rd.GetSubstructMatch(patt)))[i] for i in (1, 2, 3, 4, 5, 6))
+    m = prod.copy()
+    b = m.bonds
+    key = lambda i, j: (min(i, j), max(i, j))  # noqa: E731
+    b.pop(key(o, h))
+    b[key(c, q)] = 0.5   # forming C-C
+    b[key(c, o)] = 1.5   # aldehyde C=O becoming alkoxide C-O
+    b[key(q, k)] = 1.5   # enol C=C becoming single
+    b[key(k, ok)] = 1.5  # enol C-OH becoming ketone C=O
+    b[key(ok, h)] = 1.0  # proton on the enol oxygen, as drawn
+    x = m.coords
+    u = x[ok] - x[k]
+    x[h] = x[ok] + 0.97 * u / np.linalg.norm(u)
+    m.coords = x
+    m.title = ""
+    return m
+
+
+def main() -> None:
+    entries = []
+
+    def add(name: str, mol: Molecule, res: dict, role: str) -> None:
+        mol.title = name
+        entries.append({"name": name, "role": role, "molecule": mol.to_json(),
+                        "energy": res["energy_hartree"], "method": res["method"], "solvent": None})
+        print(f"{name:14s} E = {res['energy_hartree']:.6f} Eh  [{res['method']}]")
+
+    sm, r = best_conformer(SM)
+    add("SM (enol)", sm, r, "sm")
+    prods = {}
+    for kind, tag in EPIMER.items():
+        smi = PRODUCT.format(s=tag)
+        p, r = best_conformer(smi)
+        prods[kind] = (p, r, smi)
+    for kind in ("kinetic", "thermal"):
+        p, _, smi = prods[kind]
+        ts, r = relax(ts_from_product(p, smi))
+        add(f"{kind} TS", ts, r, f"ts_{kind}")
+    for kind in ("kinetic", "thermal"):
+        p, r, _ = prods[kind]
+        add(f"{kind} product", p, r, f"p_{kind}")
+
+    e0 = entries[0]["energy"]
+    for e in entries:
+        print(f"  {e['name']:14s} {627.509474 * (e['energy'] - e0):+7.1f} kcal/mol vs SM")
+    OUT.write_text(json.dumps({
+        "title": "Domino Michael / aldol (Ninomiya, Nagasawa, Iwabuchi, Chem. Sci. 2025, 16, 15707)",
+        "doi": "10.1039/d5sc04197j", "show": "sm", "entries": entries}, indent=1))
+    print(f"wrote {OUT}")
+
+
+if __name__ == "__main__":
+    main()

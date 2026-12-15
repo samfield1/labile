@@ -2,6 +2,7 @@
 // current tool) to one of the reusable Actions below. Schemes are small; swapping them is the
 // point (choose the intuitive one by trying them).
 import { v, elementInfo } from '../core.js';
+import { attachGroup, placeGroup } from '../groups.js';
 
 const DRAG_PX = 4;
 
@@ -105,6 +106,11 @@ export class ControlScheme {
   placeAtomClick(s, ev) {
     const hit = s.hit;
     const el = this.core.element;
+    if (this.core.group && hit?.type !== 'bond') {
+      if (hit?.type === 'atom') attachGroup(this.ctx, hit.index);
+      else placeGroup(this.ctx, this.viewer.worldAt(ev));
+      return;
+    }
     if (hit?.type === 'atom') {
       const a = this.core.mol.atoms[hit.index];
       if (a.el === 'H' && el !== 'H') {
@@ -232,6 +238,7 @@ export class BondDragAction {
       this.sc.ctx.ui?.status?.(`bond ${this.from + 1}–${hit.index + 1}: order ${o.toFixed(2)}`);
       return;
     }
+    if (this.delta > 0 && this.grow && this.core.group) { attachGroup(this.sc.ctx, this.from); return; }
     if (this.delta > 0 && this.grow) {
       const el = this.core.element;
       const a = this.core.pos(this.from);

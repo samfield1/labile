@@ -1,12 +1,5 @@
-// Build panel: SMILES, add H, substituent groups, charge & multiplicity (explicit).
+// Build panel: SMILES, add H, charge & multiplicity (explicit). Groups live in the element picker.
 import { h, row, btn } from './util.js';
-
-const GROUPS = {
-  Me: '[*]C', Et: '[*]CC', iPr: '[*]C(C)C', tBu: '[*]C(C)(C)C', Ph: '[*]c1ccccc1', vinyl: '[*]C=C',
-  OH: '[*]O', OMe: '[*]OC', NH2: '[*]N', NMe2: '[*]N(C)C', NO2: '[*][N+](=O)[O-]', CN: '[*]C#N',
-  CO2Me: '[*]C(=O)OC', CHO: '[*]C=O', Ac: '[*]C(C)=O', CF3: '[*]C(F)(F)F', F: '[*]F', Cl: '[*]Cl', Br: '[*]Br',
-  amidine: '[*]C(=N)N', OTs: '[*]OS(=O)(=O)c1ccc(C)cc1', SiMe3: '[*][Si](C)(C)C', Bpin: '[*]B1OC(C)(C)C(C)(C)O1',
-};
 
 export function mount(ctx, body) {
   const { core, post, ui } = ctx;
@@ -48,8 +41,7 @@ export function mount(ctx, body) {
       btn('Select fragment', () => { const s = [...core.selection]; if (s.length) core.select(core.fragmentOf(s[0])); }),
       btn('Invert sel.', () => core.select(core.mol.atoms.map((_, i) => i).filter((i) => !core.selection.has(i)))),
     ),
-    groupRow(ctx),
-    h('div', { class: 'muted' }, 'Keys: element letter picks the drawing element (h c n o f s p, l=Cl, b=Br); click an H in Build to replace it. 0–4 over a bond sets order (0→0.5, 4→1.5), Del deletes hovered/selected, Ctrl+Z/Y.'),
+    h('div', { class: 'muted' }, 'Keys: element letter picks the drawing element (h c n o f s p, l=Cl, b=Br); … picks any element or a group (Me, Ph, CO2Me…). Click an H in Build to replace it. 0–4 over a bond sets order (0→0.5, 4→1.5), Del deletes hovered/selected, Ctrl+Z/Y.'),
   );
   electrons();
 }
@@ -66,25 +58,4 @@ export function appendMol(core, m) {
   for (const b of m.bonds) core.mol.bonds.push({ i: b.i + off, j: b.j + off, order: b.order });
   core.mol.charge += m.charge;
   core.emit('change', { topology: true });
-}
-
-function groupRow(ctx) {
-  const { core, post, ui } = ctx;
-  const sel = h('select', {}, ...Object.keys(GROUPS).map((k) => h('option', { value: GROUPS[k] }, k)));
-  const custom = h('input', { type: 'text', placeholder: 'or SMILES', style: 'width:110px',
-    title: 'Overrides the dropdown when filled. Attaches through the atom marked * (e.g. C(*)O), or the first atom if there is no * (CCO attaches as –CH2CH2OH).' });
-  const err = h('div', { class: 'warn', style: 'font-size:11px' });
-  custom.oninput = () => { err.textContent = ''; };
-  const attach = async () => {
-    const target = ctx.viewer.hover?.type === 'atom' ? ctx.viewer.hover.index : core.selectionOrdered()[0];
-    if (target === undefined) return ui.status('select (or hover) an H or atom to attach to', 'warn');
-    try {
-      const frag = await post('/api/fragment', { smiles: custom.value.trim() || sel.value });
-      core.attachFragment(target, frag);
-      err.textContent = '';
-      ui.status(`attached ${custom.value.trim() || sel.selectedOptions[0].textContent}`);
-    } catch (e) { err.textContent = String(e.message || e); ui.error(e); }
-  };
-  ui.on('key', (e) => { if (e.key === 'g') attach(); });
-  return h('div', {}, row(h('span', { class: 'muted' }, 'group'), sel, custom, btn('Attach', attach, 'replace the selected/hovered H (or grow from a heavy atom); key G over an atom')), err); 
 }

@@ -96,6 +96,7 @@ export function distance(a, b) { return v.norm(v.sub(a, b)); }
 // fitted per-pair (r1, c) of tsclean.PAIR_PARAMS for partial C-N, N-N, H-N.
 // Bond order and bond length are one quantity in the editor: changing either moves the other.
 export const PARTIAL_HI = 0.85;
+export const MAX_ORDER = 3; // quadruple bonds are metal-metal only (Re2Cl8 2-); nothing here needs them
 export const PAULING = { c: 0.5 };
 const PAIR = { 'C-N': [1.46, 0.51], 'N-N': [1.42, 0.76], 'H-N': [1.03, 0.31] };
 function paulingParams(elA, elB, partial) {
@@ -150,6 +151,7 @@ export class EditorCore extends Emitter {
     super();
     this.mol = { atoms: [], bonds: [], charge: 0, mult: 1, title: '' };
     this.selection = new Set();
+    this.group = null; // current substituent group tool {name, smiles}, or null when drawing elements
     this.restraints = []; // {kind, atoms, target, k, source}
     this.undoStack = [];
     this.redoStack = [];
@@ -228,7 +230,7 @@ export class EditorCore extends Emitter {
   setOrder(i, j, order, { checkpoint = true, snap = true } = {}) {
     if (i === j) return;
     if (checkpoint) this.checkpoint('bond order');
-    order = Math.round(Math.max(0, Math.min(4, order)) * 1000) / 1000;
+    order = Math.round(Math.max(0, Math.min(MAX_ORDER, order)) * 1000) / 1000;
     const k = this.bondIndex(i, j);
     if (order <= 0.001) { if (k >= 0) this.mol.bonds.splice(k, 1); }
     else if (k >= 0) this.mol.bonds[k].order = order;
