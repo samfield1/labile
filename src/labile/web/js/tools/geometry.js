@@ -8,7 +8,7 @@
 // For two atoms the bond order is a separate field. Order and length are independent: changing
 // one never moves the other. "Snap to Pauling" applies the fitted length on request.
 // Also the modal Modify dialog that the GaussView scheme opens when its tools have enough atoms.
-import { h, row, btn, paulingDistance } from './util.js';
+import { h, row, btn } from './util.js';
 
 const RANGE = { distance: [0.5, 6, 0.005], angle: [0, 180, 0.1], dihedral: [-180, 180, 0.5] };
 const END_OPTS = {
@@ -70,9 +70,11 @@ function editor(ctx, ids, { onClose, memo } = {}) {
   };
   const commit = () => { open = false; };
   const revert = () => { if (open) { core.undo(); open = false; } update(true); };
+  let ordEl = null; // bond-order field (distance editor only), kept in step with the length
   const update = (force = false) => {
     const now = core.measure(ids);
     if (!now) return;
+    if (ordEl && document.activeElement !== ordEl) ordEl.value = core.order(ids[0], ids[1]);
     if (force || document.activeElement !== num) num.value = fmt(kind, now.value);
     slider.value = now.value;
   };
@@ -85,12 +87,6 @@ function editor(ctx, ids, { onClose, memo } = {}) {
   slider.oninput = () => { apply(parseFloat(slider.value)); num.value = fmt(kind, +slider.value); };
   slider.onchange = commit;
 
-  const k = h('input', { type: 'number', step: 0.5, value: kind === 'distance' ? 10 : 2, title: 'force constant (eV/Å² or eV/rad²)' });
-  const pin = btn('Pin as restraint', () => {
-    core.addRestraint({ kind, atoms: [...ids], target: parseFloat(num.value), k: parseFloat(k.value) });
-    ui.status(`restraint ${kind} ${label} = ${num.value}${m.unit}`);
-  });
-
   const extra = [];
   if (kind === 'dihedral') {
     extra.push(row(btn('Newman', () => viewer.viewDown(core.pos(ids[1]), core.pos(ids[2])), `look down ${name(ids[1])}→${name(ids[2])}`),
@@ -98,20 +94,12 @@ function editor(ctx, ids, { onClose, memo } = {}) {
   }
   if (kind === 'distance') {
     const [a, b] = ids;
-    const ord = h('input', { type: 'number', step: 0.05, min: 0, max: 4, value: core.order(a, b), class: 'geo-order', title: 'bond order (float). Does not move atoms.' });
-    ord.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); core.setOrder(a, b, parseFloat(ord.value)); } });
-    ord.onchange = () => core.setOrder(a, b, parseFloat(ord.value));
-    const snap = btn('Snap to Pauling length', () => {
-      const o = core.order(a, b);
-      if (!(o > 0)) { ui.status('no bond: set an order first', 'warn'); return; }
-      const target = paulingDistance(core.mol.atoms[a].el, core.mol.atoms[b].el, o);
-      apply(target); commit(); update(true);
-      ui.status(`${label}: order ${o} → Pauling ${target.toFixed(3)} Å`);
-    }, 'set the length from the fitted Pauling relation for the current order, using the end settings above');
-    extra.push(
-      row(h('span', { class: 'muted' }, 'bond order'), ord, snap),
-      row(...[0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3].map((o) => btn(String(o), () => core.setOrder(a, b, o)))),
-    );
+    const ord = h('input', { type: 'number', step: 0.05, min: 0, max: 3, value: core.order(a, b), class: 'geo-order', title: 'Bond order (float). Order and length are coupled by the Pauling relation: setting one moves the other.' });
+    const setOrd = () => { core.setOrder(a, b, parseFloat(ord.value)); update(true); };
+    ord.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); setOrd(); } });
+    ord.onchange = setOrd;
+    ordEl = ord;
+    extra.push(row(h('span', { class: 'muted' }, 'bond order'), ord, h('span', { class: 'muted' }, '↔ length (Pauling)')));
   }
 
   const el = h('div', {},
@@ -119,7 +107,7 @@ function editor(ctx, ids, { onClose, memo } = {}) {
     row(num, slider),
     row(h('label', { class: 'muted' }, name(ids[0]), selA), h('label', { class: 'muted' }, name(ids[ids.length - 1]), selZ)),
     ...extra,
-    row(pin, h('label', { class: 'muted' }, 'k', k), onClose ? btn('Close', onClose) : null));
+    onClose ? row(btn('Close', onClose)) : null);
   return { el, update, focus: (ch) => { num.focus(); num.value = ch ?? num.value; if (ch === undefined) num.select(); } };
 }
 

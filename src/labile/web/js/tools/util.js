@@ -16,24 +16,8 @@ export function debounce(fn, ms) {
   let t = null;
   return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
-// Pauling bond order <-> length, mirrors labile.tsclean (keep in sync; server is authoritative)
-import { elementInfo } from '../core.js';
-export const PAULING = { c: 0.5 }; // pooled partial-bond c; per-pair fits below mirror tsclean.PAIR_PARAMS
-const PAIR = { 'C-N': [1.46, 0.51], 'N-N': [1.42, 0.76], 'H-N': [1.03, 0.31] };
-function pairParams(elA, elB, order) {
-  const key = [elA, elB].sort().join('-');
-  const r1 = elementInfo(elA).r + elementInfo(elB).r;
-  if (order >= 0.85) return [r1, 0.3];
-  return PAIR[key] && PAULING.c === 0.5 ? PAIR[key] : [r1, PAULING.c];
-}
-export function paulingDistance(elA, elB, order) {
-  const [r1, c] = pairParams(elA, elB, order);
-  return r1 - c * Math.log(Math.max(order, 1e-3));
-}
-export function paulingOrder(elA, elB, d) {
-  const [r1, c] = pairParams(elA, elB, 0.5);
-  return Math.exp(-(d - r1) / c);
-}
+// Pauling bond order <-> length lives in core.js (setOrder/setDistance keep them coupled)
+export { PAULING, paulingDistance, paulingOrder } from '../core.js';
 export function download(name, text, mime = 'text/plain') {
   const a = document.createElement('a');
   a.href = typeof text === 'string' && text.startsWith('data:') ? text : URL.createObjectURL(new Blob([text], { type: mime }));

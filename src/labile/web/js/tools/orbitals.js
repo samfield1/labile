@@ -101,7 +101,7 @@ export function mount(ctx, body) {
   }
   function renderTable(sp) {
     table.innerHTML = '';
-    if (!sp) { table.append(h('div', { class: 'muted' }, 'Run a single point (E) to list orbitals.')); return; }
+    if (!sp) { table.append(row(btn('Compute orbitals', () => ctx.singlepoint(), 'GFN2-xTB single point at the current geometry (milliseconds). GFN TS does this for you.'))); return; }
     const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'orbital'), h('th', {}, '#'), h('th', {}, 'eV'), h('th', {}, 'occ')));
     for (const o of [...sp.orbitals].reverse()) {
       t.append(h('tr', { class: 'click', 'data-label': o.label, onclick: () => show(o.label) },

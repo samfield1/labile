@@ -13,7 +13,7 @@ export class Viewer {
     this.core = core;
     this.container = container;
     this.style = 'ballstick'; // ballstick | licorice | spacefill | wire
-    this.showLabels = { orders: true, indices: false, elements: false, wbo: false, charges: false };
+    this.showLabels = { orders: true, indices: false, elements: false, charges: false };
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setClearColor(0x1b1e24);
@@ -339,11 +339,7 @@ export class Viewer {
     if (hov) this.cyl(pa, pb, R * 2.2, HOVER_COLOR, false, { transparent: true, opacity: 0.35, depthWrite: false });
     // small order label on partial bonds (< 1) only, or on the hovered bond
     if ((this.showLabels.orders && o < 0.995) || hov) {
-      let t = o.toFixed(2);
-      if (this.showLabels.wbo && this.core.wbo) {
-        const w = this.core.wbo.get(`${Math.min(b.i, b.j)}-${Math.max(b.i, b.j)}`);
-        if (w !== undefined) t += ` · W${w.toFixed(2)}`;
-      }
+      const t = o.toFixed(2);
       this.labels.push({ p: v.scale(v.add(pa, pb), 0.5), text: t, cls: o < 1 ? 'lbl-partial' : 'lbl-bond' });
     }
   }

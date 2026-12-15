@@ -23,20 +23,6 @@
    "open": true
   },
   {
-   "name": "bonds",
-   "title": "Partial bonds",
-   "side": "left",
-   "enabled": true,
-   "open": true
-  },
-  {
-   "name": "restraints",
-   "title": "Restraints",
-   "side": "left",
-   "enabled": true,
-   "open": false
-  },
-  {
    "name": "view",
    "title": "View",
    "side": "left",
@@ -63,34 +49,6 @@
    "side": "right",
    "enabled": true,
    "open": true
-  },
-  {
-   "name": "path",
-   "title": "Reaction path / trajectory",
-   "side": "right",
-   "enabled": true,
-   "open": false
-  },
-  {
-   "name": "freq",
-   "title": "Vibrations",
-   "side": "right",
-   "enabled": true,
-   "open": false
-  },
-  {
-   "name": "scan",
-   "title": "Scan",
-   "side": "right",
-   "enabled": true,
-   "open": false
-  },
-  {
-   "name": "snapshots",
-   "title": "Snapshots & energies",
-   "side": "right",
-   "enabled": true,
-   "open": false
   }
  ]
 }
