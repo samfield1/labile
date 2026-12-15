@@ -164,13 +164,6 @@ def addh(body: dict):
     return _mol(body["molecule"]).add_hydrogens().to_json()
 
 
-@app.post("/api/perceive")
-def perceive(body: dict):
-    m = _mol(body["molecule"])
-    m.perceive_bonds(orders=body.get("orders", True))
-    return m.to_json()
-
-
 @app.post("/api/fragment")
 def fragment(body: dict):
     """3D fragment from SMILES with one attachment point '[*]'. Returns atoms (dummy first)."""

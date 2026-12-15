@@ -1,20 +1,5 @@
-// Build panel: SMILES, templates, add H, perceive bonds, charge & multiplicity (explicit).
+// Build panel: SMILES, add H, substituent groups, charge & multiplicity (explicit).
 import { h, row, btn } from './util.js';
-
-const TEMPLATES = {
-  'butadiene + ethylene': 'C=CC=C.C=C',
-  'benzene': 'c1ccccc1',
-  'cyclopentadiene': 'C1=CCC=C1',
-  'furan': 'c1ccoc1',
-  '1,2,4,5-tetrazine': 'c1nncnn1',
-  '1,2,3-triazine': 'c1cnnnc1',
-  'Me 1,2,3-triazine-5-CO2Me': 'COC(=O)c1cnnnc1',
-  'benzamidine': 'NC(=N)c1ccccc1',
-  'enamine (pyrrolidine/propanal)': 'CC=CN1CCCC1',
-  'allyl vinyl ether': 'C=CCOC=C',
-  'SN2: Cl- + MeBr': '[Cl-].CBr',
-  'water': 'O',
-};
 
 const GROUPS = {
   Me: '[*]C', Et: '[*]CC', iPr: '[*]C(C)C', tBu: '[*]C(C)(C)C', Ph: '[*]c1ccccc1', vinyl: '[*]C=C',
@@ -37,8 +22,6 @@ export function mount(ctx, body) {
     } catch (e) { ui.error(e); } finally { ui.busy(false); }
   };
   smi.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(e.shiftKey); });
-  const tsel = h('select', {}, h('option', { value: '' }, 'templates…'), ...Object.keys(TEMPLATES).map((k) => h('option', { value: TEMPLATES[k] }, k)));
-  tsel.onchange = () => { smi.value = tsel.value; tsel.value = ''; };
   const charge = h('input', { type: 'number', step: 1, value: core.mol.charge, title: 'total charge (explicit, never inferred)' });
   const mult = h('input', { type: 'number', step: 1, min: 1, value: core.mol.mult, title: 'spin multiplicity 2S+1' });
   charge.onchange = () => { core.checkpoint('charge'); core.mol.charge = parseInt(charge.value, 10) || 0; core.emit('change', { meta: true }); };
@@ -54,12 +37,11 @@ export function mount(ctx, body) {
   }
 
   body.append(
-    row(smi), row(tsel, btn('Replace', () => go(false), 'Enter'), btn('Add', () => go(true), 'Shift+Enter: add as new fragment')),
+    row(smi), row(btn('Replace', () => go(false), 'Enter'), btn('Add', () => go(true), 'Shift+Enter: add as new fragment')),
     row(h('label', {}, 'charge', charge), h('label', {}, 'mult', mult)), eInfo,
     row(
       btn('Add H', async () => { try { core.setMolecule(await post('/api/addh', { molecule: core.toJSON() }), { label: 'add H' }); } catch (e) { ui.error(e); } }, 'saturate valences (RDKit); partial bonds < 0.5 ignored'),
       btn('Strip H', () => core.removeAtoms(core.mol.atoms.map((a, i) => (a.el === 'H' ? i : -1)).filter((i) => i >= 0))),
-      btn('Perceive bonds', async () => { try { const m = await post('/api/perceive', { molecule: core.toJSON() }); core.setMolecule(m, { label: 'perceive' }); } catch (e) { ui.error(e); } }, 'rebuild bonds from distances (replaces drawn orders)'),
     ),
     row(
       btn('Delete sel.', () => core.removeAtoms([...core.selection])),
