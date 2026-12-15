@@ -56,10 +56,10 @@ xtb_opt, tsmin, guidedts, autots, relax, clean, assemble, pauling, ibo_flow, ene
 | W5 | engine/basis.ts (AO values, grids, fast MO grid, AO matrix), engine/molden.ts | basis.py | basis/ | L0 | worker | done |
 | W6 | engine/overlap.ts (Obara–Saika, S and cross-geometry S, tblite AO order) | integrals.overlap/cross_overlap (pyscf) | overlap/ | L0 | worker | done |
 | W7 | engine/ibo.ts (IBOs, labels, bond orbitals, antibonds, Fock, E(2), Lowdin) | integrals.py | ibo/ | W1 | worker | – |
-| W8 | engine/molecule.ts, engine/prep.ts (smiles/load/addh/fragment), engine/ffmin.ts | molecule.py, embed._rdkit_graph, tsff.minimize, server fragment | prep/ | W2 | worker | in progress |
+| W8 | engine/molecule.ts, engine/prep.ts (smiles/load/addh/fragment), engine/ffmin.ts | molecule.py, embed._rdkit_graph, tsff.minimize, server fragment | prep/ | W2 | worker | done |
 | W9 | engine/session.ts (live.py), engine/isosurface.ts, engine/handlers.ts, worker wiring | live.py, server.py | endpoints/ | W1 W4 W5 W6 W7 (W8) | worker | done |
-| W10 | UI -> TypeScript | web/js | e2e | W3 W9 | worker | in progress |
-| L1 | delete Python (server, pyproject, tests/*.py, benchmarks), README, e2e | – | – | all | lead | – |
+| W10 | UI -> TypeScript | web/js | e2e | W3 W9 | worker | done |
+| L1 | delete Python (server, pyproject, tests/*.py, benchmarks), README, e2e | – | – | all | lead | done |
 
 ## Golden tolerances
 
@@ -95,3 +95,14 @@ sign (and up to rotation inside degenerate blocks); isosurface areas 0.5%, verte
 - 22:45 W1 linalg + marching cubes (17 tests; skimage counts identical), W3 Vite shell + worker seam + Pages workflow, W5 basis/Molden (58), W6 overlaps (34, 5e-14 vs PySCF), W7 IBO/E(2) (65) merged.
 - 22:55 W4 tblite/optimizer/GFN TS merged (45 tests; GFN TS identical step counts, coords 1e-13 Å vs Python). W9 integration started.
 - 23:10 W9 session/isosurface/handlers merged (tracking through an avoided crossing matches Python frame by frame; e2e green for orbitals). W2 RDKit wasm merged (EC2 i-06e6a610b826730d5, ~25 min, terminated; bit-for-bit vs Python RDKit). W8 prep/Minimize and W10 UI->TS started.
+- 23:40 W8 prep/Minimize (76 tests, Minimize within 4e-10 Å of tsff) and W10 UI->TS (strict, tsc clean) merged. L1: Python package, server, pytest suites, benchmarks/ and data/ removed (they stay on `desktop`); README rewritten; golden generators run against a desktop checkout via tools/goldens/run_all.sh.
+- 23:45 Final: vitest 17 files / 362 tests green; tsc clean; production build + Pages layout (app at /labile/, talk at /labile/talk/) served by vite preview; e2e smoke (GFN TS, single point, HOMO isosurface, IBOs, bond orbitals, re-tracking after a drag) and an RDKit check (SMILES, Minimize, mol export) pass in headless chromium with no console errors.
+
+## Open items for Samuel
+
+- Pages: switch the repository's Pages source to "GitHub Actions" for .github/workflows/pages.yml to deploy (not done; no push).
+- CLAUDE.md (gitignored, only in the main checkout) still describes the Python layout; update after merge.
+- docs/SUBMISSION.md, GAP-EVIDENCE.md etc. link to benchmarks/ and data/, which now live only on `desktop`.
+- Python left on main: tools/goldens (test tooling), tools/wasm/compare.py, talk/*.py (figure scripts). Remove if "no Python" should be literal.
+- The desktop branch has the transition-metal overlap permutation bug (see Decisions).
+- Payload: tblite.wasm 4.7 MB (1.6 MB gzip), RDKit wasm 8.4 MB (2.4 MB gzip; unused MinimalLib features could be trimmed). Only chromium (swiftshader) was tested; no Safari/Firefox run.
