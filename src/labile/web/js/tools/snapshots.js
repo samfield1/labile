@@ -1,10 +1,9 @@
 // Snapshots: store structures with their energies, compare in kcal/mol, restore any of them.
 // A barrier or a selectivity is two snapshots: e.g. GFN TS on the major TS, store; GFN TS on
 // the minor TS, store; set the major as reference. Energies are only compared when method,
-// solvent and molecular formula all match. Kept in localStorage so a page refresh keeps them.
+// solvent and molecular formula all match. Stored with the session (session.js).
 import { h, row, btn } from './util.js';
 
-const KEY = 'labile.snapshots.v1';
 const HARTREE_KCAL = 627.509474;
 
 export function mount(ctx, body) {
@@ -19,8 +18,12 @@ export function mount(ctx, body) {
     edited = true;
     render();
   });
-  try { ({ snaps = [], ref = 0 } = JSON.parse(localStorage.getItem(KEY)) || {}); } catch { snaps = []; }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ snaps, ref })); } catch { ui.status('snapshots too large to keep across refresh', 'warn'); } };
+  const save = () => ctx.sessionChanged?.();
+  ctx.snapshotState = () => ({ snaps, ref, current, edited });
+  ctx.loadSnapshotState = (st) => {
+    ({ snaps = [], ref = 0, current = -1, edited = false } = st || {});
+    render();
+  };
 
   const formula = (mol = core.mol) => {
     const c = {};

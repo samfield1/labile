@@ -3,6 +3,7 @@ import { EditorCore, ELEMENTS } from './core.js';
 import { Viewer } from './viewer.js';
 import { post, job } from './api.js';
 import { GROUPS } from './groups.js';
+import { setupSessions } from './session.js';
 import { LabileScheme } from './controls/labile.js';
 import { GaussViewScheme } from './controls/gaussview.js';
 import { IQmolScheme } from './controls/iqmol.js';
@@ -203,22 +204,26 @@ async function boot() {
   $('fit').onclick = () => viewer.fit();
   window.addEventListener('keydown', onKey);
   await mountTools(features);
-  // start with the first example on screen
+  ctx.session = setupSessions(ctx, $('sessionbar'));
+  // restore the last session; on a first visit, open the first example in it
+  if (ctx.session.start()) return;
   try {
     const list = await (await fetch('/static/examples/index.json', { cache: 'no-cache' })).json();
-    if (list.length) await loadExample(list[0].file, { startup: true });
+    if (list.length) await loadExample(list[0].file);
   } catch (e) { ui.error(e); }
 }
 
-// An example: its SM on screen, every structure in Snapshots with the SM as reference. At startup
-// Snapshots is only filled when empty, so user work is never replaced; picking one replaces it.
-async function loadExample(file, { startup = false } = {}) {
+// An example opens in a session of its own (session.js): its SM on screen, every structure in
+// Snapshots with the SM as reference. The session that was open is kept.
+async function loadExample(file) {
   const d = await (await fetch(`/static/examples/${file}`, { cache: 'no-cache' })).json();
   const k = Math.max(0, d.entries.findIndex((e) => e.role === d.show));
-  core.setMolecule(d.entries[k].molecule, { keepUndo: !startup });
+  ctx.session.forExample(d);
+  core.setMolecule(d.entries[k].molecule, { keepUndo: false });
   viewer.fit();
-  if (ctx.seedSnapshots?.(d.entries, { replace: !startup, ref: 0 })) ctx.restoreSnapshot?.(k);
+  if (ctx.seedSnapshots?.(d.entries, { replace: true, ref: 0 })) ctx.restoreSnapshot?.(k);
   ui.emit('example', d);
+  ctx.session.persist();
   ui.status(`${d.title}. Snapshots: ΔE relative to the starting material.`);
   return d;
 }
