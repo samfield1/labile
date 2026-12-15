@@ -58,7 +58,7 @@ def ts_from_product(prod: Molecule, smiles: str) -> Molecule:
                                   rd.GetSubstructMatch(patt)))[i] for i in (1, 2, 3, 4, 5, 6))
     m = prod.copy()
     b = m.bonds
-    key = lambda i, j: (min(i, j), max(i, j))  # noqa: E731
+    key = lambda i, j: (min(i, j), max(i, j))
     b.pop(key(o, h))
     b[key(c, q)] = 0.5   # forming C-C
     b[key(c, o)] = 1.5   # aldehyde C=O becoming alkoxide C-O
