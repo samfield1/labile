@@ -11,8 +11,8 @@
 <body>
 <div class="spectrum" aria-hidden="true"></div>
 <header id="menubar" role="menubar">
-  <span class="appname"><img src="/mark.png" alt="">labile</span>
   <nav id="menus"></nav>
+  <span class="appname"><img src="/mark.png" alt="">labile</span>
   <span class="spacer"></span>
   <span id="sessionbar"></span>
 </header>
@@ -32,7 +32,15 @@
 <main>
   <aside id="left" class="sidebar">
     <div class="sections"></div>
-    <footer class="signoff"><img src="/logo.png" alt="labile"></footer>
+    <footer class="signoff">
+      <img src="/logo.png" alt="labile">
+      <div class="signoff-text">
+        <p class="build">Unversioned development build<span id="buildid"></span>. Under active development: expect changes and rough edges.</p>
+        <p>Found a bug? Please tell me about it.</p>
+        <p class="signoff-links"><a id="reportbug" class="btn" href="https://github.com/samfield1/labile/issues/new" target="_blank" rel="noopener">Report a bug</a><a href="https://github.com/samfield1/labile" target="_blank" rel="noopener">Source on GitHub</a></p>
+        <p class="legal">© 2026 Sam Mansfield · <a href="https://github.com/samfield1/labile/blob/main/LICENSE" target="_blank" rel="noopener">AGPLv3</a></p>
+      </div>
+    </footer>
   </aside>
   <section id="viewport">
     <div id="empty" class="empty hidden">

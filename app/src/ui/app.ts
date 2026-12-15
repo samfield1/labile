@@ -13,6 +13,7 @@ import { menubar, comboOf } from './menu';
 import { dialog } from './dialog';
 import { h } from './tools/util';
 import { setupFiles } from './tools/io';
+import { mountBuildInfo } from './buildinfo';
 import { ControlScheme } from './controls/base';
 import { LabileScheme } from './controls/labile';
 import { GaussViewScheme } from './controls/gaussview';
@@ -275,6 +276,7 @@ async function boot() {
   menubar(ctx, $('menus'), MENUS.map((m) => ({ ...m })));
   // restore the last session, or start an empty one. Examples load only when picked.
   ctx.session.start();
+  mountBuildInfo();
   $('empty').classList.toggle('hidden', core.mol.atoms.length > 0);
 }
 

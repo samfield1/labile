@@ -31,9 +31,11 @@ a { color: var(--accent); }
 .spectrum { height: 4px; flex: none; background: var(--spectrum); }
 
 /* ---- menu bar ---- */
-#menubar { display: flex; align-items: center; height: 30px; padding: 0 6px 0 12px; background: var(--chrome); flex: none; gap: 4px; }
-.appname { display: flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: .02em; margin-right: 10px; }
-.appname img { width: 20px; height: 20px; display: block; }
+#menubar { position: relative; display: flex; align-items: center; height: 34px; padding: 0 6px 0 12px; background: var(--chrome); flex: none; gap: 4px; }
+#menus { flex: 1; }
+/* app name and mini mark, centred in the bar regardless of the menus and session switcher */
+.appname { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 700; letter-spacing: .02em; pointer-events: none; }
+.appname img { height: 22px; width: auto; display: block; }
 #menus { display: flex; height: 100%; }
 .menu-top { background: none; border: 0; color: var(--text); padding: 0 10px; height: 100%; border-radius: 0; font: inherit; cursor: default; }
 .menu-top:hover, .menu-top.open { background: var(--raise-2); }
@@ -68,7 +70,7 @@ button { background: var(--raise); border: 1px solid transparent; border-radius:
 button:hover { background: var(--raise-2); }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button.active, button.primary { background: var(--accent); color: var(--accent-ink); }
-button.primary:hover { background: #7fd0dc; }
+button.primary:hover { filter: brightness(1.08); }
 button.danger { background: var(--warn); color: #000; }
 button.icon { width: 30px; padding: 4px 0; text-align: center; font-size: 15px; line-height: 1; }
 button.el { min-width: 30px; padding: 4px 0; text-align: center; }
@@ -87,9 +89,16 @@ main { flex: 1; display: flex; min-height: 0; }
 #left { border-right: 1px solid var(--line); }
 #right { width: 330px; border-left: 1px solid var(--line); }
 .sections { flex: 1; overflow-y: auto; }
-/* bottom-left sign-off: the labile logo, where the Scripps lockup used to sit */
-.signoff { flex: none; padding: 14px 16px 14px; }
-.signoff img { width: 140px; display: block; }
+/* bottom-left sign-off: logo, build status, bug report, licence */
+.signoff { flex: none; padding: 14px 16px 12px; border-top: 1px solid var(--line); }
+.signoff img { width: 120px; display: block; margin-bottom: 10px; }
+.signoff-text { font-size: 11px; line-height: 1.45; color: var(--text-2); }
+.signoff-text p { margin: 0 0 6px; }
+.signoff-text .build { color: var(--text-3); }
+.signoff-text .legal { color: var(--text-3); margin: 0; }
+.signoff-links { display: flex; align-items: center; gap: 12px; }
+.signoff-links a.btn { background: var(--accent); color: var(--accent-ink); padding: 3px 10px; border-radius: 3px; text-decoration: none; font-weight: 700; }
+.signoff-links a.btn:hover { filter: brightness(1.08); }
 #viewport { flex: 1; position: relative; min-width: 0; background: #000; }
 #viewport canvas { display: block; width: 100%; height: 100%; }
 
