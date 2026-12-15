@@ -18,8 +18,8 @@ export function debounce<A extends any[]>(fn: (...a: A) => void, ms: number) {
   let t: ReturnType<typeof setTimeout> | null = null;
   return (...a: A) => { clearTimeout(t!); t = setTimeout(() => fn(...a), ms); };
 }
-// Pauling bond order <-> length lives in core (setOrder/setDistance keep them coupled)
-export { PAULING, paulingDistance, paulingOrder } from '../core';
+// Bond order <-> length lives in engine/bondlength (core.setOrder/setDistance keep them coupled)
+export { bondLength, orderOfLength } from '../core';
 export function download(name: string, text: string | Blob, mime = 'text/plain') {
   const a = document.createElement('a');
   a.href = typeof text === 'string' && text.startsWith('data:') ? text : URL.createObjectURL(new Blob([text], { type: mime }));

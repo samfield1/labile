@@ -6,9 +6,10 @@
 //   length:          Translate Group · Translate Atom · Fixed
 //   angle/dihedral:  Rotate Group · Rotate Atom · Translate Group · Fixed
 // For two atoms the bond order is a separate field. Order and length are independent: changing
-// one never moves the other. "Snap to Pauling" applies the fitted length on request.
+// one never moves the other. Order and length share one formula (engine/bondlength.ts).
 // Also the modal Modify dialog that the GaussView scheme opens when its tools have enough atoms.
 import { h, row, btn } from './util';
+import { hasTsData } from '../core';
 import { dialog } from '../dialog';
 import type { ToolMount, Ctx } from '../types';
 import type { EditorCore } from '../core';
@@ -97,12 +98,18 @@ function editor(ctx: Ctx, ids: number[], { onClose, memo }: { onClose?: () => vo
   }
   if (kind === 'distance') {
     const [a, b] = ids;
-    const ord = h('input', { type: 'number', step: 0.05, min: 0, max: 3, value: core.order(a, b), class: 'geo-order', title: 'Bond order (float). Order and length are coupled by the Pauling relation: setting one moves the other.' });
+    const ord = h('input', { type: 'number', step: 0.05, min: 0, max: 3, value: core.order(a, b), class: 'geo-order', title: 'Bond order (float). Order and length are coupled by one formula (UFF rest length with Pauling term; re-scaled below order 1 for half bonds): setting one moves the other.' });
     const setOrd = () => { core.setOrder(a, b, parseFloat(ord.value)); update(true); };
     ord.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); setOrd(); } });
     ord.onchange = setOrd;
     ordEl = ord;
-    extra.push(row(h('span', { class: 'muted' }, 'bond order'), ord, h('span', { class: 'muted' }, '↔ length (Pauling)')));
+    extra.push(row(h('span', { class: 'muted' }, 'bond order'), ord, h('span', { class: 'muted' }, '↔ length')));
+    const ea = core.mol.atoms[a].el, eb = core.mol.atoms[b].el;
+    const n0 = core.order(a, b);
+    if (n0 > 0 && n0 < 1 && !hasTsData(ea, eb)) {
+      extra.push(row(h('span', { class: 'muted', title: 'This element pair is not in the 87-TS calibration: its partial-bond length is UFF with the half-bond Pauling factor fitted on other pairs. Treat it as a guess.' },
+        `No TS length data for ${[ea, eb].sort().join('–')}: partial lengths are a guess.`)));
+    }
   }
 
   const el = h('div', {},

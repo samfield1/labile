@@ -1,6 +1,8 @@
 // EditorCore: the molecule, selection, undo/redo, geometry operations.
 // Bond orders are floats everywhere (labile commitment 1).
 
+import { bondEnds, bondLength, orderOfLength, type AtomEnd } from '../engine/bondlength';
+
 export type Vec3 = [number, number, number];
 export interface ElementInfo { z: number; color: number; r: number; vdw: number }
 /** Bond order is a float (labile commitment 1); there is no integer bond type. */
@@ -103,40 +105,22 @@ export function rotatePoint(p: Vec3, center: Vec3, axis: Vec3, angle: number): V
 
 export function distance(a: Vec3, b: Vec3): number { return v.norm(v.sub(a, b)); }
 
-// ---- Pauling bond order <-> length ------------------------------------------------------
-// r(n) = r1 - c*ln(n). Mirrors labile.tsclean.pauling_distance (server is authoritative):
-// c = 0.3 for orders >= PARTIAL_HI (Pauling 1947), pooled c = 0.5 for partial bonds, and the
-// fitted per-pair (r1, c) of tsclean.PAIR_PARAMS for partial C-N, N-N, H-N.
+// ---- Bond order <-> length --------------------------------------------------------------
+// One formula for the editor, Minimize and GFN TS: engine/bondlength.ts. A half bond (0.5) is
+// drawn at the same length the engine restrains it to, so Minimize no longer makes it jump.
 // Bond order and bond length are one quantity in the editor: changing either moves the other.
 export const PARTIAL_HI = 0.85;
 export const MAX_ORDER = 3; // quadruple bonds are metal-metal only (Re2Cl8 2-); nothing here needs them
-export const PAULING = { c: 0.5 };
-const PAIR: Record<string, number[]> = { 'C-N': [1.46, 0.51], 'N-N': [1.42, 0.76], 'H-N': [1.03, 0.31] };
-function paulingParams(elA: string, elB: string, partial: boolean): number[] {
-  const r1 = elementInfo(elA).r + elementInfo(elB).r;
-  if (!partial) return [r1, 0.3];
-  return PAIR[[elA, elB].sort().join('-')] || [r1, PAULING.c];
-}
-export function paulingDistance(elA: string, elB: string, order: number): number {
-  const [r1, c] = paulingParams(elA, elB, order < PARTIAL_HI);
-  return r1 - c * Math.log(Math.max(order, 1e-3));
-}
-// Inverse of paulingDistance on the same branches. Lengths falling in the small gap between
-// the two branches clamp to PARTIAL_HI.
-export function paulingOrder(elA: string, elB: string, d: number): number {
-  const [r1, c] = paulingParams(elA, elB, false);
-  const n = Math.exp((r1 - d) / c);
-  if (n >= PARTIAL_HI) return n;
-  const [r1p, cp] = paulingParams(elA, elB, true);
-  return Math.min(Math.exp((r1p - d) / cp), PARTIAL_HI);
-}
-// Order shown after a length edit. A length within INTEGER_SNAP of the Pauling length for 1, 2
+export { bondLength, orderOfLength, hasTsData } from '../engine/bondlength';
+// Order shown after a length edit. A length within INTEGER_SNAP of the formula's length for 1, 2
 // or 3 reads as that integer: real single bonds (sp3 C-C 1.54) sit ~0.04 A off the radii sum, and
 // nudging one should not turn it partial. Otherwise 0.01 resolution, clamped to [0.05, 3].
-export const INTEGER_SNAP = 0.06; // A; half the C=C / C#C Pauling gap, so integer windows never overlap
-export function orderFromLength(elA: string, elB: string, d: number): number {
-  for (const k of [1, 2, 3]) if (Math.abs(d - paulingDistance(elA, elB, k)) < INTEGER_SNAP) return k;
-  const n = paulingOrder(elA, elB, d);
+export const INTEGER_SNAP = 0.06; // A; half the C=C / C#C gap, so integer windows never overlap
+// `ends(n)` types the two atoms as if the bond had order n (UFF hybridisation depends on it).
+export function orderFromLength(ends: (n: number) => [AtomEnd, AtomEnd], d: number): number {
+  for (const k of [1, 2, 3]) if (Math.abs(d - bondLength(...ends(k), k)) < INTEGER_SNAP) return k;
+  let n = orderOfLength(...ends(1), d);
+  if (n < 1) n = orderOfLength(...ends(0.5), d);
   return Math.min(3, Math.max(0.05, Math.round(n * 100) / 100));
 }
 export function angle(a: Vec3, b: Vec3, c: Vec3): number {
@@ -237,7 +221,7 @@ export class EditorCore extends Emitter {
     return this.mol.bonds.findIndex((b) => (b.i === i && b.j === j) || (b.i === j && b.j === i));
   }
   order(i: number, j: number) { const k = this.bondIndex(i, j); return k < 0 ? 0 : this.mol.bonds[k].order; }
-  // Setting an order snaps the bond to its Pauling length (snap: false only for internal use,
+  // Setting an order snaps the bond to its formula length (engine/bondlength) (snap: false only for internal use,
   // e.g. when the order is being derived from a length the user just set).
   setOrder(i: number, j: number, order: number, { checkpoint = true, snap = true } = {}) {
     if (i === j) return;
@@ -249,9 +233,13 @@ export class EditorCore extends Emitter {
     else this.mol.bonds.push({ i: Math.min(i, j), j: Math.max(i, j), order });
     this.emit('change', { topology: true, bond: [i, j] });
     if (snap && order > 0.001) {
-      const d = paulingDistance(this.mol.atoms[i].el, this.mol.atoms[j].el, order);
+      const d = bondLength(...this.bondEnds(i, j, order), order);
       this.setDistance(i, j, d, 'auto', { reorder: false });
     }
+  }
+  /** Atoms i and j typed for bond order `order` (engine/bondlength UFF typing). */
+  bondEnds(i: number, j: number, order: number): [AtomEnd, AtomEnd] {
+    return bondEnds((k) => this.mol.atoms[k].el, this.mol.bonds, i, j, order);
   }
   bumpOrder(i: number, j: number, delta: number) {
     // new bond via +delta starts at max(delta, 1) when delta >= 1; otherwise plain addition
@@ -462,7 +450,7 @@ export class EditorCore extends Emitter {
     return sizeB <= sizeA ? { ea: 'fixed', eb: group } : { ea: group, eb: 'fixed' };
   }
 
-  // Moving a bonded pair re-derives the bond order from the new length (inverse Pauling).
+  // Moving a bonded pair re-derives the bond order from the new length (inverse of engine/bondlength).
   setDistance(a: number, b: number, target: number, mode: EndMode = 'auto', { reorder = true }: { reorder?: boolean } = {}) {
     const pa = this.pos(a), pb = this.pos(b);
     const u = v.unit(v.sub(pb, pa));
@@ -481,7 +469,7 @@ export class EditorCore extends Emitter {
     this.emit('change', { geometry: true });
     const k = this.bondIndex(a, b);
     if (reorder && k >= 0) {
-      const n = orderFromLength(this.mol.atoms[a].el, this.mol.atoms[b].el, distance(this.pos(a), this.pos(b)));
+      const n = orderFromLength((o) => this.bondEnds(a, b, o), distance(this.pos(a), this.pos(b)));
       if (n !== this.mol.bonds[k].order) { this.mol.bonds[k].order = n; this.emit('change', { topology: true, bond: [a, b] }); }
     }
   }
