@@ -1,0 +1,86 @@
+# labile TypeScript rewrite: plan and status
+
+Branch `ts-rewrite` (worktree `~/labile-ts`), from main at 6227527. Goal: one code path,
+TypeScript only, static site at https://samfield1.github.io/labile/ (talk stays at /labile/talk/).
+The Python desktop version is parked on branch `desktop` / tag `desktop-2026-12-14` and is the
+numerical reference: every engine module is tested in vitest against JSON goldens written by
+Python generators in `tools/goldens/`.
+
+The project commitments carry over unchanged: bond orders are floats; orbitals are tracked by
+maximum overlap with phase alignment, never indexed; every energy states its level of theory;
+charge is explicit and never guessed.
+
+## Layout
+
+```
+app/                        Vite root (vite.config.ts at repo root; base path /labile/ for Pages)
+  index.html, style.css
+  public/                   copied verbatim: examples/, features.json, favicons, logo/mark
+  src/main.ts               UI entry (was web/js/app.js)
+  src/ui/...                UI modules (core, viewer, session, menu, dialog, groups, export, tools/, controls/)
+  src/api.ts                THE seam: post(path, body) and job(op, body, onMsg), now to Web Workers
+  src/worker/compute.worker.ts   module worker; dispatches to engine/handlers.ts
+  src/engine/               pure compute, no DOM; runs in the worker and in node (vitest)
+  src/data/                 gfn1-basis.json, gfn2-basis.json (H-Rn), tsparams.json; bundled as JSON modules
+  src/vendor/tblite/        tblite 0.8 WebAssembly (ES6 emscripten module)
+  src/vendor/rdkit/         custom RDKit MinimalLib build with ETKDG + MMFF/UFF + constraints
+tests/engine/*.test.ts      vitest, node
+tests/goldens/<area>/       fixtures from the Python reference
+tests/e2e/                  playwright (node API, chromium), against `vite preview` on :8790
+tools/goldens/*.py          golden generators (Python; run against the desktop code)
+tools/wasm/                 tblite -> wasm build scripts (EC2)
+tools/rdkit-wasm/           RDKit MinimalLib custom build (EC2)
+.github/workflows/pages.yml build app -> site root, copy talk/ -> /talk/
+```
+
+Two worker instances of the same script: one serves the interactive endpoints (single point,
+orbitals, IBOs, prep), one runs long jobs (Minimize, GFN TS), so a running TS search does not
+freeze the orbital panel, as the threaded server did not.
+
+## Endpoint surface kept (server.py -> engine/handlers.ts)
+
+HTTP-style (`post`): /api/smiles, /api/load, /api/addh, /api/fragment, /api/singlepoint,
+/api/orbital, /api/bond_orbitals, /api/donor_acceptor, /api/ibos, /api/untrack, /api/export
+(xyz/mol/molden). Jobs: `ffmin` (Minimize), `gfnts` (GFN TS). Dropped: sella, scans, freq, irc,
+xtb_opt, tsmin, guidedts, autots, relax, clean, assemble, pauling, ibo_flow, energy_rel.
+
+## Modules, owners, dependencies
+
+| id | module(s) | reference | goldens | depends on | owner | status |
+|---|---|---|---|---|---|---|
+| L0 | scaffold: package.json, tsconfig, vitest, engine/types.ts, elements.ts, shells.ts, data/*.json, tools/goldens/{cases,basis_json}.py | elements.py, basis.shells_for | cases.json | – | lead | done |
+| W1 | engine/linalg.ts (symmetric eigensolver, S^±1/2), engine/marching.ts (marching cubes) | numpy.linalg.eigh, skimage.measure.marching_cubes | numeric/ | L0 | worker | – |
+| W2 | RDKit MinimalLib custom wasm build (EC2) + engine/rdkit.ts bindings | RDKit 2026.09.3 | – | L0 | worker | – |
+| W3 | Vite config, UI moved to app/ (JS first), api.ts seam to workers, base-aware URLs, Pages workflow | web/, server.py routes | – | L0 | worker | – |
+| W4 | engine/tblite.ts (full single point), engine/optimizer.ts, engine/gfnts.ts | engines/tb.py, tsclean.relax, web/js/tbworker.js | tb/ | L0 | worker | – |
+| W5 | engine/basis.ts (AO values, grids, fast MO grid, AO matrix), engine/molden.ts | basis.py | basis/ | L0 | worker | – |
+| W6 | engine/overlap.ts (Obara–Saika, S and cross-geometry S, tblite AO order) | integrals.overlap/cross_overlap (pyscf) | overlap/ | L0 | worker | – |
+| W7 | engine/ibo.ts (IBOs, labels, bond orbitals, antibonds, Fock, E(2), Lowdin) | integrals.py | ibo/ | W1 | worker | – |
+| W8 | engine/molecule.ts, engine/prep.ts (smiles/load/addh/fragment), engine/ffmin.ts | molecule.py, embed._rdkit_graph, tsff.minimize, server fragment | prep/ | W2 | worker | – |
+| W9 | engine/session.ts (live.py), engine/isosurface.ts, engine/handlers.ts, worker wiring | live.py, server.py | endpoints/ | W1 W4 W5 W6 W7 (W8) | worker | – |
+| W10 | UI -> TypeScript | web/js | e2e | W3 W9 | worker | – |
+| L1 | delete Python (server, pyproject, tests/*.py, benchmarks), README, e2e | – | – | all | lead | – |
+
+## Golden tolerances
+
+Energies 1e-8 Eh where deterministic; gradients 1e-7 Eh/bohr; geometries after the same optimiser
+~1e-3 Å; overlaps 1e-10; eigenvalues 1e-10; orbital coefficients compared up to a per-column
+sign (and up to rotation inside degenerate blocks); isosurface areas 0.5%, vertex counts 2%.
+
+## Decisions
+
+- **Linear algebra in pure TS** (Householder tridiagonalisation + implicit QL, the EISPACK
+  tred2/tql2 pair), validated against numpy. Matrices are at most a few hundred square, where this
+  is milliseconds, so the tblite wasm rebuild with exported LAPACK is not needed.
+- **RDKit:** stock @rdkit/rdkit 2026.9.3 (same version as the Python reference) has no 3D
+  embedding and no force fields (checked its .d.ts: only 2D coordgen). So a custom MinimalLib build
+  on EC2 adds bindings for ETKDG, MMFF94/UFF with distance and angle constraints, AddHs with
+  coordinates and DetermineBonds.
+- **Golden generators stay Python** (tools/goldens) and import `labile` from a `desktop` checkout.
+  They are the only Python on main after the merge; they are test tooling, not the app.
+- Constants as elements.py defines them (bohr = 0.52917721092 Å).
+
+## Log
+
+- 2026-12-14 22:30 L0 scaffold committed; basis JSON for H–Rn (GFN1 and GFN2, 86 elements each;
+  Mn, Mo, Tc, W, Re, Os, Ir needed a higher-spin atom for xtb to write Molden).

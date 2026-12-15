@@ -22,3 +22,8 @@ data/ts20/text/
 docs/PREP.md
 docs/ideas
 CLAUDE.md
+
+# node
+node_modules/
+app/dist/
+.vite/

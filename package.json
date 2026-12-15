@@ -1,0 +1,25 @@
+{
+  "name": "labile",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "3D structure prep, fast energies and live frontier orbitals with partial bonds as a first class feature. Runs entirely in the browser.",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 8790 --strictPort",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/three": "0.170.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.4.0",
+    "vitest": "^3.2.0"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}
