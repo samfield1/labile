@@ -1,4 +1,4 @@
-"""Build labile's default example: the domino Michael / intramolecular aldol from
+"""A known hard case for labile: the domino Michael / intramolecular aldol from
 Ninomiya, Nagasawa, Iwabuchi, Chem. Sci. 2025, 16, 15707 (doi:10.1039/d5sc04197j), as drawn on
 slide 2 of the talk (talk/src/domino_michael_ts.cdxml).
 
@@ -12,7 +12,8 @@ computes. Each TS is built from its own product: the new C-C bond becomes 0.5, t
 carbonyl bonds 1.5, and the proton goes back to the enol oxygen, matching the drawn TS.
 
 Run:  uv run python examples/domino_michael/build.py
-Out:  src/labile/web/default.json
+Out:  examples/domino_michael/domino_michael.json (kept as a known hard case: GFN puts the
+      thermal TS below the kinetic one; not loaded by the app)
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from rdkit.Chem import rdFMCS
 from labile import server
 from labile.molecule import Molecule, from_smiles
 
-OUT = Path(__file__).resolve().parents[2] / "src" / "labile" / "web" / "default.json"
+OUT = Path(__file__).resolve().with_name("domino_michael.json")  # not loaded by the app
 SM = "[H]C(=O)CC[C@]1(C([H])=O)C(O)=C(C)CC[C@@]1([H])C(=C)C"
 PRODUCT = "[H]C(=O)[C@]12CC[C{s}H](O)[C@](C)(CC[C@@]1([H])C(=C)C)C2=O"
 EPIMER = {"kinetic": "@@", "thermal": "@"}  # @@: OH axial, @: OH equatorial (checked in 3D)
@@ -51,12 +52,30 @@ def best_conformer(smiles: str) -> tuple[Molecule, dict]:
     return min(out, key=lambda t: t[1]["energy_hartree"])
 
 
-def ts_from_product(prod: Molecule, smiles: str) -> Molecule:
-    """Undo the aldol on the product geometry: C-C 0.5, C-O(H) and C=O 1.5, H back on the enol O."""
+def aldol_atoms(smiles: str) -> tuple[int, ...]:
+    """Product atom indices: carbinol C, its O, C(Me), ketone C, the O-H hydrogen, ketone O."""
     rd = Chem.AddHs(Chem.MolFromSmiles(smiles))  # same atom order as from_smiles
     patt = Chem.MolFromSmarts("[H:5][OX2:2][CH1;R:1][CX4;H0;R:3][CX3;R:4]=[OX1:6]")
-    c, o, q, k, h, ok = (dict(zip([a.GetAtomMapNum() for a in patt.GetAtoms()],
-                                  rd.GetSubstructMatch(patt)))[i] for i in (1, 2, 3, 4, 5, 6))
+    hit = dict(zip([a.GetAtomMapNum() for a in patt.GetAtoms()], rd.GetSubstructMatch(patt)))
+    return tuple(hit[i] for i in (1, 2, 3, 4, 5, 6))
+
+
+def sm_from_ts(ts: Molecule, smiles: str) -> Molecule:
+    """The reactive SM conformer: the TS with the forming C-C bond removed (aldehyde, enol C=C,
+    enol O-H restored), relaxed to its nearest minimum. Keeps the tether where it reacts."""
+    c, o, q, k, _h, ok = aldol_atoms(smiles)
+    m = ts.copy()
+    key = lambda i, j: (min(i, j), max(i, j))
+    m.bonds.pop(key(c, q))
+    m.bonds[key(c, o)] = 2.0
+    m.bonds[key(q, k)] = 2.0
+    m.bonds[key(k, ok)] = 1.0
+    return m
+
+
+def ts_from_product(prod: Molecule, smiles: str) -> Molecule:
+    """Undo the aldol on the product geometry: C-C 0.5, C-O(H) and C=O 1.5, H back on the enol O."""
+    c, o, q, k, h, ok = aldol_atoms(smiles)
     m = prod.copy()
     b = m.bonds
     key = lambda i, j: (min(i, j), max(i, j))
@@ -124,17 +143,24 @@ def main() -> None:
                         "energy": res["energy_hartree"], "method": res["method"], "solvent": None})
         print(f"{name:14s} E = {res['energy_hartree']:.6f} Eh  [{res['method']}]")
 
-    sm, r = best_conformer(SM)
-    add("SM (enol)", sm, r, "sm")
+    sm_global, r_global = best_conformer(SM)
     prods = {}
     for kind, tag in EPIMER.items():
         smi = PRODUCT.format(s=tag)
         p, r = best_conformer(smi)
         prods[kind] = (p, r, smi)
+    tss = {}
     for kind in ("kinetic", "thermal"):
         p, _, smi = prods[kind]
-        ts, r = relax(ts_from_product(p, smi))
-        add(f"{kind} TS", ts, r, f"ts_{kind}")
+        tss[kind] = relax(ts_from_product(p, smi))
+    # SM shown in its reactive conformer (from the kinetic TS), so flipping SM <-> TS only moves
+    # the atoms that react; report how far it sits above the lowest SM conformer we found
+    sm, r = relax(sm_from_ts(tss["kinetic"][0], prods["kinetic"][2]))
+    gap = 627.509474 * (r["energy_hartree"] - r_global["energy_hartree"])
+    print(f"reactive SM conformer is {gap:+.1f} kcal/mol vs the lowest of {len(SEEDS)} SM conformers")
+    add("SM (enol)", sm, r, "sm")
+    for kind in ("kinetic", "thermal"):
+        add(f"{kind} TS", *tss[kind], f"ts_{kind}")
     for kind in ("kinetic", "thermal"):
         p, r, _ = prods[kind]
         add(f"{kind} product", p, r, f"p_{kind}")

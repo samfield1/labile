@@ -216,8 +216,8 @@ async function loadDefault({ startup = false } = {}) {
     core.setMolecule(d.entries[k].molecule, { keepUndo: !startup });
     viewer.fit();
     // only mark the row when the list was just seeded; never point into the user's own snapshots
-    if (ctx.seedSnapshots?.(d.entries, { replace: !startup })) ctx.restoreSnapshot?.(k);
-    ui.status(`${d.title}. Snapshots holds the SM, both TSs and both products.`);
+    if (ctx.seedSnapshots?.(d.entries, { replace: !startup, ref: Math.max(0, d.entries.findIndex((e) => e.role === d.ref)) })) ctx.restoreSnapshot?.(k);
+    ui.status(`${d.title}. Snapshots: ΔE relative to the endo TS.`);
   } catch (e) { ui.error(e); }
 }
 ctx.loadDefault = loadDefault;

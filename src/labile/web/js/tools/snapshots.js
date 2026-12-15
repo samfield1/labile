@@ -28,10 +28,10 @@ export function mount(ctx, body) {
     return Object.keys(c).sort().map((e) => e + (c[e] > 1 ? c[e] : '')).join('');
   };
   // prefill from precomputed entries {name, molecule, energy, method, solvent}; first one is the reference
-  ctx.seedSnapshots = (entries, { replace = false } = {}) => {
+  ctx.seedSnapshots = (entries, { replace = false, ref: r = 0 } = {}) => {
     if (snaps.length && !replace) return false;
     snaps = entries.map((e) => ({ name: e.name, mol: e.molecule, energy: e.energy, method: e.method, solvent: e.solvent ?? null, formula: formula(e.molecule) }));
-    ref = 0; current = -1; edited = false;
+    ref = r; current = -1; edited = false;
     render();
     return true;
   };
