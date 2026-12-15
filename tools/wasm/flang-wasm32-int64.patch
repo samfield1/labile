@@ -1,0 +1,490 @@
+diff --git a/flang/include/flang/Runtime/allocatable.h b/flang/include/flang/Runtime/allocatable.h
+index ba065331e..aa0654bbc 100644
+--- a/flang/include/flang/Runtime/allocatable.h
++++ b/flang/include/flang/Runtime/allocatable.h
+@@ -97,12 +97,12 @@ int RTDECL(AllocatableCheckLengthParameter)(Descriptor &,
+ // Performs all necessary coarray synchronization and validation actions.
+ #ifdef RT_DEVICE_COMPILATION
+ int RTDECL(AllocatableAllocate)(Descriptor &,
+-    std::int64_t *asyncObject = nullptr, bool hasStat = false,
++    long long *asyncObject = nullptr, bool hasStat = false,
+     const Descriptor *errMsg = nullptr, const char *sourceFile = nullptr,
+     int sourceLine = 0, MemcpyFct memcpyFct = &MemcpyWrapper);
+ #else
+ int RTDECL(AllocatableAllocate)(Descriptor &,
+-    std::int64_t *asyncObject = nullptr, bool hasStat = false,
++    long long *asyncObject = nullptr, bool hasStat = false,
+     const Descriptor *errMsg = nullptr, const char *sourceFile = nullptr,
+     int sourceLine = 0, MemcpyFct memcpyFct = &Fortran::runtime::memcpy);
+ #endif
+diff --git a/flang/include/flang/Runtime/character.h b/flang/include/flang/Runtime/character.h
+index 93f36d077..e1b6ae9d4 100644
+--- a/flang/include/flang/Runtime/character.h
++++ b/flang/include/flang/Runtime/character.h
+@@ -89,7 +89,7 @@ std::size_t RTDECL(LenTrim4)(const char32_t *, std::size_t);
+ void RTDECL(LenTrim)(Descriptor &result, const Descriptor &, int kind,
+     const char *sourceFile = nullptr, int sourceLine = 0);
+ void RTDECL(Repeat)(Descriptor &result, const Descriptor &string,
+-    std::int64_t ncopies, const char *sourceFile = nullptr, int sourceLine = 0);
++    long long ncopies, const char *sourceFile = nullptr, int sourceLine = 0);
+ void RTDECL(Trim)(Descriptor &result, const Descriptor &string,
+     const char *sourceFile = nullptr, int sourceLine = 0);
+ 
+diff --git a/flang/include/flang/Runtime/descriptor-consts.h b/flang/include/flang/Runtime/descriptor-consts.h
+index 26db854ee..f5dffd6d7 100644
+--- a/flang/include/flang/Runtime/descriptor-consts.h
++++ b/flang/include/flang/Runtime/descriptor-consts.h
+@@ -59,7 +59,7 @@ static constexpr RT_API_ATTRS std::size_t MaxDescriptorSizeInBytes(
+   // }
+   // fortran::runtime::DescriptorAddendum {
+   //   const typeInfo::DerivedType *derivedType_;        (pointer -> up to 8
+-  //   bytes) typeInfo::TypeParameterValue len_[lenParameters]; (int64_t -> 8
++  //   bytes) typeInfo::TypeParameterValue len_[lenParameters]; (long long -> 8
+   //   bytes)
+   // }
+   std::size_t bytes{16u + rank * 12u};
+diff --git a/flang/include/flang/Runtime/extensions.h b/flang/include/flang/Runtime/extensions.h
+index 7746116c7..17fa6696b 100644
+--- a/flang/include/flang/Runtime/extensions.h
++++ b/flang/include/flang/Runtime/extensions.h
+@@ -42,14 +42,14 @@ void FORTRAN_PROCEDURE_NAME(flush)(const int &unit);
+ void RTNAME(Flush)(int unit);
+ 
+ // GNU extension subroutine FDATE
+-void FORTRAN_PROCEDURE_NAME(fdate)(char *string, std::int64_t length);
++void FORTRAN_PROCEDURE_NAME(fdate)(char *string, long long length);
+ 
+ void RTNAME(Free)(std::intptr_t ptr);
+ 
+ // Common extensions FSEEK & FTELL, variously named
+-std::int32_t RTNAME(Fseek)(int unit, std::int64_t zeroBasedPos, int whence,
++std::int32_t RTNAME(Fseek)(int unit, long long zeroBasedPos, int whence,
+     const char *sourceFileName, int lineNumber);
+-std::int64_t RTNAME(Ftell)(int unit);
++long long RTNAME(Ftell)(int unit);
+ 
+ // FNUM maps a Fortran unit number to its UNIX file descriptor
+ std::int32_t FORTRAN_PROCEDURE_NAME(fnum)(const int &unitNumber);
+@@ -59,7 +59,7 @@ std::int32_t FORTRAN_PROCEDURE_NAME(iargc)();
+ 
+ // GNU Fortran 77 compatibility subroutine GETARG(N, ARG).
+ void FORTRAN_PROCEDURE_NAME(getarg)(
+-    std::int32_t &n, char *arg, std::int64_t length);
++    std::int32_t &n, char *arg, long long length);
+ 
+ // Calls getgid()
+ gid_t RTNAME(GetGID)();
+@@ -68,7 +68,7 @@ gid_t RTNAME(GetGID)();
+ uid_t RTNAME(GetUID)();
+ 
+ // GNU extension subroutine GETLOG(C).
+-void FORTRAN_PROCEDURE_NAME(getlog)(char *name, std::int64_t length);
++void FORTRAN_PROCEDURE_NAME(getlog)(char *name, long long length);
+ 
+ // GNU extension subroutine HOSTNM(C)
+ int FORTRAN_PROCEDURE_NAME(hostnm)(char *hn, int length);
+@@ -76,19 +76,19 @@ int FORTRAN_PROCEDURE_NAME(hostnm)(char *hn, int length);
+ std::intptr_t RTNAME(Malloc)(std::size_t size);
+ 
+ // GNU extension function STATUS = SIGNAL(number, handler)
+-std::int64_t RTNAME(Signal)(std::int64_t number, void (*handler)(int));
++long long RTNAME(Signal)(long long number, void (*handler)(int));
+ 
+ // GNU extension subroutine SLEEP(SECONDS)
+-void RTNAME(Sleep)(std::int64_t seconds);
++void RTNAME(Sleep)(long long seconds);
+ 
+ // GNU extension function TIME()
+-std::int64_t RTNAME(time)();
++long long RTNAME(time)();
+ 
+ // GNU extension function ACCESS(NAME, MODE)
+ // TODO: not supported on Windows
+ #ifndef _WIN32
+-std::int64_t FORTRAN_PROCEDURE_NAME(access)(const char *name,
+-    std::int64_t nameLength, const char *mode, std::int64_t modeLength);
++long long FORTRAN_PROCEDURE_NAME(access)(const char *name,
++    long long nameLength, const char *mode, long long modeLength);
+ #endif
+ 
+ // GNU extension subroutine CHDIR(NAME, [STATUS])
+diff --git a/flang/include/flang/Runtime/inquiry.h b/flang/include/flang/Runtime/inquiry.h
+index c7a7487f1..518ae6cd2 100644
+--- a/flang/include/flang/Runtime/inquiry.h
++++ b/flang/include/flang/Runtime/inquiry.h
+@@ -21,7 +21,7 @@ class Descriptor;
+ 
+ extern "C" {
+ 
+-std::int64_t RTDECL(LboundDim)(const Descriptor &array, int dim,
++long long RTDECL(LboundDim)(const Descriptor &array, int dim,
+     const char *sourceFile = nullptr, int line = 0);
+ 
+ void RTDECL(Lbound)(void *result, const Descriptor &array, int kind,
+@@ -29,10 +29,10 @@ void RTDECL(Lbound)(void *result, const Descriptor &array, int kind,
+ 
+ void RTDECL(Shape)(void *result, const Descriptor &array, int kind,
+     const char *sourceFile = nullptr, int line = 0);
+-std::int64_t RTDECL(Size)(
++long long RTDECL(Size)(
+     const Descriptor &array, const char *sourceFile = nullptr, int line = 0);
+ 
+-std::int64_t RTDECL(SizeDim)(const Descriptor &array, int dim,
++long long RTDECL(SizeDim)(const Descriptor &array, int dim,
+     const char *sourceFile = nullptr, int line = 0);
+ 
+ void RTDECL(Ubound)(void *result, const Descriptor &array, int kind,
+diff --git a/flang/include/flang/Runtime/io-api.h b/flang/include/flang/Runtime/io-api.h
+index d23b260d2..8325fb1a4 100644
+--- a/flang/include/flang/Runtime/io-api.h
++++ b/flang/include/flang/Runtime/io-api.h
+@@ -36,11 +36,11 @@ static constexpr ExternalUnit DefaultInputUnit{FORTRAN_DEFAULT_INPUT_UNIT};
+ 
+ // INQUIRE specifiers are encoded as simple base-26 packings of
+ // the spellings of their keywords.
+-using InquiryKeywordHash = std::uint64_t;
++using InquiryKeywordHash = unsigned long long;
+ constexpr InquiryKeywordHash HashInquiryKeyword(const char *p) {
+   InquiryKeywordHash hash{1};
+   while (char ch{*p++}) {
+-    std::uint64_t letter{0};
++    unsigned long long letter{0};
+     if (ch >= 'a' && ch <= 'z') {
+       letter = ch - 'a';
+     } else {
+@@ -136,7 +136,7 @@ Cookie IODECL(BeginInternalFormattedInput)(const char *internal,
+ // If handleError is false, and the unit number is out of range, the program
+ // will be terminated. Otherwise, if unit is out of range, a nonzero Iostat
+ // code is returned and ioMsg is set if it is not a nullptr.
+-enum Iostat IODECL(CheckUnitNumberInRange64)(std::int64_t unit,
++enum Iostat IODECL(CheckUnitNumberInRange64)(long long unit,
+     bool handleError, char *ioMsg = nullptr, std::size_t ioMsgLength = 0,
+     const char *sourceFile = nullptr, int sourceLine = 0);
+ enum Iostat IODECL(CheckUnitNumberInRange128)(common::int128_t unit,
+@@ -232,8 +232,8 @@ bool IODECL(SetDecimal)(Cookie, const char *, std::size_t);
+ bool IODECL(SetDelim)(Cookie, const char *, std::size_t);
+ // PAD=YES, NO
+ bool IODECL(SetPad)(Cookie, const char *, std::size_t);
+-bool IODECL(SetPos)(Cookie, std::int64_t);
+-bool IODECL(SetRec)(Cookie, std::int64_t);
++bool IODECL(SetPos)(Cookie, long long);
++bool IODECL(SetRec)(Cookie, long long);
+ // ROUND=UP, DOWN, ZERO, NEAREST, COMPATIBLE, PROCESSOR_DEFINED
+ bool IODECL(SetRound)(Cookie, const char *, std::size_t);
+ // SIGN=PLUS, SUPPRESS, PROCESSOR_DEFINED
+@@ -261,9 +261,9 @@ bool IODECL(InputDescriptor)(Cookie, const Descriptor &);
+ bool IODECL(OutputInteger8)(Cookie, std::int8_t);
+ bool IODECL(OutputInteger16)(Cookie, std::int16_t);
+ bool IODECL(OutputInteger32)(Cookie, std::int32_t);
+-bool IODECL(OutputInteger64)(Cookie, std::int64_t);
++bool IODECL(OutputInteger64)(Cookie, long long);
+ bool IODECL(OutputInteger128)(Cookie, common::int128_t);
+-bool IODECL(InputInteger)(Cookie, std::int64_t &, int kind = 8);
++bool IODECL(InputInteger)(Cookie, long long &, int kind = 8);
+ bool IODECL(OutputReal32)(Cookie, float);
+ bool IODECL(InputReal32)(Cookie, float &);
+ bool IODECL(OutputReal64)(Cookie, double);
+@@ -353,7 +353,7 @@ bool IODECL(InquireLogical)(Cookie, InquiryKeywordHash, bool &);
+ bool IODECL(InquirePendingId)(Cookie, AsynchronousId, bool &);
+ // NEXTREC, NUMBER, POS, RECL, SIZE
+ bool IODECL(InquireInteger64)(
+-    Cookie, InquiryKeywordHash, std::int64_t &, int kind = 8);
++    Cookie, InquiryKeywordHash, long long &, int kind = 8);
+ 
+ // This function must be called to end an I/O statement, and its
+ // cookie value may not be used afterwards unless it is recycled
+diff --git a/flang/include/flang/Runtime/misc-intrinsic.h b/flang/include/flang/Runtime/misc-intrinsic.h
+index 3fb3aaed4..078ca4b27 100644
+--- a/flang/include/flang/Runtime/misc-intrinsic.h
++++ b/flang/include/flang/Runtime/misc-intrinsic.h
+@@ -25,7 +25,7 @@ void RTDECL(Transfer)(Descriptor &result, const Descriptor &source,
+     const Descriptor &mold, const char *sourceFile, int line);
+ void RTDECL(TransferSize)(Descriptor &result, const Descriptor &source,
+     const Descriptor &mold, const char *sourceFile, int line,
+-    std::int64_t size);
++    long long size);
+ } // extern "C"
+ } // namespace Fortran::runtime
+ #endif // FORTRAN_RUNTIME_MISC_INTRINSIC_H_
+diff --git a/flang/include/flang/Runtime/numeric.h b/flang/include/flang/Runtime/numeric.h
+index 17ed31ab8..9578f3bdc 100644
+--- a/flang/include/flang/Runtime/numeric.h
++++ b/flang/include/flang/Runtime/numeric.h
+@@ -344,30 +344,30 @@ CppTypeFor<TypeCategory::Real, 16> RTDECL(RRSpacing16)(
+ 
+ // SET_EXPONENT's I= argument can be any INTEGER kind; upcast it to 64-bit
+ CppTypeFor<TypeCategory::Real, 4> RTDECL(SetExponent4)(
+-    CppTypeFor<TypeCategory::Real, 4>, std::int64_t);
++    CppTypeFor<TypeCategory::Real, 4>, long long);
+ CppTypeFor<TypeCategory::Real, 8> RTDECL(SetExponent8)(
+-    CppTypeFor<TypeCategory::Real, 8>, std::int64_t);
++    CppTypeFor<TypeCategory::Real, 8>, long long);
+ #if HAS_FLOAT80
+ CppTypeFor<TypeCategory::Real, 10> RTDECL(SetExponent10)(
+-    CppTypeFor<TypeCategory::Real, 10>, std::int64_t);
++    CppTypeFor<TypeCategory::Real, 10>, long long);
+ #endif
+ #if HAS_LDBL128 || HAS_FLOAT128
+ CppTypeFor<TypeCategory::Real, 16> RTDECL(SetExponent16)(
+-    CppTypeFor<TypeCategory::Real, 16>, std::int64_t);
++    CppTypeFor<TypeCategory::Real, 16>, long long);
+ #endif
+ 
+ // SCALE
+ CppTypeFor<TypeCategory::Real, 4> RTDECL(Scale4)(
+-    CppTypeFor<TypeCategory::Real, 4>, std::int64_t);
++    CppTypeFor<TypeCategory::Real, 4>, long long);
+ CppTypeFor<TypeCategory::Real, 8> RTDECL(Scale8)(
+-    CppTypeFor<TypeCategory::Real, 8>, std::int64_t);
++    CppTypeFor<TypeCategory::Real, 8>, long long);
+ #if HAS_FLOAT80
+ CppTypeFor<TypeCategory::Real, 10> RTDECL(Scale10)(
+-    CppTypeFor<TypeCategory::Real, 10>, std::int64_t);
++    CppTypeFor<TypeCategory::Real, 10>, long long);
+ #endif
+ #if HAS_LDBL128 || HAS_FLOAT128
+ CppTypeFor<TypeCategory::Real, 16> RTDECL(Scale16)(
+-    CppTypeFor<TypeCategory::Real, 16>, std::int64_t);
++    CppTypeFor<TypeCategory::Real, 16>, long long);
+ #endif
+ 
+ // SELECTED_CHAR_KIND
+diff --git a/flang/include/flang/Runtime/ragged.h b/flang/include/flang/Runtime/ragged.h
+index f52a619c5..acd1a303d 100644
+--- a/flang/include/flang/Runtime/ragged.h
++++ b/flang/include/flang/Runtime/ragged.h
+@@ -24,9 +24,9 @@ namespace Fortran::runtime {
+ // By default, a header is set to zero, which is its unused state.
+ // The layout of a ragged buffer header is mirrored in the compiler.
+ struct RaggedArrayHeader {
+-  std::uint64_t flags;
++  unsigned long long flags;
+   void *bufferPointer;
+-  std::int64_t *extentPointer;
++  long long *extentPointer;
+ };
+ 
+ extern "C" {
+@@ -49,7 +49,7 @@ extern "C" {
+ // of non-negative extents. elementSize is the size of a data element in the
+ // rectangular space defined by the extentVector.
+ void *RTDECL(RaggedArrayAllocate)(void *header, bool isHeader,
+-    std::int64_t rank, std::int64_t elementSize, std::int64_t *extentVector);
++    long long rank, long long elementSize, long long *extentVector);
+ 
+ // Runtime helper for deallocation of ragged array buffers. The root header of
+ // the ragged array structure is passed to deallocate the entire ragged array.
+diff --git a/flang/include/flang/Runtime/reduction.h b/flang/include/flang/Runtime/reduction.h
+index 8e296337c..be59cdfa6 100644
+--- a/flang/include/flang/Runtime/reduction.h
++++ b/flang/include/flang/Runtime/reduction.h
+@@ -49,7 +49,7 @@ std::int16_t RTDECL(SumInteger2)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ std::int32_t RTDECL(SumInteger4)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+-std::int64_t RTDECL(SumInteger8)(const Descriptor &, const char *source,
++long long RTDECL(SumInteger8)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::int128_t RTDECL(SumInteger16)(const Descriptor &, const char *source,
+@@ -61,7 +61,7 @@ std::uint16_t RTDECL(SumUnsigned2)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ std::uint32_t RTDECL(SumUnsigned4)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+-std::uint64_t RTDECL(SumUnsigned8)(const Descriptor &, const char *source,
++unsigned long long RTDECL(SumUnsigned8)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::uint128_t RTDECL(SumUnsigned16)(const Descriptor &, const char *source,
+@@ -121,7 +121,7 @@ std::int16_t RTDECL(ProductInteger2)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ std::int32_t RTDECL(ProductInteger4)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+-std::int64_t RTDECL(ProductInteger8)(const Descriptor &, const char *source,
++long long RTDECL(ProductInteger8)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::int128_t RTDECL(ProductInteger16)(const Descriptor &,
+@@ -134,7 +134,7 @@ std::uint16_t RTDECL(ProductUnsigned2)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ std::uint32_t RTDECL(ProductUnsigned4)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+-std::uint64_t RTDECL(ProductUnsigned8)(const Descriptor &, const char *source,
++unsigned long long RTDECL(ProductUnsigned8)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::uint128_t RTDECL(ProductUnsigned16)(const Descriptor &,
+@@ -194,7 +194,7 @@ std::int16_t RTDECL(IAll2)(const Descriptor &, const char *source, int line,
+     int dim = 0, const Descriptor *mask = nullptr);
+ std::int32_t RTDECL(IAll4)(const Descriptor &, const char *source, int line,
+     int dim = 0, const Descriptor *mask = nullptr);
+-std::int64_t RTDECL(IAll8)(const Descriptor &, const char *source, int line,
++long long RTDECL(IAll8)(const Descriptor &, const char *source, int line,
+     int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::int128_t RTDECL(IAll16)(const Descriptor &, const char *source,
+@@ -209,7 +209,7 @@ std::int16_t RTDECL(IAny2)(const Descriptor &, const char *source, int line,
+     int dim = 0, const Descriptor *mask = nullptr);
+ std::int32_t RTDECL(IAny4)(const Descriptor &, const char *source, int line,
+     int dim = 0, const Descriptor *mask = nullptr);
+-std::int64_t RTDECL(IAny8)(const Descriptor &, const char *source, int line,
++long long RTDECL(IAny8)(const Descriptor &, const char *source, int line,
+     int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::int128_t RTDECL(IAny16)(const Descriptor &, const char *source,
+@@ -224,7 +224,7 @@ std::int16_t RTDECL(IParity2)(const Descriptor &, const char *source, int line,
+     int dim = 0, const Descriptor *mask = nullptr);
+ std::int32_t RTDECL(IParity4)(const Descriptor &, const char *source, int line,
+     int dim = 0, const Descriptor *mask = nullptr);
+-std::int64_t RTDECL(IParity8)(const Descriptor &, const char *source, int line,
++long long RTDECL(IParity8)(const Descriptor &, const char *source, int line,
+     int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::int128_t RTDECL(IParity16)(const Descriptor &, const char *source,
+@@ -347,7 +347,7 @@ std::int16_t RTDECL(MaxvalInteger2)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ std::int32_t RTDECL(MaxvalInteger4)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+-std::int64_t RTDECL(MaxvalInteger8)(const Descriptor &, const char *source,
++long long RTDECL(MaxvalInteger8)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::int128_t RTDECL(MaxvalInteger16)(const Descriptor &, const char *source,
+@@ -359,7 +359,7 @@ std::uint16_t RTDECL(MaxvalUnsigned2)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ std::uint32_t RTDECL(MaxvalUnsigned4)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+-std::uint64_t RTDECL(MaxvalUnsigned8)(const Descriptor &, const char *source,
++unsigned long long RTDECL(MaxvalUnsigned8)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::uint128_t RTDECL(MaxvalUnsigned16)(const Descriptor &,
+@@ -392,7 +392,7 @@ std::int16_t RTDECL(MinvalInteger2)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ std::int32_t RTDECL(MinvalInteger4)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+-std::int64_t RTDECL(MinvalInteger8)(const Descriptor &, const char *source,
++long long RTDECL(MinvalInteger8)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::int128_t RTDECL(MinvalInteger16)(const Descriptor &, const char *source,
+@@ -404,7 +404,7 @@ std::uint16_t RTDECL(MinvalUnsigned2)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ std::uint32_t RTDECL(MinvalUnsigned4)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+-std::uint64_t RTDECL(MinvalUnsigned8)(const Descriptor &, const char *source,
++unsigned long long RTDECL(MinvalUnsigned8)(const Descriptor &, const char *source,
+     int line, int dim = 0, const Descriptor *mask = nullptr);
+ #ifdef __SIZEOF_INT128__
+ common::uint128_t RTDECL(MinvalUnsigned16)(const Descriptor &,
+@@ -465,7 +465,7 @@ void RTDECL(AllDim)(Descriptor &result, const Descriptor &, int dim,
+ bool RTDECL(Any)(const Descriptor &, const char *source, int line, int dim = 0);
+ void RTDECL(AnyDim)(Descriptor &result, const Descriptor &, int dim,
+     const char *source, int line);
+-std::int64_t RTDECL(Count)(
++long long RTDECL(Count)(
+     const Descriptor &, const char *source, int line, int dim = 0);
+ void RTDECL(CountDim)(Descriptor &result, const Descriptor &, int dim, int kind,
+     const char *source, int line);
+@@ -481,7 +481,7 @@ std::int16_t RTDECL(DotProductInteger2)(const Descriptor &, const Descriptor &,
+     const char *source = nullptr, int line = 0);
+ std::int32_t RTDECL(DotProductInteger4)(const Descriptor &, const Descriptor &,
+     const char *source = nullptr, int line = 0);
+-std::int64_t RTDECL(DotProductInteger8)(const Descriptor &, const Descriptor &,
++long long RTDECL(DotProductInteger8)(const Descriptor &, const Descriptor &,
+     const char *source = nullptr, int line = 0);
+ #ifdef __SIZEOF_INT128__
+ common::int128_t RTDECL(DotProductInteger16)(const Descriptor &,
+@@ -493,7 +493,7 @@ std::uint16_t RTDECL(DotProductUnsigned2)(const Descriptor &,
+     const Descriptor &, const char *source = nullptr, int line = 0);
+ std::uint32_t RTDECL(DotProductUnsigned4)(const Descriptor &,
+     const Descriptor &, const char *source = nullptr, int line = 0);
+-std::uint64_t RTDECL(DotProductUnsigned8)(const Descriptor &,
++unsigned long long RTDECL(DotProductUnsigned8)(const Descriptor &,
+     const Descriptor &, const char *source = nullptr, int line = 0);
+ #ifdef __SIZEOF_INT128__
+ common::uint128_t RTDECL(DotProductUnsigned16)(const Descriptor &,
+diff --git a/flang/include/flang/Runtime/temporary-stack.h b/flang/include/flang/Runtime/temporary-stack.h
+index 3c1a4ea11..a18659e2e 100644
+--- a/flang/include/flang/Runtime/temporary-stack.h
++++ b/flang/include/flang/Runtime/temporary-stack.h
+@@ -38,7 +38,7 @@ void RTNAME(PopValue)(void *opaquePtr, Descriptor &retValue);
+ // Return the i'th element into retValue (which must be the right size). An
+ // exact copy of this descriptor remains in this storage so this one should not
+ // be deallocated
+-void RTNAME(ValueAt)(void *opaquePtr, uint64_t i, Descriptor &retValue);
++void RTNAME(ValueAt)(void *opaquePtr, unsigned long long i, Descriptor &retValue);
+ void RTNAME(DestroyValueStack)(void *opaquePtr);
+ 
+ // Stores descriptors value in a dynamically resizable data structure identified
+@@ -58,7 +58,7 @@ void RTNAME(PopDescriptor)(void *opaquePtr, Descriptor &retValue);
+ // Return the i'th element into retValue (which must be the right size). An
+ // exact copy of this descriptor remains in this storage so this one should not
+ // be deallocated
+-void RTNAME(DescriptorAt)(void *opaquePtr, uint64_t i, Descriptor &retValue);
++void RTNAME(DescriptorAt)(void *opaquePtr, unsigned long long i, Descriptor &retValue);
+ void RTNAME(DestroyDescriptorStack)(void *opaquePtr);
+ 
+ } // extern "C"
+diff --git a/flang/include/flang/Runtime/time-intrinsic.h b/flang/include/flang/Runtime/time-intrinsic.h
+index 4df151451..75699a00b 100644
+--- a/flang/include/flang/Runtime/time-intrinsic.h
++++ b/flang/include/flang/Runtime/time-intrinsic.h
+@@ -36,9 +36,9 @@ double RTNAME(Timef)();
+ // The kind argument to SystemClockCount and SystemClockCountMax is the
+ // kind of the integer actual arguments, which are required to be the same
+ // when both appear.
+-std::int64_t RTNAME(SystemClockCount)(int kind = 8);
+-std::int64_t RTNAME(SystemClockCountRate)(int kind = 8);
+-std::int64_t RTNAME(SystemClockCountMax)(int kind = 8);
++long long RTNAME(SystemClockCount)(int kind = 8);
++long long RTNAME(SystemClockCountRate)(int kind = 8);
++long long RTNAME(SystemClockCountMax)(int kind = 8);
+ 
+ // Interface for DATE_AND_TIME intrinsic.
+ void RTNAME(DateAndTime)(char *date, std::size_t dateChars, char *time,
+diff --git a/flang/include/flang/Runtime/transformational.h b/flang/include/flang/Runtime/transformational.h
+index 3393ed1dc..b3f3fa475 100644
+--- a/flang/include/flang/Runtime/transformational.h
++++ b/flang/include/flang/Runtime/transformational.h
+@@ -133,13 +133,13 @@ void RTDECL(Cshift)(Descriptor &result, const Descriptor &source,
+     const Descriptor &shift, int dim = 1, const char *sourceFile = nullptr,
+     int line = 0);
+ void RTDECL(CshiftVector)(Descriptor &result, const Descriptor &source,
+-    std::int64_t shift, const char *sourceFile = nullptr, int line = 0);
++    long long shift, const char *sourceFile = nullptr, int line = 0);
+ 
+ void RTDECL(Eoshift)(Descriptor &result, const Descriptor &source,
+     const Descriptor &shift, const Descriptor *boundary = nullptr, int dim = 1,
+     const char *sourceFile = nullptr, int line = 0);
+ void RTDECL(EoshiftVector)(Descriptor &result, const Descriptor &source,
+-    std::int64_t shift, const Descriptor *boundary = nullptr,
++    long long shift, const Descriptor *boundary = nullptr,
+     const char *sourceFile = nullptr, int line = 0);
+ 
+ void RTDECL(Pack)(Descriptor &result, const Descriptor &source,
+@@ -168,7 +168,7 @@ void RTDECL(ShallowCopyDirect)(const Descriptor &result,
+     const Descriptor &source, const char *sourceFile = nullptr, int line = 0);
+ 
+ void RTDECL(Spread)(Descriptor &result, const Descriptor &source, int dim,
+-    std::int64_t ncopies, const char *sourceFile = nullptr, int line = 0);
++    long long ncopies, const char *sourceFile = nullptr, int line = 0);
+ 
+ void RTDECL(Transpose)(Descriptor &result, const Descriptor &matrix,
+     const char *sourceFile = nullptr, int line = 0);
+diff --git a/flang/lib/Optimizer/Builder/IntrinsicCall.cpp b/flang/lib/Optimizer/Builder/IntrinsicCall.cpp
+index dd36043ec..1aa361f78 100644
+--- a/flang/lib/Optimizer/Builder/IntrinsicCall.cpp
++++ b/flang/lib/Optimizer/Builder/IntrinsicCall.cpp
+@@ -1455,9 +1455,9 @@ static constexpr MathOperation mathOperations[] = {
+     {"nearbyint", RTNAME_STRING(NearbyintF128), FuncTypeReal16Real16,
+      genLibF128Call},
+     // llvm.lround behaves the same way as libm's lround.
+-    {"nint", "llvm.lround.i64.f64", genFuncType<Ty::Integer<8>, Ty::Real<8>>,
++    {"nint", "llvm.llround.i64.f64", genFuncType<Ty::Integer<8>, Ty::Real<8>>,
+      genLibCall},
+-    {"nint", "llvm.lround.i64.f32", genFuncType<Ty::Integer<8>, Ty::Real<4>>,
++    {"nint", "llvm.llround.i64.f32", genFuncType<Ty::Integer<8>, Ty::Real<4>>,
+      genLibCall},
+     {"nint", RTNAME_STRING(LlroundF128), FuncTypeInteger8Real16,
+      genLibF128Call},

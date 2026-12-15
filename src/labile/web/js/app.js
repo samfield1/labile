@@ -150,6 +150,7 @@ const MENUS = [
   { label: 'Compute', items: () => [
     { action: 'minimize' }, { action: 'gfnts' }, { sep: true }, { action: 'orbitals' }, { sep: true },
     { label: 'Solvent', submenu: () => ctx.solventItems?.() ?? [] },
+    { label: 'Engine', submenu: () => ctx.engineItems?.() ?? [] },
   ] },
   { label: 'Help', items: () => [{ action: 'help' }, { sep: true }, { action: 'about' }] },
 ];

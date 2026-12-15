@@ -5,6 +5,7 @@
 // After GFN TS a GFN2 single point on the same structure fills the orbital panel. Snapshots
 // (snapshots.js) compare energies between structures. Every energy carries its method.
 import { h, fmtE } from './util.js';
+import { engine, setEngine } from '../api.js';
 
 const SCORE_METHOD = 'GFN2-xTB';
 const SOLVENTS = ['water', 'acetonitrile', 'methanol', 'dmso', 'thf', 'toluene', 'dichloromethane', 'chloroform', 'benzene', 'acetone', 'dmf'];
@@ -75,7 +76,10 @@ export function mount(ctx, body) {
     }
   }
   ctx.run = run;
-  core.on('change', (d) => { if (d?.meta || d?.geometry || d?.topology) invalidate(); });
+  core.on('change', (d) => {
+    if (d?.topology) ctx.viewer.charges = null; // charges index atoms: adding or deleting one makes them meaningless
+    if (d?.meta || d?.geometry || d?.topology) invalidate();
+  });
 
   // ---- the two steps ------------------------------------------------------------------------
   async function ffMinimize() {
@@ -94,6 +98,11 @@ export function mount(ctx, body) {
     gfnts: { label: 'GFN TS', key: 'T', run: gfnTS, enabled: () => core.mol.atoms.length > 0 },
     orbitals: { label: 'Compute orbitals', run: () => singlepoint(), enabled: () => core.mol.atoms.length > 0 },
   });
+  ctx.engineItems = () => [
+    { label: 'Browser (tblite WebAssembly)', checked: () => engine() === 'wasm', run: () => { setEngine('wasm'); ui.status('GFN TS runs in the browser'); } },
+    { label: 'Server (native tblite)', checked: () => engine() === 'server', run: () => { setEngine('server'); ui.status('GFN TS runs on the server'); } },
+    { note: 'Browser engine covers GFN TS; orbitals and Minimize still use the server.' },
+  ];
   ctx.solventItems = () => [{ label: 'Gas phase', checked: () => !core.solvent, run: () => setSolvent('') }, { sep: true },
     ...SOLVENTS.map((v) => ({ label: v, checked: () => core.solvent === v, run: () => setSolvent(v) }))];
   // toolbar: the two steps, in order, and the solvent they run in

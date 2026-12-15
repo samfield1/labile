@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { elementInfo, v } from './core.js';
 
 const PARTIAL_COLOR = 0xb8bec8;  // dotted partial bonds: neutral grey, like a drawn TS
-const SELECT_COLOR = 0x5bc1d1; // Nitrogen Sky, the UI accent
-const HOVER_COLOR = 0xc5e8ee; // Lighter Nitrogen Sky
+const SELECT_COLOR = 0xffc951; // Infinity Gold, the UI accent
+const HOVER_COLOR = 0xffe4a8; // light tint of Infinity Gold
 
 export class Viewer {
   constructor(container, core) {
@@ -273,7 +273,9 @@ export class Viewer {
         let t = '';
         if (this.showLabels.elements) t += a.el;
         if (this.showLabels.indices) t += (t ? '' : '') + (i + 1);
-        if (this.showLabels.charges && this.charges) t += ` ${this.charges[i] >= 0 ? '+' : ''}${this.charges[i].toFixed(2)}`;
+        // charges come from the last single point; they index atoms, so only show them while the atom list is the same
+        const q = this.charges && this.charges.length === mol.atoms.length ? this.charges[i] : null;
+        if (this.showLabels.charges && Number.isFinite(q)) t += ` ${q >= 0 ? '+' : ''}${q.toFixed(2)}`;
         this.labels.push({ p: X[i], text: t, cls: 'lbl-atom' });
       }
     });

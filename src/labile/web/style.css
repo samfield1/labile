@@ -1,6 +1,6 @@
-/* labile: Scripps Research Chemistry identity on a desktop-application layout.
-   Ground black; one accent, Nitrogen Sky, used as a flood with black text; neutrals are greys.
-   One spectrum (Chemistry: Pursuit -> Nitrogen Sky) full-bleed at the top. Arial stands in for
+/* labile: Scripps Research flagship identity (Infinity Gold on black) on a desktop-application layout.
+   Ground black; one accent, Infinity Gold, used as a flood with black text; neutrals are greys.
+   One spectrum (the global one, gold first) full-bleed at the top. No Scripps lockup: the app mark stands in. Arial stands in for
    Maison Neue. Everything left-aligned. Warnings use Mitochondrial Orange: a functional state
    colour, the one deliberate exception to "one colour per application". */
 :root {
@@ -13,10 +13,10 @@
   --text: #f2f2f2;
   --text-2: #a8a8ab;
   --text-3: #75757a;
-  --accent: #5BC1D1;      /* Nitrogen Sky */
+  --accent: #FFC951;      /* Infinity Gold */
   --accent-ink: #000;
   --warn: #EF634F;        /* Mitochondrial Orange */
-  --spectrum: linear-gradient(90deg, #263A77 0%, #5BC1D1 100%);
+  --spectrum: linear-gradient(90deg, #FFC951 0%, #EF634F 19.2%, #600A38 39.7%, #193D66 59.3%, #0C6D77 75.1%, #5BC1D1 89.7%, #C5E8EE 100%);
   --font: "Maison Neue", Arial, Helvetica, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -32,7 +32,8 @@ a { color: var(--accent); }
 
 /* ---- menu bar ---- */
 #menubar { display: flex; align-items: center; height: 30px; padding: 0 6px 0 12px; background: var(--chrome); flex: none; gap: 4px; }
-.appname { font-weight: 700; letter-spacing: .02em; margin-right: 10px; }
+.appname { display: flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: .02em; margin-right: 10px; }
+.appname img { width: 20px; height: 20px; display: block; }
 #menus { display: flex; height: 100%; }
 .menu-top { background: none; border: 0; color: var(--text); padding: 0 10px; height: 100%; border-radius: 0; font: inherit; cursor: default; }
 .menu-top:hover, .menu-top.open { background: var(--raise-2); }
@@ -86,12 +87,12 @@ main { flex: 1; display: flex; min-height: 0; }
 #left { border-right: 1px solid var(--line); }
 #right { width: 330px; border-left: 1px solid var(--line); }
 .sections { flex: 1; overflow-y: auto; }
+/* bottom-left sign-off: the labile logo, where the Scripps lockup used to sit */
+.signoff { flex: none; padding: 14px 16px 14px; }
+.signoff img { width: 140px; display: block; }
 #viewport { flex: 1; position: relative; min-width: 0; background: #000; }
 #viewport canvas { display: block; width: 100%; height: 100%; }
 
-/* sign-off: Chemistry lockup, bottom-left, modest, clear space around it */
-.signoff { flex: none; padding: 18px 16px 16px; }
-.signoff img { width: 150px; display: block; }
 
 /* ---- sidebar sections ---- */
 details.panel { border-bottom: 1px solid var(--line); }
@@ -155,7 +156,7 @@ table.t tr.cur button { background: rgba(0,0,0,.15); color: var(--accent-ink); }
 .lbl-restraint { background: #fff; color: #000; }
 .lbl-atom { color: #fff; text-shadow: 0 0 3px #000; }
 .lbl-flow { background: #fff; color: #000; }
-.select-box { position: absolute; border: 1px dashed var(--accent); background: rgba(91,193,209,.08); display: none; pointer-events: none; }
+.select-box { position: absolute; border: 1px dashed var(--accent); background: rgba(255,201,81,.08); display: none; pointer-events: none; }
 
 /* ---- dialogs ---- */
 .modal { position: fixed; top: 12vh; left: 50%; transform: translateX(-50%); background: var(--raise); padding: 18px 20px 16px; min-width: 380px; max-width: calc(100vw - 40px); max-height: 80vh; overflow: auto; z-index: 40; box-shadow: 0 0 0 100vmax rgba(0,0,0,.6), 0 16px 40px rgba(0,0,0,.6); }
