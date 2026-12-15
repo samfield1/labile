@@ -205,12 +205,8 @@ async function boot() {
   window.addEventListener('keydown', onKey);
   await mountTools(features);
   ctx.session = setupSessions(ctx, $('sessionbar'));
-  // restore the last session; on a first visit, open the first example in it
-  if (ctx.session.start()) return;
-  try {
-    const list = await (await fetch('/static/examples/index.json', { cache: 'no-cache' })).json();
-    if (list.length) await loadExample(list[0].file);
-  } catch (e) { ui.error(e); }
+  // restore the last session, or start an empty one. Examples load only when picked.
+  ctx.session.start();
 }
 
 // An example opens in a session of its own (session.js): its SM on screen, every structure in
