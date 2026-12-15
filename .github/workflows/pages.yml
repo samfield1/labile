@@ -1,0 +1,44 @@
+# NOTE: for this workflow to take effect, the repository's Pages source must be switched from
+# "Deploy from a branch" to "GitHub Actions" (Settings > Pages > Build and deployment > Source).
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run
+      - run: npm run build   # base /labile/, output dist/
+      - name: Add the talk (static reveal.js presentation) at /labile/talk/
+        run: |
+          mkdir -p dist/talk
+          cp -r talk/. dist/talk/
+          rm -f dist/talk/*.py dist/talk/README.md
+          rm -rf dist/talk/src
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>labile</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/favicon-180.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="spectrum" aria-hidden="true"></div>
+<header id="menubar" role="menubar">
+  <span class="appname"><img src="/mark.png" alt="">labile</span>
+  <nav id="menus"></nav>
+  <span class="spacer"></span>
+  <span id="sessionbar"></span>
+</header>
+<div id="toolbar" role="toolbar">
+  <span class="tb-group">
+    <button id="undo" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+    <button id="redo" class="icon" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+  </span>
+  <span id="tools" class="tb-group seg"></span>
+  <span class="tb-group">
+    <button id="fit" class="icon" title="Fit to view (F)" aria-label="Fit to view">⤢</button>
+  </span>
+  <span id="elementbar" class="tb-group seg"></span>
+  <span class="spacer"></span>
+  <span id="computebar" class="tb-group"></span>
+</div>
+<main>
+  <aside id="left" class="sidebar">
+    <div class="sections"></div>
+    <footer class="signoff"><img src="/logo.png" alt="labile"></footer>
+  </aside>
+  <section id="viewport">
+    <div id="empty" class="empty hidden">
+      <p class="empty-title">Start a structure</p>
+      <p>Type a SMILES in Structure, draw with the Build tool, open a file (Ctrl+O), or pick File › Examples.</p>
+    </div>
+    <div id="busy" class="busy hidden">computing…</div>
+  </section>
+  <aside id="right" class="sidebar"><div class="sections"></div></aside>
+</main>
+<footer id="statusbar">
+  <span id="status">ready</span>
+  <span id="selinfo"></span>
+  <span id="energy" class="energy">—</span>
+</footer>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"></div>
+<script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>
