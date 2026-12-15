@@ -7,10 +7,11 @@
 > judging criteria: the research question, the gap, the method, the results with statistics,
 > rigour, and limits. Supporting documents:
 > [`docs/PRIOR-ART.md`](docs/PRIOR-ART.md) (prior-art analysis with our own measurements) and
-> [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md) (every number, generated from raw
+> [`benchmarks/ts20/RESULTS.md`](https://github.com/samfield1/labile/blob/desktop/benchmarks/ts20/RESULTS.md) (on the `desktop` branch) (every number, generated from raw
 > results).
 >
-> **Talk slides:** https://samfield1.github.io/labile/
+> **Run it:** https://samfield1.github.io/labile/ (the whole app runs in your browser).
+> **Talk slides:** https://samfield1.github.io/labile/talk/
 
 *labile*: bonds that are neither there nor not there.
 
@@ -47,7 +48,7 @@ out that a DFT single point turns into the right selectivity call.
 Scope: the structures start from the authors' conformer. This project tests the ladder of theory
 (how cheap can the TS structure be before the answer changes), not conformer search. From a
 drawing with no 3D input, conformer choice is the remaining gap, and it is measured and reported
-in [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md).
+in [`benchmarks/ts20/RESULTS.md`](https://github.com/samfield1/labile/blob/desktop/benchmarks/ts20/RESULTS.md) (on the `desktop` branch).
 
 ![Scoreboard: did each energy on labile's structure pick the winning diastereomer](figures/ts20_pairs.png)
 
@@ -58,41 +59,37 @@ in [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md).
 | [`docs/SUBMISSION.md`](docs/SUBMISSION.md) | The project write-up: question, gap, method, results, rigour, limits |
 | [`docs/PRIOR-ART.md`](docs/PRIOR-ART.md) | What exists, what we measured of it, and where the gap is |
 | [`docs/PRESENTATION.md`](docs/PRESENTATION.md) | Talk outline, demo script, Q&A prep |
-| [`benchmarks/ts20/RESULTS.md`](benchmarks/ts20/RESULTS.md) | Every table and number from the benchmark, generated from the raw results |
+| [`benchmarks/ts20/RESULTS.md`](https://github.com/samfield1/labile/blob/desktop/benchmarks/ts20/RESULTS.md) (on the `desktop` branch) | Every table and number from the benchmark, generated from the raw results |
 | [`docs/GAP-EVIDENCE.md`](docs/GAP-EVIDENCE.md) | Every prior-art evaluation and every failure, logged as it happened |
 
-## Run the demo
+## Run it
+
+Open https://samfield1.github.io/labile/. Everything runs in the browser: GFN1/GFN2-xTB through
+tblite compiled to WebAssembly, RDKit (ETKDG, MMFF94) compiled to WebAssembly, orbitals and
+isosurfaces in TypeScript. Nothing is sent to a server, so unpublished structures stay on your
+machine.
+
+Locally:
 
 ```bash
-uv sync
-uv run labile serve          # opens http://127.0.0.1:8771
+npm ci
+npm run dev        # http://localhost:8790/labile/
+npm test           # vitest: every engine module against goldens from the Python reference
+npm run build      # static site in dist/ (base path /labile/; LABILE_BASE=/ for a root host)
 ```
 
-1. Open **Files & examples** and pick a transition state from the **TS benchmark** groups. Pair
-   members are listed first, tagged "(pair N major/minor)". The paper's reaction class and a DOI
-   link appear under the picker.
-2. Press **GFN TS** (key `T`): this runs the GFN1-xTB restrained relax with calibrated half bonds,
+1. **File > Examples** loads the bundled Diels–Alder and domino Michael examples (published
+   reactions). Draw or edit with the Structure tools; partial bonds are drawn dotted.
+2. **GFN TS** (key `T`): GFN1-xTB relax with every partial bond held at its calibrated TS length,
    then a GFN2-xTB single point, which is exactly the benchmark protocol.
-   **Minimize** (key `M`) is the partial-bond force field: a TS-shaped structure in under a
-   second, with no quantum chemistry.
-3. Press **Store as major**, load the other member of the pair, press GFN TS, then **Store as
-   minor**. The box shows ΔE = E(minor) − E(major) in kcal/mol, whether the sign is right, and
-   the published ΔΔG‡ and experimental ratio.
+   **Minimize** (key `M`): the partial-bond force field (MMFF94 plus half-bond terms), a TS-shaped
+   structure in well under a second, with no quantum chemistry.
+3. **Orbitals**: frontier orbitals tracked by maximum overlap across edits, intrinsic bond
+   orbitals, bonding/antibonding pairs and an NBO-style E(2) proxy, all on the xTB wavefunction.
+4. **Save** writes ORCA or Gaussian inputs (and xyz) for the DFT step.
 
-The `demo` branch shows only these two buttons. The full editor, with tracked frontier orbitals,
-reaction paths, frequencies, scans and restraints, is on `overnight-viewer`.
-
-Requires `xtb` on PATH for the command-line tools. The editor uses tblite in-process.
-
-## Command line
-
-```bash
-labile energy "CC(=O)OC"                 # SMILES in, optimized energy and partial bonds out
-labile energy drawn.cdxml --solvent thf
-labile bonds ts.xyz                      # partial bond table (Wiberg orders as floats)
-labile compare reactant.xyz product.xyz  # which bonds form and break
-labile orbitals ts.xyz --depth 3         # tracked frontier orbitals
-```
+The Python desktop version (server, command line, the ts20 benchmark and its data) is parked on
+branch `desktop`, tag `desktop-2026-12-14`. It is the numerical reference for the browser engine.
 
 ## Design commitments
 
@@ -107,17 +104,16 @@ labile orbitals ts.xyz --depth 3         # tracked frontier orbitals
 
 | path | what |
 |---|---|
-| `src/labile/tsff.py` | partial-bond force field, TS minimize, spectator-topology guard |
-| `src/labile/tsclean.py` | GFN1 restrained relax with calibrated half-bond lengths; Sella refinement |
-| `src/labile/bonds.py` | float bond orders, partial-bond classification |
-| `src/labile/embed.py`, `prep.py` | drawing / SMILES / CDXML → 3D with explicit charge and multiplicity |
-| `src/labile/engines/` | tblite (in-process GFN1/GFN2) and the xtb driver |
-| `src/labile/orbitals.py`, `basis.py` | Molden parsing, GTO evaluation, orbital tracking and phase |
-| `src/labile/server.py`, `web/` | the browser editor (three.js) |
-| `benchmarks/ts20/` | the 87-TS benchmark: SI extraction, drawings, engines, DFT single points, figures |
-| `benchmarks/methods/` | prior-art evaluations (fast methods, ReaxFF, EVB/SEAM, Q2MM) |
-| `data/ts20/` | reference TSs, competing pairs, paper metadata (DOIs) |
-| `tests/` | 29 tests: `uv run pytest` |
+| `app/src/engine/` | the compute engine (runs in Web Workers): tblite single points and GFN TS, restrained L-BFGS, Minimize, SMILES/file prep, AO basis and grids, Obara–Saika overlaps, IBOs and E(2), tracked orbital session, marching cubes, endpoint handlers |
+| `app/src/ui/` | the editor (three.js) |
+| `app/src/api.ts`, `app/src/worker/` | the seam between UI and engine: two module workers |
+| `app/src/vendor/` | tblite 0.8 and RDKit 2026.09.3 WebAssembly builds |
+| `app/src/data/` | GFN1/GFN2 basis sets for H–Rn, TS length table |
+| `tests/` | vitest suites and golden fixtures; `tests/e2e/smoke.mjs` drives the built app in chromium |
+| `tools/goldens/` | golden generators (Python, run against the `desktop` branch) |
+| `tools/wasm/`, `tools/rdkit-wasm/` | how the two WebAssembly modules are built (on EC2) |
+| `docs/TS-REWRITE.md` | the rewrite plan, decisions and deliberate deviations from the Python |
+| `talk/` | the hackathon talk, served at /labile/talk/ |
 
 ## Honest limits
 

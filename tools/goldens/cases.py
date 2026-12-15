@@ -16,7 +16,7 @@ from labile.molecule import from_smiles
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "goldens" / "cases.json"
-EXAMPLES = ROOT / "src" / "labile" / "web" / "examples"
+EXAMPLES = ROOT / "app" / "public" / "examples"
 
 
 def load() -> dict:
