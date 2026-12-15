@@ -143,7 +143,7 @@ def main() -> None:
                         "energy": res["energy_hartree"], "method": res["method"], "solvent": None})
         print(f"{name:14s} E = {res['energy_hartree']:.6f} Eh  [{res['method']}]")
 
-    sm_global, r_global = best_conformer(SM)
+    _sm_global, r_global = best_conformer(SM)
     prods = {}
     for kind, tag in EPIMER.items():
         smi = PRODUCT.format(s=tag)
