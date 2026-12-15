@@ -1,5 +1,5 @@
 {
- "_comment": "Toggle tools on/off here (enabled), or move them between sidebars (side). Each is js/tools/<name>.js exporting mount(ctx, bodyEl). Order is display order.",
+ "_comment": "Sidebar sections. Each is js/tools/<name>.js exporting mount(ctx, bodyEl, detailsEl). Order is display order; side is left or right. File, View and Compute commands live in the menus (app.js, tools/io.js).",
  "schemes": [
   "labile",
   "gaussview",
@@ -10,42 +10,35 @@
  "tools": [
   {
    "name": "builder",
-   "title": "Build",
+   "title": "Structure",
    "side": "left",
    "enabled": true,
    "open": true
   },
   {
    "name": "geometry",
-   "title": "Geometry (selection)",
+   "title": "Selection",
    "side": "left",
    "enabled": true,
    "open": true
   },
   {
-   "name": "view",
-   "title": "View",
-   "side": "left",
-   "enabled": true,
-   "open": false
-  },
-  {
-   "name": "io",
-   "title": "Files & examples",
-   "side": "left",
+   "name": "example",
+   "title": "Example",
+   "side": "right",
    "enabled": true,
    "open": true
   },
   {
    "name": "compute",
-   "title": "Compute",
+   "title": "Energy",
    "side": "right",
    "enabled": true,
    "open": true
   },
   {
    "name": "snapshots",
-   "title": "Snapshots & energies",
+   "title": "Snapshots",
    "side": "right",
    "enabled": true,
    "open": true

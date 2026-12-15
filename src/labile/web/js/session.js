@@ -1,8 +1,9 @@
 // Sessions: editor state kept in the browser like app data, never as a file format. A session is
 // the structure on screen, its snapshots, and the example it came from (for the citation).
 // New starts another session and keeps the old one; a session is only removed by selecting it,
-// pressing Delete, and confirming in the modal. Saved on every change, so a reload loses nothing.
+// choosing File › Delete session…, and confirming in the dialog. Saved on every change, so a reload loses nothing.
 import { h, debounce } from './tools/util.js';
+import { dialog } from './dialog.js';
 
 const INDEX = 'labile.sessions.v1';
 const DATA = (id) => `labile.session.v1.${id}`;
@@ -92,13 +93,10 @@ export function setupSessions(ctx, el) {
     ui.status(`deleted session ${s?.name ?? ''}`);
   }
 
-  // ---- top bar -------------------------------------------------------------------------------
-  const sel = h('select', { title: 'session: kept in this browser, saved on every change' });
+  // ---- menu bar: switcher; New / Rename / Delete live in the File menu --------------------------
+  const sel = h('select', { title: 'Sessions are kept in this browser and saved on every change', 'aria-label': 'Session' });
   sel.onchange = () => open(sel.value);
-  const bNew = h('button', { title: 'start a new session (the current one is kept)', onclick: () => { create(); ui.status('new session'); } }, 'New');
-  const bRen = h('button', { title: 'rename this session', onclick: () => renameModal() }, 'Rename');
-  const bDel = h('button', { title: 'delete this session (asks first)', onclick: () => deleteModal() }, 'Delete');
-  el.append(sel, bNew, bRen, bDel);
+  el.append(h('span', { class: 'faint' }, 'Session'), sel);
 
   function render() {
     sel.replaceChildren(...[...index.list].sort((a, b) => b.updated - a.updated)
@@ -106,31 +104,28 @@ export function setupSessions(ctx, el) {
     sel.value = active?.id ?? '';
   }
 
-  function modal(title, body, actions) {
-    const m = document.getElementById('modal');
-    const close = () => m.classList.add('hidden');
-    m.replaceChildren(h('h3', {}, title), ...body,
-      h('div', { class: 'row', style: 'margin-top:10px;justify-content:flex-end' },
-        h('button', { onclick: close }, 'Cancel'),
-        ...actions.map(([label, fn, cls]) => h('button', { class: cls || '', onclick: () => { close(); fn(); } }, label))));
-    m.classList.remove('hidden');
-    return m;
-  }
-  function renameModal() {
+  function renameDialog() {
     const inp = h('input', { type: 'text', value: active.name, style: 'width:100%' });
-    const ok = () => { const v = inp.value.trim(); if (v) { active.name = v; persist(); render(); } };
-    modal('Rename session', [inp], [['Rename', ok]]);
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { document.getElementById('modal').classList.add('hidden'); ok(); } });
+    dialog({ title: 'Rename session', body: [inp],
+      actions: [{ label: 'Rename', primary: true, run: () => { const v = inp.value.trim(); if (v) { active.name = v; persist(); render(); } } }] });
     inp.select();
   }
-  function deleteModal() {
+  function deleteDialog() {
     const n = ctx.snapshotState?.().snaps.length ?? 0;
     const target = active;
-    modal('Delete session', [
+    dialog({ title: 'Delete session', body: [
       h('div', {}, `Delete “${target.name}”?`),
       h('div', { class: 'muted' }, `Its structure and ${n} snapshot${n === 1 ? '' : 's'} are removed from this browser. This cannot be undone.`),
-    ], [['Delete', () => remove(target.id), 'danger']]);
+    ], actions: [{ label: 'Delete', danger: true, run: () => remove(target.id) }] });
   }
+  Object.assign(ctx.actions, {
+    newSession: { label: 'New session', run: () => { create(); ui.status('new session'); } },
+    renameSession: { label: 'Rename session…', run: renameDialog },
+    deleteSession: { label: 'Delete session…', run: deleteDialog },
+  });
+  // File › Sessions: switch from the menu as well as from the menu-bar select
+  ctx.sessionItems = () => [...index.list].sort((a, b) => b.updated - a.updated)
+    .map((s) => ({ label: `${s.name} · ${stamp(s.updated)}`, checked: () => s.id === active?.id, run: () => open(s.id) }));
 
   // ---- startup -------------------------------------------------------------------------------
   // returns true when a stored session was restored, false when the caller should fill a new one

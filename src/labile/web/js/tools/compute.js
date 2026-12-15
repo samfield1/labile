@@ -4,29 +4,33 @@
 //             GFN2-xTB single point for the energy (GFN1 builds, GFN2 scores).
 // After GFN TS a GFN2 single point on the same structure fills the orbital panel. Snapshots
 // (snapshots.js) compare energies between structures. Every energy carries its method.
-import { h, row, btn, fmtE } from './util.js';
+import { h, fmtE } from './util.js';
 
 const SCORE_METHOD = 'GFN2-xTB';
+const SOLVENTS = ['water', 'acetonitrile', 'methanol', 'dmso', 'thf', 'toluene', 'dichloromethane', 'chloroform', 'benzene', 'acetone', 'dmf'];
 
 export function mount(ctx, body) {
   const { core, job, post, ui } = ctx;
   core.method = SCORE_METHOD;
-  const solvent = h('select', { title: 'Implicit solvent (ALPB) for GFN TS and the orbitals. Major and minor must use the same one.' },
-    h('option', { value: '' }, 'gas phase'),
-    ...['water', 'acetonitrile', 'methanol', 'dmso', 'thf', 'toluene', 'dichloromethane', 'chloroform', 'benzene', 'acetone', 'dmf'].map((s) => h('option', { value: s }, `ALPB ${s}`)));
-  solvent.onchange = () => { core.solvent = solvent.value || null; invalidate(); };
-  const out = h('div', { class: 'mono' });
+  // solvent: one setting for GFN TS, the orbitals and the saved DFT inputs; remembered
+  const solvent = h('select', { title: 'Implicit solvent for GFN TS and the orbitals (ALPB), and for saved inputs (CPCM / SMD). Compare energies only within one solvent.' },
+    h('option', { value: '' }, 'Gas phase'), ...SOLVENTS.map((s) => h('option', { value: s }, s)));
+  const setSolvent = (v) => { core.solvent = v || null; solvent.value = v || ''; localStorage.setItem('labile.solvent', v || ''); invalidate(); };
+  solvent.onchange = () => setSolvent(solvent.value);
+  core.solvent = localStorage.getItem('labile.solvent') || null;
+  solvent.value = core.solvent || '';
+  const out = h('div', { class: 'energy-out' });
   const logEl = h('div', { class: 'log' });
   ui.on('log', (m) => { logEl.textContent += m + '\n'; logEl.scrollTop = 1e9; });
   let busy = false;
 
-  const params = () => ({ molecule: core.toJSON(), method: SCORE_METHOD, solvent: solvent.value || null, restraints: [] });
+  const params = () => ({ molecule: core.toJSON(), method: SCORE_METHOD, solvent: core.solvent, restraints: [] });
 
   function invalidate() { if (core.energy) core.energy.stale = true; showEnergy(); }
   function showEnergy(extra = '') {
     const e = core.energy;
-    ui.setEnergy(e ? `${e.stale ? '~' : ''}E = ${e.hartree.toFixed(6)} Eh  [${e.method}]` : '—');
-    out.innerHTML = e ? `E ${fmtE(e.hartree)} Eh ${e.stale ? '<span class="warn">(stale: structure changed)</span>' : ''}<br>${e.method}${e.gap ? `<br>HOMO–LUMO gap ${e.gap.toFixed(3)} eV` : ''}${extra}` : '';
+    ui.setEnergy(e ? `${e.stale ? 'stale · ' : ''}E ${e.hartree.toFixed(6)} Eh · ${e.method}${core.solvent ? ` · ALPB ${core.solvent}` : ''}` : 'no energy');
+    out.innerHTML = e ? `<div class="num">E ${fmtE(e.hartree)} Eh ${e.stale ? '<span class="warn">stale: the structure changed</span>' : ''}</div><div class="muted">${e.method}${core.solvent ? `, ALPB ${core.solvent}` : ', gas phase'}${e.gap ? ` · HOMO–LUMO gap ${e.gap.toFixed(3)} eV` : ''}</div>${extra ? `<div class="faint">${extra}</div>` : ''}` : '<div class="faint">No energy yet. GFN TS gives one.</div>';
   }
 
   // GFN2 single point at the current geometry: energy, charges, orbitals. Used by the orbital panel.
@@ -76,27 +80,31 @@ export function mount(ctx, body) {
   // ---- the two steps ------------------------------------------------------------------------
   async function ffMinimize() {
     const res = await run('ffmin', 'Minimize');
-    if (res) { core.energy = null; showEnergy(); ui.setEnergy('Minimize: geometry only (GFN TS for an energy)'); }
+    if (res) { core.energy = null; showEnergy(); ui.setEnergy('Minimize: geometry only (GFN TS gives an energy)'); }
   }
   async function gfnTS() {
     const res = await run('gfnts', 'GFN TS');
     if (!res) return;
     await singlepoint({ quiet: true }); // orbitals of the scored structure (same GFN2 energy)
     core.energy = { ...core.energy, hartree: res.energy_hartree, method: res.method, stale: false };
-    showEnergy(`<br>${res.note}`);
+    showEnergy(res.note || '');
   }
-  body.append(
-    row(
-      btn('1 · Minimize', ffMinimize, 'Force-field clean-up (MMFF94). Partial bonds are held at their calibrated TS lengths, so a TS drawing keeps its TS shape. Instant; geometry only. Key: M'),
-      btn('2 · GFN TS', gfnTS, 'GFN1-xTB relax with every partial bond held at its calibrated TS length, then a GFN2-xTB single point for the energy. A few seconds. Key: T'),
-      solvent,
-    ),
-    out,
-    logEl,
-  );
-  ui.on('key', (e) => {
-    if (e.key === 'm') ffMinimize();
-    if (e.key === 't') gfnTS();
+  Object.assign(ctx.actions, {
+    minimize: { label: 'Minimize', key: 'M', run: ffMinimize, enabled: () => core.mol.atoms.length > 0 },
+    gfnts: { label: 'GFN TS', key: 'T', run: gfnTS, enabled: () => core.mol.atoms.length > 0 },
+    orbitals: { label: 'Compute orbitals', run: () => singlepoint(), enabled: () => core.mol.atoms.length > 0 },
   });
+  ctx.solventItems = () => [{ label: 'Gas phase', checked: () => !core.solvent, run: () => setSolvent('') }, { sep: true },
+    ...SOLVENTS.map((v) => ({ label: v, checked: () => core.solvent === v, run: () => setSolvent(v) }))];
+  // toolbar: the two steps, in order, and the solvent they run in
+  const bar = document.getElementById('computebar');
+  bar?.append(
+    h('button', { class: 'primary', onclick: ffMinimize, title: 'Force-field clean-up (MMFF94). Partial bonds are held at their calibrated TS lengths, so a TS sketch keeps its shape. Instant; geometry only.' }, 'Minimize', h('span', { class: 'kbd' }, 'M')),
+    h('button', { class: 'primary', onclick: gfnTS, title: 'GFN1-xTB relax with every partial bond held at its calibrated TS length, then a GFN2-xTB single point for the energy. A few seconds.' }, 'GFN TS', h('span', { class: 'kbd' }, 'T')),
+    solvent,
+  );
+  const logHead = h('div', { class: 'sub hidden' }, 'Log');
+  ui.on('log', () => logHead.classList.remove('hidden'));
+  body.append(out, logHead, logEl);
   showEnergy();
 }

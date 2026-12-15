@@ -3,6 +3,7 @@
 // the minor TS, store; set the major as reference. Energies are only compared when method,
 // solvent and molecular formula all match. Stored with the session (session.js).
 import { h, row, btn } from './util.js';
+import { dialog } from '../dialog.js';
 
 const HARTREE_KCAL = 627.509474;
 
@@ -46,26 +47,26 @@ export function mount(ctx, body) {
     save();
     list.innerHTML = '';
     if (!snaps.length) {
-      list.append(h('div', { class: 'muted' }, 'Store the structure on screen with its current energy. Run GFN TS first to give it one.'));
+      list.append(h('div', { class: 'faint' }, 'Store the structure on screen with its current energy. Run GFN TS first to give it one. Click a stored row to bring it back.'));
       return;
     }
     const r = snaps[ref];
-    const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'name'), h('th', {}, 'ΔE kcal/mol'), h('th', {}, '')));
+    const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'Structure'), h('th', {}, 'ΔE (kcal/mol)'), h('th', {}, '')));
     snaps.forEach((s, k) => {
       let d = '—';
-      if (k === ref && s.energy !== null) d = 'ref';
+      if (k === ref && s.energy !== null) d = h('span', { class: 'refmark' }, 'ref');
       else if (comparable(s, r)) { const x = (s.energy - r.energy) * HARTREE_KCAL; d = `${x >= 0 ? '+' : ''}${x.toFixed(1)}`; }
       else if (s.energy !== null && r?.energy !== null) d = s.formula !== r.formula ? 'formula≠' : 'level≠';
       const cur = k === current;
-      t.append(h('tr', { class: 'click' + (k === ref ? ' sel' : '') + (cur ? ' cur' : ''), title: s.energy === null ? 'no energy (structure only)' : `${s.energy.toFixed(6)} Eh · ${level(s)} · ${s.formula}` },
-        h('td', { onclick: () => restore(k) }, h('span', { class: 'cur-mark' }, cur ? (edited ? '▷' : '▶') : ''), s.name, cur && edited ? h('span', { class: 'muted' }, ' (edited)') : null),
-        h('td', {}, d),
-        h('td', {}, btn('ref', () => { ref = k; render(); }, 'compare every other snapshot to this one'),
-          btn('✕', () => { snaps.splice(k, 1); ref = Math.min(ref, Math.max(0, snaps.length - 1)); current = current === k ? -1 : current - (current > k); render(); }, 'delete'))));
+      t.append(h('tr', { class: 'click' + (cur ? ' cur' : ''), onclick: () => restore(k), title: s.energy === null ? 'no energy (structure only)' : `${s.energy.toFixed(6)} Eh · ${level(s)} · ${s.formula}` },
+        h('td', {}, h('span', { class: 'cur-mark' }, cur ? (edited ? '▷' : '▶') : ''), s.name, cur && edited ? h('span', { class: 'muted' }, ' (edited)') : null),
+        h('td', { class: 'num' }, d),
+        h('td', { class: 'actions' }, k === ref ? null : h('button', { class: 'mini', title: 'Compare every other snapshot to this one', onclick: (e) => { e.stopPropagation(); ref = k; render(); } }, 'Set ref'),
+          h('button', { class: 'mini', title: 'Delete this snapshot', 'aria-label': 'Delete', onclick: (e) => { e.stopPropagation(); snaps.splice(k, 1); ref = Math.min(ref, Math.max(0, snaps.length - 1)); current = current === k ? -1 : current - (current > k); render(); } }, '✕'))));
     });
     list.append(t);
-    if (r?.energy !== null && r) list.append(h('div', { class: 'muted' }, `relative to ${r.name}: ${level(r)}, electronic energy`));
-    list.append(row(btn('Clear all', () => { if (confirm('Delete all snapshots?')) { snaps = []; ref = 0; current = -1; render(); } })));
+    if (r?.energy !== null && r) list.append(h('div', { class: 'faint' }, `Relative to ${r.name}. ${level(r)}, electronic energy.`));
+    list.append(row(btn('Clear all…', () => dialog({ title: 'Clear snapshots', body: [h('div', {}, `Delete all ${snaps.length} snapshots in this session? This cannot be undone.`)], actions: [{ label: 'Delete all', danger: true, run: () => { snaps = []; ref = 0; current = -1; render(); } }] }))));
   }
 
   function restore(k) {
@@ -78,7 +79,7 @@ export function mount(ctx, body) {
   }
   ctx.restoreSnapshot = restore;
 
-  const name = h('input', { type: 'text', placeholder: 'name (e.g. major TS)', style: 'flex:1' });
+  const name = h('input', { type: 'text', placeholder: 'Name, e.g. major TS', style: 'flex:1;min-width:0' });
   const store = () => {
     const e = core.energy && !core.energy.stale ? core.energy : null;
     snaps.push({ name: name.value.trim() || core.mol.title || `snapshot ${snaps.length + 1}`, mol: core.toJSON(),

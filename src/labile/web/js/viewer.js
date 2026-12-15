@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { elementInfo, v } from './core.js';
 
 const PARTIAL_COLOR = 0xb8bec8;  // dotted partial bonds: neutral grey, like a drawn TS
-const SELECT_COLOR = 0x33ccff;
-const HOVER_COLOR = 0xffff66;
+const SELECT_COLOR = 0x5bc1d1; // Nitrogen Sky, the UI accent
+const HOVER_COLOR = 0xc5e8ee; // Lighter Nitrogen Sky
 
 export class Viewer {
   constructor(container, core) {
@@ -15,7 +15,7 @@ export class Viewer {
     this.showLabels = { orders: true, indices: false, elements: false, charges: false };
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(window.devicePixelRatio);
-    this.renderer.setClearColor(0x1b1e24);
+    this.renderer.setClearColor(0x000000);
     container.appendChild(this.renderer.domElement);
     this.canvas = this.renderer.domElement;
 

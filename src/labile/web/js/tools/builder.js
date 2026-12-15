@@ -1,9 +1,14 @@
-// Build panel: SMILES, add H, charge & multiplicity (explicit). Groups live in the element picker.
-import { h, row, btn } from './util.js';
+// Structure: SMILES in, charge and multiplicity (explicit, never inferred), electron count.
+// Hydrogens and selection commands are in the Edit menu; groups are in the element picker.
+import { h, row } from './util.js';
 
 export function mount(ctx, body) {
   const { core, post, ui } = ctx;
-  const smi = h('input', { type: 'text', placeholder: 'SMILES (dot-separate fragments)', style: 'flex:1' });
+  Object.assign(ctx.actions, {
+    addH: { label: 'Add hydrogens', run: async () => { try { core.setMolecule(await post('/api/addh', { molecule: core.toJSON() }), { label: 'add H' }); } catch (e) { ui.error(e); } } },
+    stripH: { label: 'Remove hydrogens', run: () => core.removeAtoms(core.mol.atoms.map((a, i) => (a.el === 'H' ? i : -1)).filter((i) => i >= 0)) },
+  });
+  const smi = h('input', { type: 'text', placeholder: 'SMILES, e.g. C=CC=C.C=C', style: 'flex:1' });
   const go = async (append) => {
     try {
       ui.busy(true, 'embedding…');
@@ -26,22 +31,15 @@ export function mount(ctx, body) {
     let n = -core.mol.charge;
     for (const a of core.mol.atoms) n += Z[a.el] ?? 0;
     const ok = (n % 2 === 0) === (core.mol.mult % 2 === 1);
-    eInfo.innerHTML = `${n} electrons · ${ok ? '<span class="ok">parity ok</span>' : '<span class="warn">charge/multiplicity parity mismatch</span>'}`;
+    eInfo.innerHTML = `${n} electrons · ${ok ? 'parity consistent' : '<span class="warn">charge/multiplicity parity mismatch</span>'}`;
   }
 
   body.append(
-    row(smi), row(btn('Replace', () => go(false), 'Enter'), btn('Add', () => go(true), 'Shift+Enter: add as new fragment')),
-    row(h('label', {}, 'charge', charge), h('label', {}, 'mult', mult)), eInfo,
-    row(
-      btn('Add H', async () => { try { core.setMolecule(await post('/api/addh', { molecule: core.toJSON() }), { label: 'add H' }); } catch (e) { ui.error(e); } }, 'saturate valences (RDKit); partial bonds < 0.5 ignored'),
-      btn('Strip H', () => core.removeAtoms(core.mol.atoms.map((a, i) => (a.el === 'H' ? i : -1)).filter((i) => i >= 0))),
-    ),
-    row(
-      btn('Delete sel.', () => core.removeAtoms([...core.selection])),
-      btn('Select fragment', () => { const s = [...core.selection]; if (s.length) core.select(core.fragmentOf(s[0])); }),
-      btn('Invert sel.', () => core.select(core.mol.atoms.map((_, i) => i).filter((i) => !core.selection.has(i)))),
-    ),
-    h('div', { class: 'muted' }, 'Keys: element letter picks the drawing element (h c n o f s p, l=Cl, b=Br); … picks any element or a group (Me, Ph, CO2Me…). Click an H in Build to replace it. 0–4 over a bond sets order (0→0.5, 4→1.5), Del deletes hovered/selected, Ctrl+Z/Y.'),
+    row(smi),
+    h('div', { class: 'faint' }, 'Enter replaces the structure, Shift+Enter adds a fragment.'),
+    h('div', { class: 'field' }, h('span', {}, 'Charge'), charge),
+    h('div', { class: 'field' }, h('span', {}, 'Multiplicity'), mult),
+    eInfo,
   );
   electrons();
 }

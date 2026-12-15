@@ -10,26 +10,44 @@
 <script type="importmap">{ "imports": { "three": "/static/vendor/three.module.js" } }</script>
 </head>
 <body>
-<header id="topbar">
-  <span class="brand">labile</span>
-  <span id="sessionbar" class="toolgroup"></span>
-  <label>Controls <select id="scheme"></select></label>
-  <span id="tools" class="toolgroup"></span>
-  <span class="toolgroup">
-    <button id="undo" title="Undo (Ctrl+Z)">↶</button><button id="redo" title="Redo (Ctrl+Y)">↷</button>
-    <button id="fit" title="Fit (F)">⤢</button>
-  </span>
-  <span id="elementbar" class="toolgroup"></span>
+<div class="spectrum" aria-hidden="true"></div>
+<header id="menubar" role="menubar">
+  <span class="appname">labile</span>
+  <nav id="menus"></nav>
   <span class="spacer"></span>
-  <span id="energy" class="energy">—</span>
+  <span id="sessionbar"></span>
 </header>
+<div id="toolbar" role="toolbar">
+  <span class="tb-group">
+    <button id="undo" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+    <button id="redo" class="icon" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+  </span>
+  <span id="tools" class="tb-group seg"></span>
+  <span id="elementbar" class="tb-group seg"></span>
+  <span id="computebar" class="tb-group"></span>
+  <span class="spacer"></span>
+  <button id="fit" class="icon" title="Fit to view (F)" aria-label="Fit to view">⤢</button>
+</div>
 <main>
-  <aside id="left" class="sidebar"></aside>
-  <section id="viewport"><div id="help" class="help"></div><div id="busy" class="busy hidden">computing…</div></section>
-  <aside id="right" class="sidebar"></aside>
+  <aside id="left" class="sidebar">
+    <div class="sections"></div>
+    <footer class="signoff"><img src="/static/brand/chem-horiz-flat-on-dark.png" alt="Scripps Research Chemistry"></footer>
+  </aside>
+  <section id="viewport">
+    <div id="empty" class="empty hidden">
+      <p class="empty-title">Start a structure</p>
+      <p>Type a SMILES in Structure, draw with the Build tool, open a file (Ctrl+O), or pick File › Examples.</p>
+    </div>
+    <div id="busy" class="busy hidden">computing…</div>
+  </section>
+  <aside id="right" class="sidebar"><div class="sections"></div></aside>
 </main>
-<footer id="statusbar"><span id="status">ready</span><span id="selinfo"></span></footer>
-<div id="modal" class="modal hidden"></div>
+<footer id="statusbar">
+  <span id="status">ready</span>
+  <span id="selinfo"></span>
+  <span id="energy" class="energy">—</span>
+</footer>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"></div>
 <script type="module" src="/static/js/app.js"></script>
 </body>
 </html>

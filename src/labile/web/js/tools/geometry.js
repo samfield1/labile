@@ -9,6 +9,7 @@
 // one never moves the other. "Snap to Pauling" applies the fitted length on request.
 // Also the modal Modify dialog that the GaussView scheme opens when its tools have enough atoms.
 import { h, row, btn } from './util.js';
+import { dialog } from '../dialog.js';
 
 const RANGE = { distance: [0.5, 6, 0.005], angle: [0, 180, 0.1], dihedral: [-180, 180, 0.5] };
 const END_OPTS = {
@@ -145,10 +146,6 @@ export function mount(ctx, body) {
 
   // GaussView Modify dialog
   ui.openModify = (ids) => {
-    const modal = document.getElementById('modal');
-    modal.innerHTML = '';
-    const close = () => { modal.classList.add('hidden'); core.clearSelection(); };
-    modal.append(h('h3', {}, 'Modify'), editor(ctx, ids, { onClose: close }).el);
-    modal.classList.remove('hidden');
+    dialog({ title: 'Modify', body: [editor(ctx, ids).el], cancel: 'Close' });
   };
 }

@@ -7,9 +7,9 @@ import { h, row, btn, debounce } from './util.js';
 export function mount(ctx, body) {
   const { core, post, ui, viewer } = ctx;
   const table = h('div');
-  const info = h('div', { class: 'mono' });
+  const info = h('div', { class: 'muted num' });
   const iso = h('input', { type: 'range', min: 0.01, max: 0.15, step: 0.005, value: 0.05 });
-  const isoV = h('span', { class: 'mono' }, '0.050');
+  const isoV = h('span', { class: 'num muted' }, '0.050');
   const opacity = h('input', { type: 'range', min: 0.2, max: 1, step: 0.05, value: 0.75 });
   const quality = h('select', {}, h('option', { value: '0.45' }, 'draft'), h('option', { value: '0.3', selected: true }, 'normal'), h('option', { value: '0.2' }, 'fine'));
   const track = h('input', { type: 'checkbox', checked: true });
@@ -19,7 +19,7 @@ export function mount(ctx, body) {
   let lastData = null;
   let second = null; // optional second orbital drawn with it (e.g. acceptor next to donor)
   let secondData = null;
-  const pairInfo = h('div', { class: 'mono' });
+  const pairInfo = h('div', { class: 'muted' });
   const iboList = h('div');
   let inflight = false, queued = false;
 
@@ -101,13 +101,13 @@ export function mount(ctx, body) {
   }
   function renderTable(sp) {
     table.innerHTML = '';
-    if (!sp) { table.append(row(btn('Compute orbitals', () => ctx.singlepoint(), 'GFN2-xTB single point at the current geometry (milliseconds). GFN TS does this for you.'))); return; }
-    const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'orbital'), h('th', {}, '#'), h('th', {}, 'eV'), h('th', {}, 'occ')));
+    if (!sp) { table.append(h('div', { class: 'faint' }, 'No orbitals yet. GFN TS computes them, or:'), row(btn('Compute orbitals', () => ctx.singlepoint(), 'GFN2-xTB single point at the current geometry (milliseconds).'))); return; }
+    const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'Orbital'), h('th', {}, '#'), h('th', {}, 'eV'), h('th', {}, 'Occ.')));
     for (const o of [...sp.orbitals].reverse()) {
       t.append(h('tr', { class: 'click', 'data-label': o.label, onclick: () => show(o.label) },
         h('td', {}, o.label), h('td', {}, o.index), h('td', {}, o.energy_ev.toFixed(3)), h('td', {}, o.occupation.toFixed(1))));
     }
-    table.append(t, h('div', { class: 'muted' }, `gap ${sp.gap_ev?.toFixed(3)} eV · ${sp.method}`));
+    table.append(t, h('div', { class: 'faint' }, `HOMO–LUMO gap ${sp.gap_ev?.toFixed(3)} eV · ${sp.method}`));
     highlight();
   }
   ui.on('sp', renderTable);
@@ -187,17 +187,18 @@ export function mount(ctx, body) {
   // after a job finishes, refresh the shown orbital
   ui.on('sp', () => { if (current && liveOrb.checked) show(current, { recompute: false }); });
 
+  const display = h('details', { class: 'more' }, h('summary', {}, 'Display'),
+    h('div', { class: 'field' }, h('span', {}, 'Isovalue'), h('div', { class: 'row' }, iso, isoV)),
+    h('div', { class: 'field' }, h('span', {}, 'Opacity'), opacity),
+    h('div', { class: 'field' }, h('span', {}, 'Grid'), quality),
+    row(h('label', { title: 'Follow identity and phase across edits (maximum overlap)' }, track, 'Track'),
+      h('label', { title: 'Redraw while editing' }, liveOrb, 'Live'), h('label', {}, wire, 'Mesh')));
   body.append(
-    row(...['HOMO-1', 'HOMO', 'LUMO', 'LUMO+1'].map((l) => btn(l, () => show(l))), btn('Hide', () => { current = null; clearSecond(); viewer.clearSurfaces(); info.textContent = ''; })),
-    row(h('label', {}, 'iso', iso), isoV),
-    row(h('label', {}, 'opacity', opacity)),
-    row(h('label', {}, 'grid', quality), h('label', { title: 'follow identity and phase across edits' }, track, 'track'), h('label', { title: 'redraw while editing' }, liveOrb, 'live'), h('label', {}, wire, 'mesh')),
+    h('div', { class: 'tb-group seg' }, ...['HOMO-1', 'HOMO', 'LUMO', 'LUMO+1'].map((l) => btn(l, () => show(l))),
+      btn('Hide', () => { current = null; clearSecond(); viewer.clearSurfaces(); info.textContent = ''; })),
     info, table,
     row(btn('Bond orbitals', () => listIBOs(), 'Localised (IBO) orbitals of the selected bond or atom: σ/π, σ*/π*, lone pairs. Once open, the list follows whatever you click.')),
-    pairInfo, iboList,
-    row(btn('Export Molden', async () => {
-      try { const text = await post('/api/export', { molecule: core.toJSON(), fmt: 'molden', method: core.method }); const { download } = await import('./util.js'); download('labile.molden', text); } catch (e) { ui.error(e); }
-    }, 'GFN2 orbitals in Molden format: open in IboView, Multiwfn, Avogadro, IQmol')),
+    pairInfo, iboList, display,
   );
   renderTable(null);
 }
