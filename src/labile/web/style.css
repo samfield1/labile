@@ -29,6 +29,9 @@ table.t td, table.t th { padding: 2px 4px; border-bottom: 1px solid #262a32; tex
 table.t td:first-child, table.t th:first-child { text-align: left; }
 table.t tr.sel { background: #3a3020; }
 table.t tr.click:hover { background: #2a3040; cursor: pointer; }
+table.t tr.cur td { background: #2c3a52; font-weight: 600; }
+table.t tr.cur td:first-child { box-shadow: inset 3px 0 #ffa31a; }
+.cur-mark { display: inline-block; width: 1.1em; color: #ffa31a; }
 .log { max-height: 180px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 11px; white-space: pre-wrap; background: #111317; padding: 4px; border-radius: 4px; }
 footer#statusbar { display: flex; justify-content: space-between; padding: 3px 8px; background: #20242c; border-top: 1px solid #2e333d; font-size: 12px; }
 .label-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

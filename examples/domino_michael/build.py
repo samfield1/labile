@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 from rdkit import Chem
+from rdkit.Chem import rdFMCS
 
 from labile import server
 from labile.molecule import Molecule, from_smiles
@@ -73,6 +74,47 @@ def ts_from_product(prod: Molecule, smiles: str) -> Molecule:
     return m
 
 
+def _graph(mol: Molecule) -> Chem.Mol:
+    """Heavy-atom connectivity only (orders ignored), so SM, TS and products share one MCS."""
+    rw = Chem.RWMol()
+    for z in mol.numbers:
+        rw.AddAtom(Chem.Atom(int(z)))
+    for (i, j), o in mol.bonds.items():
+        if o >= 0.85 and mol.numbers[i] > 1 and mol.numbers[j] > 1:
+            rw.AddBond(int(i), int(j), Chem.BondType.SINGLE)
+    return rw.GetMol()
+
+
+def align(mol: Molecule, ref: Molecule) -> Molecule:
+    """Superimpose mol onto ref (Kabsch) over the heavy atoms of their maximum common substructure,
+    so flipping between snapshots only moves the atoms that actually change."""
+    a, b = _graph(ref), _graph(mol)
+    for g in (a, b):
+        g.UpdatePropertyCache(strict=False)
+    mcs = rdFMCS.FindMCS([a, b], bondCompare=rdFMCS.BondCompare.CompareAny, ringMatchesRingOnly=False,
+                         atomCompare=rdFMCS.AtomCompare.CompareElements, timeout=10)
+    q = Chem.MolFromSmarts(mcs.smartsString)
+    ia, ib = a.GetSubstructMatch(q), b.GetSubstructMatch(q)
+    # fit on the rigid part only: ref ring atoms and their direct heavy neighbours (the tether that
+    # closes the new ring is floppy in the SM and would drag the fit)
+    a.UpdatePropertyCache(strict=False)
+    Chem.FastFindRings(a)
+    ring = {i for r in a.GetRingInfo().AtomRings() for i in r}
+    core = ring | {n.GetIdx() for i in ring for n in a.GetAtomWithIdx(i).GetNeighbors()}
+    pairs = [(x, y) for x, y in zip(ia, ib) if x in core]
+    ia, ib = [x for x, _ in pairs], [y for _, y in pairs]
+    P, Q = mol.coords[list(ib)], ref.coords[list(ia)]
+    pc, qc = P.mean(0), Q.mean(0)
+    u, _, vt = np.linalg.svd((P - pc).T @ (Q - qc))
+    d = np.sign(np.linalg.det(u @ vt))
+    R = u @ np.diag([1, 1, d]) @ vt
+    out = mol.copy()
+    out.coords = (mol.coords - pc) @ R + qc
+    rms = np.sqrt((((P - pc) @ R + qc - Q) ** 2).sum(1).mean())
+    print(f"  aligned {mol.title or '?'} on {len(ia)} ring-core heavy atoms, rms {rms:.2f} A")
+    return out
+
+
 def main() -> None:
     entries = []
 
@@ -96,6 +138,15 @@ def main() -> None:
     for kind in ("kinetic", "thermal"):
         p, r, _ = prods[kind]
         add(f"{kind} product", p, r, f"p_{kind}")
+
+    # everything superimposed on the SM, the SM itself centred on its principal axes
+    sm0 = Molecule.from_json(entries[0]["molecule"])
+    x = sm0.coords - sm0.coords.mean(0)
+    sm0.coords = x @ np.linalg.svd(x, full_matrices=False)[2].T
+    entries[0]["molecule"] = sm0.to_json()
+    for e in entries[1:]:
+        m = Molecule.from_json(e["molecule"])
+        e["molecule"] = align(m, sm0).to_json()
 
     e0 = entries[0]["energy"]
     for e in entries:

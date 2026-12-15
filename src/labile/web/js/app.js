@@ -213,10 +213,11 @@ async function boot() {
 async function loadDefault({ startup = false } = {}) {
   try {
     const d = await (await fetch('/static/default.json', { cache: 'no-cache' })).json();
-    const show = d.entries.find((e) => e.role === d.show) || d.entries[0];
-    core.setMolecule(show.molecule, { keepUndo: !startup });
+    const k = Math.max(0, d.entries.findIndex((e) => e.role === d.show));
+    core.setMolecule(d.entries[k].molecule, { keepUndo: !startup });
     viewer.fit();
-    ctx.seedSnapshots?.(d.entries, { replace: !startup });
+    // only mark the row when the list was just seeded; never point into the user's own snapshots
+    if (ctx.seedSnapshots?.(d.entries, { replace: !startup })) ctx.restoreSnapshot?.(k);
     ui.status(`${d.title}. Snapshots holds the SM, both TSs and both products.`);
   } catch (e) { ui.error(e); }
 }

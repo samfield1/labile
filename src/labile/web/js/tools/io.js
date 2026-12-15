@@ -31,6 +31,5 @@ export function mount(ctx, body) {
     row(btn('Open file…', () => file.click()), h('label', { class: 'muted' }, 'xyz charge', charge), file),
     h('div', { class: 'muted' }, 'or drop a file on the viewport'),
     row(fmt, btn('Export', exp)),
-    row(btn('Load example', () => ctx.loadDefault?.(), 'Domino Michael / aldol (Chem. Sci. 2025, 16, 15707): SM, kinetic and thermal TS and products. Replaces the snapshot list.')),
   );
 }
