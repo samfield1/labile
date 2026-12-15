@@ -203,22 +203,24 @@ async function boot() {
   $('fit').onclick = () => viewer.fit();
   window.addEventListener('keydown', onKey);
   await mountTools(features);
-  // start with the default example on screen (built by examples/domino_michael/build.py)
-  await loadDefault({ startup: true });
-}
-
-// The domino Michael / aldol from slide 2: SM on screen, all five structures in Snapshots.
-// At startup the snapshots are only seeded when the list is empty, so user work is never replaced.
-async function loadDefault({ startup = false } = {}) {
+  // start with the first example on screen
   try {
-    const d = await (await fetch('/static/default.json', { cache: 'no-cache' })).json();
-    const k = Math.max(0, d.entries.findIndex((e) => e.role === d.show));
-    core.setMolecule(d.entries[k].molecule, { keepUndo: !startup });
-    viewer.fit();
-    // only mark the row when the list was just seeded; never point into the user's own snapshots
-    if (ctx.seedSnapshots?.(d.entries, { replace: !startup, ref: Math.max(0, d.entries.findIndex((e) => e.role === d.ref)) })) ctx.restoreSnapshot?.(k);
-    ui.status(`${d.title}. Snapshots: ΔE relative to the endo TS.`);
+    const list = await (await fetch('/static/examples/index.json', { cache: 'no-cache' })).json();
+    if (list.length) await loadExample(list[0].file, { startup: true });
   } catch (e) { ui.error(e); }
 }
-ctx.loadDefault = loadDefault;
+
+// An example: its SM on screen, every structure in Snapshots with the SM as reference. At startup
+// Snapshots is only filled when empty, so user work is never replaced; picking one replaces it.
+async function loadExample(file, { startup = false } = {}) {
+  const d = await (await fetch(`/static/examples/${file}`, { cache: 'no-cache' })).json();
+  const k = Math.max(0, d.entries.findIndex((e) => e.role === d.show));
+  core.setMolecule(d.entries[k].molecule, { keepUndo: !startup });
+  viewer.fit();
+  if (ctx.seedSnapshots?.(d.entries, { replace: !startup, ref: 0 })) ctx.restoreSnapshot?.(k);
+  ui.emit('example', d);
+  ui.status(`${d.title}. Snapshots: ΔE relative to the starting material.`);
+  return d;
+}
+ctx.loadExample = loadExample;
 boot();

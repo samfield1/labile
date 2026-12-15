@@ -66,3 +66,10 @@ button.mini { padding: 0 6px; font-size: 11px; line-height: 16px; }
 /* compute: secondary methods tucked under a disclosure */
 details.more { margin: 6px 0; }
 details.more > summary { cursor: pointer; opacity: 0.8; margin-bottom: 4px; }
+
+/* examples: reaction, citation, method note */
+.ex-meta { margin: 4px 0 2px; font-size: 12px; line-height: 1.35; }
+.ex-rxn { font-weight: 600; }
+.ex-cite { opacity: 0.85; }
+.ex-cite a { color: #7fb2ff; word-break: break-all; }
+.ex-note { margin-top: 3px; opacity: 0.85; font-style: italic; }

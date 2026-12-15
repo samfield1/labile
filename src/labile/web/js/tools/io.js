@@ -1,4 +1,5 @@
-// Files: open (button or drag-drop onto the viewport) and export.
+// Files: open (button or drag-drop onto the viewport), export, and the bundled examples
+// (web/examples/*.json, built by examples/*/build.py) with their citation.
 import { h, row, btn, download } from './util.js';
 
 export function mount(ctx, body) {
@@ -27,9 +28,36 @@ export function mount(ctx, body) {
       download(`labile.${ext}`, text);
     } catch (e) { ui.error(e); }
   };
+  const exSel = h('select', { style: 'flex:1' }, h('option', { value: '' }, 'examples…'));
+  const exMeta = h('div', { class: 'ex-meta' });
+  fetch('/static/examples/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((list) => {
+    for (const it of list) exSel.append(h('option', { value: it.file }, it.name));
+  }).catch(() => {});
+  exSel.onchange = async () => {
+    if (!exSel.value) return;
+    try { await ctx.loadExample(exSel.value); } catch (e) { ui.error(e); }
+    exSel.value = '';
+  };
+  ui.on('example', (d) => exMeta.replaceChildren(...exampleMeta(d)));
   body.append(
     row(btn('Open file…', () => file.click()), h('label', { class: 'muted' }, 'xyz charge', charge), file),
     h('div', { class: 'muted' }, 'or drop a file on the viewport'),
     row(fmt, btn('Export', exp)),
+    row(exSel), exMeta,
   );
+}
+
+// Reaction, citation with DOI link, and what to expect from the method, shown under the picker.
+function exampleMeta(d) {
+  const m = d.meta || {};
+  const out = [];
+  if (m.rxn) out.push(h('div', { class: 'ex-rxn' }, m.rxn));
+  if (m.title) {
+    const cite = [m.journal, m.year].filter(Boolean).join(' ');
+    const line = h('div', { class: 'ex-cite' }, m.title + (cite ? ` (${cite})` : ''));
+    if (m.doi) line.append(h('br'), h('a', { href: `https://doi.org/${m.doi}`, target: '_blank', rel: 'noopener' }, `doi:${m.doi}`));
+    out.push(line);
+  }
+  if (m.note) out.push(h('div', { class: 'ex-note' }, m.note));
+  return out;
 }

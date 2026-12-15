@@ -1,6 +1,5 @@
 {
- "title": "Domino Michael / aldol (Ninomiya, Nagasawa, Iwabuchi, Chem. Sci. 2025, 16, 15707)",
- "doi": "10.1039/d5sc04197j",
+ "title": "Domino Michael / aldol: kinetic vs thermal",
  "show": "sm",
  "entries": [
   {
@@ -2138,5 +2137,13 @@
    "method": "GFN2-xTB // GFN1-xTB restrained",
    "solvent": null
   }
- ]
+ ],
+ "meta": {
+  "rxn": "Domino Michael / intramolecular aldol (modelled through the enol)",
+  "title": "Ninomiya, D.; Nagasawa, S.; Iwabuchi, Y. A unified approach to highly functionalized clovane-type terpenoids: enantiocontrolled total synthesis of rumphellclovane E and sarinfacetamides A and B",
+  "journal": "Chem. Sci.",
+  "year": 2025,
+  "doi": "10.1039/d5sc04197j",
+  "note": "Known hard case: at GFN2//GFN1 the thermal TS comes out below the kinetic one and the products tie. This needs DFT."
+ }
 }

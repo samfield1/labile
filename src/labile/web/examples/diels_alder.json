@@ -1,7 +1,6 @@
 {
  "title": "Cyclopentadiene + maleic anhydride: endo (kinetic) vs exo (thermodynamic)",
  "show": "sm",
- "ref": "ts_endo",
  "entries": [
   {
    "name": "reactants (complex)",
@@ -1223,5 +1222,13 @@
    "method": "GFN2-xTB // GFN1-xTB restrained",
    "solvent": null
   }
- ]
+ ],
+ "meta": {
+  "rxn": "Diels\u2013Alder: cyclopentadiene + maleic anhydride, endo (kinetic) vs exo (thermodynamic)",
+  "title": "Diels, O.; Alder, K. Synthesen in der hydroaromatischen Reihe",
+  "journal": "Justus Liebigs Ann. Chem.",
+  "year": 1928,
+  "doi": "10.1002/jlac.19284600106",
+  "note": "GFN gets the endo TS lower and the exo adduct more stable. Absolute barriers are not meaningful at this level: both restrained TSs score below the reactants."
+ }
 }

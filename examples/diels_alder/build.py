@@ -9,7 +9,7 @@ the endo TS with both forming bonds removed, relaxed to its nearest minimum. Eve
 superimposed on the endo TS so flipping snapshots only moves atoms that move.
 
 Run:  uv run python examples/diels_alder/build.py
-Out:  src/labile/web/default.json
+Out:  src/labile/web/examples/diels_alder.json (listed in examples/index.json; keeps its "meta" block)
 """
 
 from __future__ import annotations
@@ -25,7 +25,8 @@ from rdkit.Chem.EnumerateStereoisomers import EnumerateStereoisomers
 from labile import server
 from labile.molecule import Molecule, from_smiles
 
-OUT = Path(__file__).resolve().parents[2] / "src" / "labile" / "web" / "default.json"
+OUT = Path(__file__).resolve().parents[2] / "src" / "labile" / "web" / "examples" / "diels_alder.json"
+META = json.loads((OUT).read_text())["meta"] if OUT.exists() else {}  # citation and note, edited by hand
 ADDUCT = "O=C1OC(=O)C2C1C1C=CC2C1"  # 5-norbornene-2,3-dicarboxylic anhydride, stereo enumerated below
 SEEDS = (11, 23, 37)
 KCAL = 627.509474
@@ -157,10 +158,10 @@ def main() -> None:
     e0 = entries[0]["energy"]
     for e in entries:
         print(f"  {e['name']:20s} {KCAL * (e['energy'] - e0):+7.1f} kcal/mol  [{e['method']}]")
-    # Reference row is the endo TS: at this level the restrained TSs score below the reactants
-    # (no absolute barrier), and the claim is only the TS-TS gap, so compare against a TS.
+    # Reference row is the reactant complex (first entry). Note: at this level both restrained TSs
+    # score below it, so only the TS-TS gap and the adduct gap mean anything (see META["note"]).
     OUT.write_text(json.dumps({"title": "Cyclopentadiene + maleic anhydride: endo (kinetic) vs exo (thermodynamic)",
-                               "show": "sm", "ref": "ts_endo", "entries": entries}, indent=1))
+                               "show": "sm", "meta": META, "entries": entries}, indent=1))
     print(f"wrote {OUT}")
 
 

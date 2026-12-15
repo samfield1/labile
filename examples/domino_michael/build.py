@@ -12,8 +12,7 @@ computes. Each TS is built from its own product: the new C-C bond becomes 0.5, t
 carbonyl bonds 1.5, and the proton goes back to the enol oxygen, matching the drawn TS.
 
 Run:  uv run python examples/domino_michael/build.py
-Out:  examples/domino_michael/domino_michael.json (kept as a known hard case: GFN puts the
-      thermal TS below the kinetic one; not loaded by the app)
+Out:  src/labile/web/examples/domino_michael.json (listed in examples/index.json; keeps its "meta" block)
 """
 
 from __future__ import annotations
@@ -28,7 +27,8 @@ from rdkit.Chem import rdFMCS
 from labile import server
 from labile.molecule import Molecule, from_smiles
 
-OUT = Path(__file__).resolve().with_name("domino_michael.json")  # not loaded by the app
+OUT = Path(__file__).resolve().parents[2] / "src" / "labile" / "web" / "examples" / "domino_michael.json"
+META = json.loads((OUT).read_text())["meta"] if OUT.exists() else {}  # citation and note, edited by hand
 SM = "[H]C(=O)CC[C@]1(C([H])=O)C(O)=C(C)CC[C@@]1([H])C(=C)C"
 PRODUCT = "[H]C(=O)[C@]12CC[C{s}H](O)[C@](C)(CC[C@@]1([H])C(=C)C)C2=O"
 EPIMER = {"kinetic": "@@", "thermal": "@"}  # @@: OH axial, @: OH equatorial (checked in 3D)
@@ -178,8 +178,8 @@ def main() -> None:
     for e in entries:
         print(f"  {e['name']:14s} {627.509474 * (e['energy'] - e0):+7.1f} kcal/mol vs SM")
     OUT.write_text(json.dumps({
-        "title": "Domino Michael / aldol (Ninomiya, Nagasawa, Iwabuchi, Chem. Sci. 2025, 16, 15707)",
-        "doi": "10.1039/d5sc04197j", "show": "sm", "entries": entries}, indent=1))
+        "title": "Domino Michael / aldol: kinetic vs thermal", "show": "sm", "meta": META,
+        "entries": entries}, indent=1))
     print(f"wrote {OUT}")
 
 
