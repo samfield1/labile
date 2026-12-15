@@ -1,9 +1,9 @@
 // Modal dialogs. One at a time, in #modal. Buttons sit left-aligned (brand rule), primary first.
 // Enter runs the primary action (except inside a textarea), Esc or Cancel closes.
-import { h } from './tools/util.js';
+import { h } from './tools/util';
 
-const root = () => document.getElementById('modal');
-let onKey = null;
+const root = () => document.getElementById('modal')!;
+let onKey: ((e: KeyboardEvent) => void) | null = null;
 
 export function closeDialog() {
   root().classList.add('hidden');
@@ -12,7 +12,9 @@ export function closeDialog() {
 }
 
 // actions: [{ label, run, primary?, danger?, keepOpen? }]; a Cancel button is added unless cancel: false
-export function dialog({ title, body = [], actions = [], cancel = 'Cancel', width = null }) {
+export interface DialogAction { label: string; run?: () => any; primary?: boolean; danger?: boolean; keepOpen?: boolean }
+export interface DialogOpts { title: string; body?: any[]; actions?: DialogAction[]; cancel?: string | false; width?: number | null }
+export function dialog({ title, body = [], actions = [], cancel = 'Cancel', width = null }: DialogOpts) {
   closeDialog();
   const m = root();
   const buttons = actions.map((a) => h('button', {
@@ -24,15 +26,15 @@ export function dialog({ title, body = [], actions = [], cancel = 'Cancel', widt
   m.style.width = width ? `${width}px` : '';
   m.classList.remove('hidden');
   const primary = actions.find((a) => a.primary || a.danger);
-  onKey = (e) => {
+  onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDialog(); }
-    if (e.key === 'Enter' && primary && e.target.tagName !== 'TEXTAREA' && !e.target.closest?.('button')) {
+    if (e.key === 'Enter' && primary && (e.target as HTMLElement).tagName !== 'TEXTAREA' && !(e.target as HTMLElement).closest?.('button')) {
       e.preventDefault(); e.stopPropagation();
       if (!primary.keepOpen) closeDialog();
       primary.run?.();
     }
   };
   window.addEventListener('keydown', onKey, true);
-  (m.querySelector('input, select, textarea') || m.querySelector('button.primary, button.danger'))?.focus();
+  (m.querySelector<HTMLElement>('input, select, textarea') || m.querySelector<HTMLElement>('button.primary, button.danger'))?.focus();
   return m;
 }

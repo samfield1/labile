@@ -10,18 +10,24 @@
 //              'selection' a selected atom while 2–4 atoms are selected (a measurement)
 //              'selbond'   exactly one bonded pair is selected and the drag starts on it
 // The help text in the sidebar is generated from the help column, so it cannot drift.
+import type { Hover } from '../viewer';
+import type { Start, DragAction } from './base';
 import {
   ControlScheme, RotateAction, PanAction, ZoomRollAction, BondDragAction, MoveAtomsAction,
   RotateAtomsAction, BoxSelectAction, MeasureDragAction, BondTwistAction, BondStretchAction,
   targetAtoms, pickedBond,
-} from './base.js';
+} from './base';
 
 const L = 0, M = 1, R = 2;
 
-const ownSel = (sc, hit) => (hit?.type === 'atom' && sc.core.selection.has(hit.index) ? [...sc.core.selection] : [hit.index]);
-const orNull = (ids) => (ids && ids.length ? ids : null);
+const ownSel = (sc: ControlScheme, hit: Hover | null): number[] => (hit?.type === 'atom' && sc.core.selection.has(hit.index) ? [...sc.core.selection] : [(hit as { index: number }).index]);
+const orNull = (ids: number[] | null) => (ids && ids.length ? ids : null);
 
-export const DRAG = [
+type DragRow = [string, number, string, string, (sc: ControlScheme, s: Start, ev?: PointerEvent) => DragAction | null, string];
+type ClickRow = [string, number, string, string, (sc: ControlScheme, s: Start, ev: PointerEvent) => any, string];
+type Row = DragRow | ClickRow;
+
+export const DRAG: DragRow[] = [
   ['*', M, '*', 'any', (sc) => new ZoomRollAction(sc), '↔ roll · ↕ zoom'],
   ['*', L, 'ctrl', 'selbond', (sc, s) => new BondTwistAction(sc, pickedBond(sc.core, s.hit)), 'twist about the selected bond'],
   ['*', R, 'ctrl', 'selbond', (sc, s) => new BondStretchAction(sc, pickedBond(sc.core, s.hit)), 'stretch the selected bond'],
@@ -37,7 +43,7 @@ export const DRAG = [
   ['*', R, '', 'any', (sc) => new PanAction(sc), 'pan'],
 ];
 
-export const CLICK = [
+export const CLICK: ClickRow[] = [
   ['select', R, '*', 'hit', (sc, s) => sc.selectClick(s), 'remove from selection'],
   ['select', L, '*', 'hit', (sc, s) => sc.selectClick(s, { add: true }), 'add to selection (shift/ctrl toggles)'],
   ['build', L, '', 'hatom', (sc, s, ev) => (sc.core.group || sc.core.element !== 'H' ? sc.placeAtomClick(s, ev) : null), 'replace it with the current element or group (+ its H)'],
@@ -46,11 +52,11 @@ export const CLICK = [
   ['*', L, '*', 'empty', (sc, s) => sc.selectClick(s), 'clear selection (Build: with shift/ctrl held)'],
 ];
 
-function modString(s) {
+function modString(s: Start) {
   return [s.ctrl && 'ctrl', s.alt && 'alt', s.shift && 'shift'].filter(Boolean).join('+');
 }
 
-function targetMatches(want, sc, s) {
+function targetMatches(want: string, sc: ControlScheme, s: Start) {
   const hit = s.hit;
   const core = sc.core;
   switch (want) {
@@ -76,23 +82,23 @@ function targetMatches(want, sc, s) {
   }
 }
 
-function dispatch(table, sc, s, ev) {
+function dispatch(table: Row[], sc: ControlScheme, s: Start, ev?: PointerEvent): any {
   const mods = modString(s);
   for (const [tool, button, m, target, act] of table) {
     if (tool !== '*' && tool !== sc.tool) continue;
     if (button !== s.button) continue;
     if (m !== '*' && m !== mods) continue;
     if (!targetMatches(target, sc, s)) continue;
-    const r = act(sc, s, ev);
+    const r = (act as (sc: ControlScheme, s: Start, ev?: PointerEvent) => any)(sc, s, ev);
     if (r !== null) return r ?? true;
   }
   return null;
 }
 
 const BTN = ['left', 'middle', 'right'];
-const TARGET = { any: '', empty: ' space', atom: ' atom', hatom: ' H', bond: ' bond', hit: ' atom/bond', selatom: ' selected atom', selection: ' on selection', selbond: ' selected bond' };
-function helpFor(tool) {
-  const line = (kind) => ([t, b, m, target, , text]) => {
+const TARGET: Record<string, string> = { any: '', empty: ' space', atom: ' atom', hatom: ' H', bond: ' bond', hit: ' atom/bond', selatom: ' selected atom', selection: ' on selection', selbond: ' selected bond' };
+function helpFor(tool: string) {
+  const line = (kind: string) => ([t, b, m, target, , text]: Row) => {
     if (t !== '*' && t !== tool) return null;
     const mod = m && m !== '*' ? `${m}+` : '';
     return `<b>${mod}${BTN[b]}-${kind}${TARGET[target]}</b> ${text}`;
@@ -102,21 +108,21 @@ function helpFor(tool) {
 }
 
 export class LabileScheme extends ControlScheme {
-  static id = 'labile';
-  static label = 'labile (IQmol + partial bonds)';
-  static tools = ['build', 'select'];
-  static get help() { return helpFor('build'); }
+  static override id = 'labile';
+  static override label = 'labile (IQmol + partial bonds)';
+  static override tools = ['build', 'select'];
+  static override get help() { return helpFor('build'); }
 
   get help() { return helpFor(this.tool); }
 
-  dragAction(s) {
+  override dragAction(s: Start): DragAction | null {
     const a = dispatch(DRAG, this, s);
     return a === true ? null : a;
   }
 
-  click(s, ev) { dispatch(CLICK, this, s, ev); }
+  override click(s: Start, ev?: PointerEvent) { dispatch(CLICK, this, s, ev); }
 
-  wheel(ev, hit) {
+  override wheel(ev: WheelEvent, hit?: Hover | null) {
     if (hit?.type === 'bond') {
       const step = (ev.shiftKey ? 0.25 : 0.05) * (ev.deltaY < 0 ? 1 : -1);
       const o = this.core.order(hit.i, hit.j);

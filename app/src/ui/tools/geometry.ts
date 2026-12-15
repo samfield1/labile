@@ -8,22 +8,24 @@
 // For two atoms the bond order is a separate field. Order and length are independent: changing
 // one never moves the other. "Snap to Pauling" applies the fitted length on request.
 // Also the modal Modify dialog that the GaussView scheme opens when its tools have enough atoms.
-import { h, row, btn } from './util.js';
-import { dialog } from '../dialog.js';
+import { h, row, btn } from './util';
+import { dialog } from '../dialog';
+import type { ToolMount, Ctx } from '../types';
+import type { EditorCore } from '../core';
 
-const RANGE = { distance: [0.5, 6, 0.005], angle: [0, 180, 0.1], dihedral: [-180, 180, 0.5] };
-const END_OPTS = {
+const RANGE: Record<string, number[]> = { distance: [0.5, 6, 0.005], angle: [0, 180, 0.1], dihedral: [-180, 180, 0.5] };
+const END_OPTS: Record<string, string[][]> = {
   distance: [['group', 'Translate Group'], ['atom', 'Translate Atom'], ['fixed', 'Fixed']],
   angle: [['rotgroup', 'Rotate Group'], ['rotatom', 'Rotate Atom'], ['transgroup', 'Translate Group'], ['fixed', 'Fixed']],
 };
 END_OPTS.dihedral = END_OPTS.angle;
-const fmt = (kind, x) => x.toFixed(kind === 'distance' ? 3 : 1);
+const fmt = (kind: string, x: number) => x.toFixed(kind === 'distance' ? 3 : 1);
 
 // GaussView's default: the smaller side moves as a group, the other end is fixed
-function defaultEnds(core, kind, ids) {
+function defaultEnds(core: EditorCore, kind: string, ids: number[]) {
   const a = ids[0], z = ids[ids.length - 1];
   const group = kind === 'distance' ? 'group' : 'rotgroup';
-  let nA, nZ;
+  let nA: number, nZ: number;
   if (kind === 'dihedral') {
     const [, b, c] = ids;
     nA = core.fragmentOf(b, { cut: [b, c] }).length;
@@ -35,13 +37,13 @@ function defaultEnds(core, kind, ids) {
   return nZ <= nA ? { a: 'fixed', b: group } : { a: group, b: 'fixed' };
 }
 
-function editor(ctx, ids, { onClose, memo } = {}) {
+function editor(ctx: Ctx, ids: number[], { onClose, memo }: { onClose?: () => void; memo?: Map<string, any> } = {}): { el: HTMLElement; update?: (force?: boolean) => void; focus?: (ch?: string) => void } {
   const { core, ui, viewer } = ctx;
   const m = core.measure(ids);
   if (!m) return { el: h('div', { class: 'muted' }, 'Select 2, 3 or 4 atoms (in order) to edit a length, angle or dihedral.') };
   const kind = m.kind;
   const [lo, hi, step] = RANGE[kind];
-  const name = (i) => core.mol.atoms[i].el + (i + 1);
+  const name = (i: number) => core.mol.atoms[i].el + (i + 1);
   const label = ids.map(name).join('–');
   const num = h('input', { type: 'number', step, value: fmt(kind, m.value), class: 'geo-value', title: 'type a value, Enter applies, Esc reverts' });
   const slider = h('input', { type: 'range', min: lo, max: hi, step, value: m.value });
@@ -50,7 +52,7 @@ function editor(ctx, ids, { onClose, memo } = {}) {
   const key = ids.join('-');
   const ends = memo?.get(key) ?? defaultEnds(core, kind, ids);
   memo?.set(key, ends);
-  const endSel = (which, atom) => {
+  const endSel = (which: 'a' | 'b', atom: number) => {
     const s = h('select', { title: `how ${name(atom)} moves` },
       ...END_OPTS[kind].map(([val, text]) => h('option', { value: val, selected: ends[which] === val }, text)));
     s.onchange = () => { ends[which] = s.value; };
@@ -61,7 +63,7 @@ function editor(ctx, ids, { onClose, memo } = {}) {
 
   // one undo step per edit session; Esc undoes the session
   let open = false;
-  const apply = (val) => {
+  const apply = (val: number) => {
     if (!Number.isFinite(val)) return;
     if (!open) { core.checkpoint(`set ${kind}`); open = true; }
     const mode = { ...ends };
@@ -71,13 +73,13 @@ function editor(ctx, ids, { onClose, memo } = {}) {
   };
   const commit = () => { open = false; };
   const revert = () => { if (open) { core.undo(); open = false; } update(true); };
-  let ordEl = null; // bond-order field (distance editor only), kept in step with the length
+  let ordEl: HTMLInputElement | null = null; // bond-order field (distance editor only), kept in step with the length
   const update = (force = false) => {
     const now = core.measure(ids);
     if (!now) return;
-    if (ordEl && document.activeElement !== ordEl) ordEl.value = core.order(ids[0], ids[1]);
+    if (ordEl && document.activeElement !== ordEl) ordEl.value = String(core.order(ids[0], ids[1]));
     if (force || document.activeElement !== num) num.value = fmt(kind, now.value);
-    slider.value = now.value;
+    slider.value = String(now.value);
   };
 
   num.addEventListener('keydown', (e) => {
@@ -109,12 +111,12 @@ function editor(ctx, ids, { onClose, memo } = {}) {
     row(h('label', { class: 'muted' }, name(ids[0]), selA), h('label', { class: 'muted' }, name(ids[ids.length - 1]), selZ)),
     ...extra,
     onClose ? row(btn('Close', onClose)) : null);
-  return { el, update, focus: (ch) => { num.focus(); num.value = ch ?? num.value; if (ch === undefined) num.select(); } };
+  return { el, update, focus: (ch?: string) => { num.focus(); num.value = ch ?? num.value; if (ch === undefined) num.select(); } };
 }
 
-export function mount(ctx, body) {
+export const mount: ToolMount = (ctx, body) => {
   const { core, ui } = ctx;
-  let current = null;
+  let current: ReturnType<typeof editor> | null = null;
   const memo = new Map();
   const render = () => {
     const ids = core.selectionOrdered();
@@ -138,14 +140,14 @@ export function mount(ctx, body) {
   render();
 
   // edit-by-number from anywhere: with 2–4 atoms picked, typing a number goes to the value box
-  ui.on('key', (e) => {
+  ui.on('key', (e: KeyboardEvent) => {
     if (!current?.focus || !/^[0-9.\-]$/.test(e.key)) return;
     e.preventDefault();
     current.focus(e.key);
   });
 
   // GaussView Modify dialog
-  ui.openModify = (ids) => {
+  ui.openModify = (ids: number[]) => {
     dialog({ title: 'Modify', body: [editor(ctx, ids).el], cancel: 'Close' });
   };
-}
+};

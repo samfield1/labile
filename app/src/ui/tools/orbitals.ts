@@ -2,9 +2,10 @@
 // orbital (by maximum overlap) and the same phase while you edit: the label you clicked follows
 // the orbital, and the panel says when its rank changed (an avoided crossing), instead of the
 // lobes silently swapping. That is labile commitment 2.
-import { h, row, btn, debounce } from './util.js';
+import { h, row, btn, debounce } from './util';
+import type { ToolMount } from '../types';
 
-export function mount(ctx, body) {
+export const mount: ToolMount = (ctx, body) => {
   const { core, post, ui, viewer } = ctx;
   const table = h('div');
   const info = h('div', { class: 'muted num' });
@@ -15,15 +16,15 @@ export function mount(ctx, body) {
   const track = h('input', { type: 'checkbox', checked: true });
   const liveOrb = h('input', { type: 'checkbox', checked: true });
   const wire = h('input', { type: 'checkbox' });
-  let current = null; // label being shown
-  let lastData = null;
-  let second = null; // optional second orbital drawn with it (e.g. acceptor next to donor)
-  let secondData = null;
+  let current: string | null = null; // label being shown
+  let lastData: any = null;
+  let second: string | null = null; // optional second orbital drawn with it (e.g. acceptor next to donor)
+  let secondData: any = null;
   const pairInfo = h('div', { class: 'muted' });
   const iboList = h('div');
   let inflight = false, queued = false;
 
-  async function show(label, { recompute = true } = {}) {
+  async function show(label: string, { recompute = true }: { recompute?: boolean } = {}): Promise<void> {
     if (!core.mol.atoms.length) return;
     current = label;
     if (inflight) { queued = true; return; }
@@ -52,7 +53,7 @@ export function mount(ctx, body) {
       highlight();
     } catch (e) { ui.error(e); } finally {
       inflight = false;
-      if (queued) { queued = false; show(current); }
+      if (queued) { queued = false; show(current!); }
     }
   }
   function draw() {
@@ -60,14 +61,14 @@ export function mount(ctx, body) {
     viewer.setSurface(lastData, { opacity: parseFloat(opacity.value), wire: wire.checked });
     if (secondData) viewer.setSurface(secondData, { opacity: parseFloat(opacity.value), wire: wire.checked, keep: true, posColor: 0x22c55e, negColor: 0xfacc15 });
   }
-  const fetchOrbital = (label) => post('/api/orbital', {
+  const fetchOrbital = (label: string) => post('/api/orbital', {
     molecule: core.toJSON(), method: core.method, solvent: core.solvent, label,
     iso: parseFloat(iso.value), spacing: parseFloat(quality.value), recompute: false,
     max_points: quality.value === '0.2' ? 110 : 72,
   });
   // second orbital: drawn green/yellow on top of the first; if one is filled and the other empty,
   // report the donor -> acceptor coupling (NBO-style E(2) proxy on the GFN2 wavefunction)
-  async function showSecond(label) {
+  async function showSecond(label: string): Promise<void> {
     if (!current) return show(label);
     second = label;
     try {
@@ -77,12 +78,12 @@ export function mount(ctx, body) {
       highlight();
     } catch (e) { ui.error(e); }
   }
-  const nameOf = (label) => names[label] || label;
+  const nameOf = (label: string | null) => names[label!] || label!;
   async function pairReport() {
     pairInfo.innerHTML = '';
     if (!lastData || !secondData) return;
-    const a = { label: current, d: lastData }, b = { label: second, d: secondData };
-    const filled = (x) => x.d.occupation > 1;
+    const a = { label: current!, d: lastData }, b = { label: second!, d: secondData };
+    const filled = (x: { d: any }) => x.d.occupation > 1;
     if (filled(a) === filled(b)) {
       pairInfo.innerHTML = `<span class="muted">${nameOf(current)} (blue/red) + ${nameOf(second)} (green/yellow). Pick one filled and one empty orbital for a donor→acceptor number.</span>`;
       return;
@@ -94,12 +95,12 @@ export function mount(ctx, body) {
     } catch (e) { ui.error(e); }
   }
   function highlight() {
-    for (const tr of [...table.querySelectorAll('tr[data-label]'), ...iboList.querySelectorAll('tr[data-label]')]) {
+    for (const tr of [...table.querySelectorAll<HTMLElement>('tr[data-label]'), ...iboList.querySelectorAll<HTMLElement>('tr[data-label]')]) {
       tr.classList.toggle('sel', tr.dataset.label === current);
       tr.classList.toggle('sel2', tr.dataset.label === second);
     }
   }
-  function renderTable(sp) {
+  function renderTable(sp: any) {
     table.innerHTML = '';
     if (!sp) { table.append(h('div', { class: 'faint' }, 'No orbitals yet. GFN TS computes them, or:'), row(btn('Compute orbitals', () => ctx.singlepoint(), 'GFN2-xTB single point at the current geometry (milliseconds).'))); return; }
     const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'Orbital'), h('th', {}, '#'), h('th', {}, 'eV'), h('th', {}, 'Occ.')));
@@ -112,13 +113,13 @@ export function mount(ctx, body) {
   }
   ui.on('sp', renderTable);
   // IBOs
-  const names = {}; // label -> display name (σ(C1–N2), σ*(…), n(N2))
+  const names: Record<string, string> = {}; // label -> display name (σ(C1–N2), σ*(…), n(N2))
   const clearSecond = () => { second = null; secondData = null; pairInfo.innerHTML = ''; };
-  const iboRow = (label, cells, title = '') => h('tr', { class: 'click', 'data-label': label, title, onclick: () => { clearSecond(); show(label); } },
+  const iboRow = (label: string, cells: any[], title = '') => h('tr', { class: 'click', 'data-label': label, title, onclick: () => { clearSecond(); show(label); } },
     ...cells.map((c) => h('td', {}, c)),
-    h('td', {}, h('button', { class: 'mini', title: 'add as a second orbital (green/yellow), e.g. the acceptor next to a donor', onclick: (e) => { e.stopPropagation(); showSecond(label); } }, '+')));
+    h('td', {}, h('button', { class: 'mini', title: 'add as a second orbital (green/yellow), e.g. the acceptor next to a donor', onclick: (e: Event) => { e.stopPropagation(); showSecond(label); } }, '+')));
   let iboOpen = false; // once open, the list follows the selection
-  async function listIBOs({ all = false } = {}) {
+  async function listIBOs({ all = false }: { all?: boolean } = {}): Promise<void> {
     iboOpen = true;
     const sel = core.selectionOrdered();
     try {
@@ -137,7 +138,7 @@ export function mount(ctx, body) {
         const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'orbital'), h('th', {}, 'eV'), h('th', {}, 'polarisation'), h('th', {})));
         for (const o of d.orbitals) {
           names[o.label] = o.name;
-          t.append(iboRow(o.label, [o.name, o.energy_ev.toFixed(2), o.pol.map((x) => x.toFixed(2)).join(' / ')],
+          t.append(iboRow(o.label, [o.name, o.energy_ev.toFixed(2), o.pol.map((x: number) => x.toFixed(2)).join(' / ')],
             o.occupied ? 'filled (bond or lone pair): click to show' : 'empty antibond: click to show'));
         }
         if (!d.orbitals.length) t.append(h('tr', {}, h('td', { colspan: 4, class: 'muted' }, 'no two-centre bond here (partial bond, 3-centre or not bonded)')));
@@ -150,7 +151,7 @@ export function mount(ctx, body) {
       const t = h('table', { class: 't' }, h('tr', {}, h('th', {}, 'IBO'), h('th', {}, 'character'), h('th', {}, 'top IAO charges'), h('th', {})));
       for (const o of d.ibos) {
         names[`IBO:${o.index}`] = o.label;
-        t.append(iboRow(`IBO:${o.index}`, [o.index, o.label, o.top.map(([a, q]) => `${core.mol.atoms[a].el}${a + 1}:${q.toFixed(2)}`).join(' ')]));
+        t.append(iboRow(`IBO:${o.index}`, [o.index, o.label, o.top.map(([a, q]: [number, number]) => `${core.mol.atoms[a].el}${a + 1}:${q.toFixed(2)}`).join(' ')]));
       }
       iboList.append(h('div', { class: 'muted' }, 'All IBOs. Click a bond (or one atom) to list just its orbitals.'), t,
         h('div', { class: 'muted' }, `Intrinsic bond orbitals (Knizia 2013) on ${d.method}: IAOs = orthogonalised GFN2 minimal basis, Pipek–Mezey-type p=4 localisation. Tracked across edits like canonical MOs.`));
@@ -165,21 +166,21 @@ export function mount(ctx, body) {
   const liveUpdate = debounce(() => { if (liveOrb.checked && current && !core.streaming) show(current); }, 60);
   // Tab / Shift+Tab or Down / Up: step through the orbital list that holds the shown orbital
   // (the bond-orbital list if open, else the canonical MO table). Rapid presses coalesce in show().
-  ui.on('key', (e) => {
-    const step = { Tab: e.shiftKey ? -1 : 1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+  ui.on('key', (e: KeyboardEvent) => {
+    const step = ({ Tab: e.shiftKey ? -1 : 1, ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[e.key];
     if (!step) return;
-    const lists = [iboList, table].map((el) => [...el.querySelectorAll('tr[data-label]')]).filter((r) => r.length);
+    const lists = [iboList, table].map((el) => [...el.querySelectorAll<HTMLElement>('tr[data-label]')]).filter((r) => r.length);
     const rows = lists.find((r) => r.some((tr) => tr.dataset.label === current)) || lists[0];
     if (!rows) return;
     e.preventDefault();
     const k = rows.findIndex((tr) => tr.dataset.label === current);
     const next = rows[k < 0 ? 0 : (k + step + rows.length) % rows.length];
-    show(next.dataset.label); // keeps the second (green/yellow) orbital, so donors can be tabbed against one acceptor
+    show(next.dataset.label!); // keeps the second (green/yellow) orbital, so donors can be tabbed against one acceptor
     next.scrollIntoView({ block: 'nearest' });
   });
   const relist = debounce(() => { if (iboOpen) listIBOs(); }, 80);
   core.on('select', relist);
-  core.on('change', (d) => {
+  core.on('change', (d: any) => {
     if (d?.load) { iboOpen = false; }
     if (d?.load) { current = null; lastData = null; clearSecond(); iboList.innerHTML = ''; viewer.clearSurfaces(); post('/api/untrack', {}); info.textContent = ''; return; }
     if (d?.geometry || d?.topology) liveUpdate();
@@ -201,4 +202,4 @@ export function mount(ctx, body) {
     pairInfo, iboList, display,
   );
   renderTable(null);
-}
+};

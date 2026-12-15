@@ -8,25 +8,26 @@
 //   { label, run, key?, checked?, disabled? }   checked/disabled may be functions
 //   { label, submenu: () => [items] }
 //   { sep: true } | { note: 'text' }
-import { h } from './tools/util.js';
+import { h } from './tools/util';
+import type { Ctx, MenuItem, MenuDef } from './types';
 
-export function menubar(ctx, nav, menus) {
-  let openTop = null;
-  const layers = []; // open menu elements, top level first
+export function menubar(ctx: Ctx, nav: HTMLElement, menus: MenuDef[]) {
+  let openTop: HTMLElement | null = null;
+  const layers: HTMLElement[] = []; // open menu elements, top level first
 
-  const closeFrom = (depth) => { while (layers.length > depth) layers.pop().remove(); };
+  const closeFrom = (depth: number) => { while (layers.length > depth) layers.pop()!.remove(); };
   const closeAll = () => { closeFrom(0); openTop?.classList.remove('open'); openTop = null; };
   ctx.closeMenus = closeAll;
 
-  const val = (v) => (typeof v === 'function' ? v() : v);
-  function resolve(it) {
+  const val = <T>(v: T | (() => T)): T => (typeof v === 'function' ? (v as () => T)() : v);
+  function resolve(it: MenuItem): MenuItem {
     if (!it.action) return it;
     const a = ctx.actions[it.action];
     if (!a) return { label: it.action, disabled: true };
-    return { label: a.label, key: a.key, run: a.run, disabled: a.enabled ? () => !a.enabled() : false, checked: a.checked, ...it };
+    return { label: a.label, key: a.key, run: a.run, disabled: a.enabled ? () => !a.enabled!() : false, checked: a.checked, ...it };
   }
 
-  function build(items, depth, x, y) {
+  function build(items: MenuItem[] | (() => MenuItem[]), depth: number, x: number, y: number) {
     closeFrom(depth);
     const m = h('div', { class: 'menu', role: 'menu' });
     for (const raw of val(items)) {
@@ -36,13 +37,13 @@ export function menubar(ctx, nav, menus) {
       const checked = val(it.checked);
       const el = h('div', { class: 'menu-item' + (val(it.disabled) ? ' disabled' : ''), role: 'menuitem' },
         h('span', { class: 'mk' }, checked ? '✓' : ''),
-        h('span', { class: 'lbl' }, it.label),
+        h('span', { class: 'lbl' }, it.label ?? ''),
         it.submenu ? h('span', { class: 'arrow' }, '▸') : (it.key ? h('span', { class: 'key' }, it.key) : null));
       if (it.submenu) {
         const openSub = () => {
           [...m.children].forEach((c) => c.classList.toggle('open', c === el));
           const r = el.getBoundingClientRect();
-          build(it.submenu, depth + 1, r.right - 2, r.top - 5);
+          build(it.submenu!, depth + 1, r.right - 2, r.top - 5);
         };
         el.addEventListener('mouseenter', openSub);
         el.addEventListener('click', openSub);
@@ -76,7 +77,7 @@ export function menubar(ctx, nav, menus) {
   }
   document.addEventListener('mousedown', (e) => {
     if (!openTop) return;
-    if (layers.some((l) => l.contains(e.target)) || nav.contains(e.target)) return;
+    if (layers.some((l) => l.contains(e.target as Node)) || nav.contains(e.target as Node)) return;
     closeAll();
   });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openTop) { e.stopPropagation(); closeAll(); } }, true);
@@ -85,7 +86,7 @@ export function menubar(ctx, nav, menus) {
 }
 
 // "Ctrl+Shift+S" style string for a keydown event, to match action shortcuts
-export function comboOf(e) {
+export function comboOf(e: KeyboardEvent): string {
   const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
   return [(e.ctrlKey || e.metaKey) && 'Ctrl', e.altKey && 'Alt', e.shiftKey && e.key.length > 1 && 'Shift', e.shiftKey && e.key.length === 1 && /[A-Z]/i.test(e.key) && 'Shift', k]
     .filter(Boolean).join('+');

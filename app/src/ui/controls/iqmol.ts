@@ -4,20 +4,21 @@
 //   ctrl+right-drag translate the selection · ctrl+shift+left spin about the view axis
 //   Build tool: click space places the current element; click an atom adds a bonded atom
 //   (click H replaces it); drag atom→atom makes a bond (+1).
+import type { Start, DragAction } from './base';
 import {
   ControlScheme, RotateAction, PanAction, BoxSelectAction, RotateAtomsAction, MoveAtomsAction,
   SpinAtomsAction, BondDragAction, targetAtoms,
-} from './base.js';
+} from './base';
 
 export class IQmolScheme extends ControlScheme {
-  static id = 'iqmol';
-  static label = 'IQmol';
-  static tools = ['build', 'select', 'manipulate'];
-  static help = `<b>left</b> rotate · <b>right</b> translate · <b>wheel</b> zoom · <b>shift+left</b> box select ·
+  static override id = 'iqmol';
+  static override label = 'IQmol';
+  static override tools = ['build', 'select', 'manipulate'];
+  static override help = `<b>left</b> rotate · <b>right</b> translate · <b>wheel</b> zoom · <b>shift+left</b> box select ·
     <b>ctrl+left</b> rotate selection/fragment · <b>ctrl+right</b> move selection · <b>ctrl+shift+left</b> spin ·
     Build: click space = atom, click atom = grow/replace H, drag atom→atom = bond`;
 
-  dragAction(s) {
+  override dragAction(s: Start): DragAction | null {
     const hit = s.hit;
     if (s.ctrl) {
       const ids = targetAtoms(this.core, hit);
@@ -32,9 +33,9 @@ export class IQmolScheme extends ControlScheme {
     return new RotateAction(this);
   }
 
-  click(s, ev) {
+  override click(s: Start, ev?: PointerEvent) {
     if (s.button !== 0) return;
-    if (this.tool === 'build' && !s.shift && !s.ctrl) return this.placeAtomClick(s, ev);
+    if (this.tool === 'build' && !s.shift && !s.ctrl) return this.placeAtomClick(s, ev!);
     this.selectClick(s);
   }
 }

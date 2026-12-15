@@ -1,47 +1,50 @@
 // Boot: core + viewer + swappable control scheme, a desktop-style menu bar and toolbar, and the
 // sidebar sections listed in features.json. Commands are actions (ctx.actions) so the menus,
 // toolbar and keyboard shortcuts all run the same code.
-import { EditorCore, ELEMENTS } from './core.js';
-import { Viewer } from './viewer.js';
+import { EditorCore, ELEMENTS } from './core';
+import type { Ctx, Ui, MenuDef, MenuItem, ToolMount } from './types';
+import { Viewer } from './viewer';
 import { post, job } from '../api';
 // tool panels are lazy chunks; the glob keeps the dynamic import analysable by Vite
-const toolModules = import.meta.glob('./tools/*.js');
-import { GROUPS } from './groups.js';
-import { setupSessions } from './session.js';
-import { menubar, comboOf } from './menu.js';
-import { dialog } from './dialog.js';
-import { h } from './tools/util.js';
-import { setupFiles } from './tools/io.js';
-import { LabileScheme } from './controls/labile.js';
-import { GaussViewScheme } from './controls/gaussview.js';
-import { IQmolScheme } from './controls/iqmol.js';
-import { AvogadroScheme } from './controls/avogadro.js';
+const toolModules = import.meta.glob('./tools/*.ts');
+import { GROUPS } from './groups';
+import { setupSessions } from './session';
+import { menubar, comboOf } from './menu';
+import { dialog } from './dialog';
+import { h } from './tools/util';
+import { setupFiles } from './tools/io';
+import { ControlScheme } from './controls/base';
+import { LabileScheme } from './controls/labile';
+import { GaussViewScheme } from './controls/gaussview';
+import { IQmolScheme } from './controls/iqmol';
+import { AvogadroScheme } from './controls/avogadro';
 
-const SCHEMES = { labile: LabileScheme, gaussview: GaussViewScheme, iqmol: IQmolScheme, avogadro: AvogadroScheme };
+const SCHEMES: Record<string, typeof ControlScheme> = { labile: LabileScheme, gaussview: GaussViewScheme, iqmol: IQmolScheme, avogadro: AvogadroScheme };
 const BAR_ELEMENTS = ['H', 'C', 'N', 'O', 'F', 'P', 'S', 'Cl', 'Br'];
-const $ = (id) => document.getElementById(id);
+const $ = (id: string) => document.getElementById(id)!;
 
 const core = new EditorCore();
 const viewer = new Viewer($('viewport'), core);
 
-const ui = {
-  status(msg, cls = '') { const s = $('status'); s.textContent = msg; s.className = cls; s.title = msg; },
-  busy(on, text = 'computing…') { const b = $('busy'); b.textContent = text; b.classList.toggle('hidden', !on); },
-  log(msg) { ui.logs.push(msg); ui.emit('log', msg); },
-  logs: [],
-  _h: {},
-  on(ev, fn) { (this._h[ev] ||= []).push(fn); },
-  emit(ev, ...a) { for (const f of this._h[ev] || []) f(...a); },
+const ui: Ui = {
+  status(msg: string, cls = '') { const s = $('status'); s.textContent = msg; s.className = cls; s.title = msg; },
+  busy(on: boolean, text = 'computing…') { const b = $('busy'); b.textContent = text; b.classList.toggle('hidden', !on); },
+  log(msg: string) { ui.logs.push(msg); ui.emit('log', msg); },
+  logs: [] as string[],
+  _h: {} as Ui['_h'],
+  on(ev: string, fn: (...a: any[]) => void) { (this._h[ev] ||= []).push(fn); },
+  emit(ev: string, ...a: any[]) { for (const f of this._h[ev] || []) f(...a); },
   openModify: null, // set by geometry tool
-  error(e) { console.error(e); ui.status(String(e.message || e), 'warn'); ui.log('ERROR ' + (e.message || e) + (e.trace ? '\n' + e.trace : '')); },
+  setEnergy: (text: string) => { $('energy').textContent = text; $('energy').title = text; },
+  error(e: any) { console.error(e); ui.status(String(e.message || e), 'warn'); ui.log('ERROR ' + (e.message || e) + (e.trace ? '\n' + e.trace : '')); },
 };
 
-const ctx = { core, viewer, ui, post, job, scheme: null, actions: {} };
+const ctx: Ctx = { core, viewer, ui, post, job, scheme: null, actions: {} };
 window.labile = ctx; // for debugging and Playwright
 
 // ---- control schemes ------------------------------------------------------------------
-let schemeId = null;
-function setScheme(id) {
+let schemeId: string | null = null;
+function setScheme(id: string) {
   ctx.scheme?.detach();
   const S = SCHEMES[id];
   schemeId = id;
@@ -65,7 +68,7 @@ function elementBar() {
   for (const el of BAR_ELEMENTS) bar.appendChild(h('button', { class: 'el', title: `Draw ${el}`, onclick: () => setElement(el) }, el));
   bar.appendChild(h('button', { id: 'more-el', class: 'el', title: 'More elements and substituent groups', onclick: () => periodicTable() }, '…'));
 }
-export function setElement(el) {
+export function setElement(el: string) {
   core.element = el;
   core.group = null;
   $('more-el').textContent = BAR_ELEMENTS.includes(el) ? '…' : el;
@@ -73,7 +76,7 @@ export function setElement(el) {
   ui.status(`drawing ${el}`);
 }
 // a substituent group is a drawing tool like an element (see groups.js)
-export function setGroup(name, smiles) {
+export function setGroup(name: string, smiles: string) {
   core.group = { name, smiles };
   $('more-el').textContent = name;
   [...$('elementbar').children].forEach((b) => b.classList.toggle('active', b.id === 'more-el'));
@@ -120,22 +123,22 @@ Object.assign(ctx.actions, {
   help: { label: 'Mouse and keyboard', key: 'F1', run: () => helpDialog() },
   about: { label: 'About labile', run: () => aboutDialog() },
 });
-const viewMenu = () => [
+const viewMenu = (): MenuItem[] => [
   { action: 'fit' }, { action: 'centerSel' },
-  { label: 'Look along', submenu: () => ['x', 'y', 'z'].map((a) => ({ label: `${a} axis`, run: () => viewer.viewAlong(a) })) },
+  { label: 'Look along', submenu: () => (['x', 'y', 'z'] as const).map((a) => ({ label: `${a} axis`, run: () => viewer.viewAlong(a) })) },
   { sep: true },
   { label: 'Style', submenu: () => [['ballstick', 'Ball and stick'], ['licorice', 'Licorice'], ['spacefill', 'Space filling'], ['wire', 'Wireframe']]
     .map(([v, l]) => ({ label: l, checked: () => viewer.style === v, run: () => { viewer.style = v; viewer.rebuild(); localStorage.setItem('labile.style', v); } })) },
   { label: 'Labels', submenu: () => [['orders', 'Bond orders'], ['indices', 'Atom numbers'], ['elements', 'Element symbols'], ['charges', 'Partial charges']]
     .map(([k, l]) => ({ label: l, checked: () => viewer.showLabels[k], run: () => { viewer.showLabels[k] = !viewer.showLabels[k]; viewer.rebuild(); } })) },
-  { label: 'Background', submenu: () => [[0x000000, 'Black'], [0xffffff, 'White (figures)']]
+  { label: 'Background', submenu: () => ([[0x000000, 'Black'], [0xffffff, 'White (figures)']] as Array<[number, string]>)
     .map(([c, l]) => ({ label: l, checked: () => viewer.bg === c, run: () => { viewer.bg = c; viewer.renderer.setClearColor(c); $('viewport').style.background = `#${c.toString(16).padStart(6, '0')}`; } })) },
   { sep: true },
   { label: 'Mouse controls', submenu: () => Object.entries(SCHEMES).map(([id, S]) => ({ label: S.label, checked: () => schemeId === id, run: () => setScheme(id) })) },
   { label: 'Panels', submenu: () => [['left', 'Left sidebar'], ['right', 'Right sidebar']]
     .map(([id, l]) => ({ label: l, checked: () => !$(id).classList.contains('hidden'), run: () => { $(id).classList.toggle('hidden'); viewer.resize?.(); window.dispatchEvent(new Event('resize')); } })) },
 ];
-const MENUS = [
+const MENUS: MenuDef[] = [
   { label: 'File', items: () => [
     { action: 'newSession' }, { label: 'Sessions', submenu: () => ctx.sessionItems?.() ?? [] }, { action: 'renameSession' }, { action: 'deleteSession' },
     { sep: true }, { action: 'open' }, { label: 'Examples', submenu: () => ctx.exampleItems?.() ?? [] },
@@ -158,9 +161,9 @@ const MENUS = [
 ];
 
 function helpDialog() {
-  const S = SCHEMES[schemeId];
+  const S = SCHEMES[schemeId!];
   const mouse = h('div', { class: 'muted', html: ctx.scheme.help ?? S.help });
-  const keys = [
+  const keys: Array<[string, string]> = [
     ['H C N O F P S', 'pick the drawing element (L = Cl, B = Br, I = I)'], ['…', 'any element, or a substituent group'],
     ['0 – 4 over a bond', 'set its order: 0 → 0.5, 1–3 integer, 4 → 1.5'], ['Del', 'delete the hovered bond or atom, or the selection'],
     ['2–4 atoms + a number', 'type a length, angle or dihedral and press Enter'], ['M', 'Minimize'], ['T', 'GFN TS'],
@@ -180,10 +183,10 @@ function aboutDialog() {
 }
 
 // ---- keyboard ------------------------------------------------------------------------------
-const ELEMENT_KEYS = { h: 'H', c: 'C', n: 'N', o: 'O', f: 'F', s: 'S', p: 'P', l: 'Cl', b: 'Br', i: 'I' };
-function onKey(e) {
+const ELEMENT_KEYS: Record<string, string> = { h: 'H', c: 'C', n: 'N', o: 'O', f: 'F', s: 'S', p: 'P', l: 'Cl', b: 'Br', i: 'I' };
+function onKey(e: KeyboardEvent) {
   if (!$('modal').classList.contains('hidden')) return; // dialogs own the keyboard
-  const typing = e.target.closest('input, textarea, select');
+  const typing = (e.target as HTMLElement).closest('input, textarea, select');
   const combo = comboOf(e);
   // Ctrl shortcuts and F-keys work everywhere except while typing in a field
   if ((!typing || combo === 'Ctrl+S' || combo === 'Ctrl+O') && (e.ctrlKey || e.metaKey || /^F\d+$/.test(e.key))) {
@@ -206,7 +209,7 @@ function onKey(e) {
   if (k === 't' || k === 'T') { ctx.actions.gfnts?.run(); return; }
   // digits over a bond: set order directly. 0 -> 0.5 partial, 1-3 integer, 4 -> 1.5
   if (/^[0-4]$/.test(k) && hov?.type === 'bond') {
-    const o = { 0: 0.5, 1: 1, 2: 2, 3: 3, 4: 1.5 }[k];
+    const o = ({ 0: 0.5, 1: 1, 2: 2, 3: 3, 4: 1.5 } as Record<string, number>)[k];
     core.setOrder(hov.i, hov.j, o);
     ui.status(`bond ${hov.i + 1}–${hov.j + 1}: ${o}`);
     return;
@@ -226,28 +229,27 @@ core.on('select', () => {
     ? `${ids.map((i) => core.mol.atoms[i].el + (i + 1)).join(' ')}${m ? ` · ${m.kind} ${m.value.toFixed(m.kind === 'distance' ? 3 : 1)} ${m.unit}` : ''}`
     : `${core.mol.atoms.length} atoms · charge ${core.mol.charge} · multiplicity ${core.mol.mult}`;
 });
-core.on('change', (d) => {
+core.on('change', (d: any) => {
   if (d?.topology || d?.load || d?.meta) core.emit('select');
   $('empty').classList.toggle('hidden', core.mol.atoms.length > 0);
 });
-ui.setEnergy = (text) => { $('energy').textContent = text; $('energy').title = text; };
 
 // ---- sidebar sections ----------------------------------------------------------------------------
-async function mountTools(features) {
+async function mountTools(features: { tools: Array<{ name: string; title: string; side?: string; open?: boolean; enabled?: boolean }> }) {
   for (const t of features.tools) {
     if (!t.enabled) continue;
-    const side = $(t.side === 'right' ? 'right' : 'left').querySelector('.sections');
+    const side = $(t.side === 'right' ? 'right' : 'left').querySelector('.sections')!;
     const det = h('details', { class: 'panel', 'data-tool': t.name });
     det.open = !!t.open;
     det.append(h('summary', {}, t.title), h('div', { class: 'body' }));
     side.appendChild(det);
     try {
-      const load = toolModules[`./tools/${t.name}.js`];
+      const load = toolModules[`./tools/${t.name}.ts`];
       if (!load) throw new Error('no such tool module');
-      const mod = await load();
-      mod.mount(ctx, det.querySelector('.body'), det);
-    } catch (e) {
-      det.querySelector('.body').append(h('span', { class: 'warn' }, `failed to load ${t.name}: ${e.message}`));
+      const mod = (await load()) as { mount: ToolMount };
+      mod.mount(ctx, det.querySelector<HTMLElement>('.body')!, det);
+    } catch (e: any) {
+      det.querySelector('.body')!.append(h('span', { class: 'warn' }, `failed to load ${t.name}: ${e.message}`));
       console.error(e);
     }
   }
@@ -278,9 +280,9 @@ async function boot() {
 
 // An example opens in a session of its own (session.js): its SM on screen, every structure in
 // Snapshots with the SM as reference. The session that was open is kept.
-async function loadExample(file) {
+async function loadExample(file: string) {
   const d = await (await fetch(`${import.meta.env.BASE_URL}examples/${file}`, { cache: 'no-cache' })).json();
-  const k = Math.max(0, d.entries.findIndex((e) => e.role === d.show));
+  const k = Math.max(0, d.entries.findIndex((e: any) => e.role === d.show));
   ctx.session.forExample(d);
   core.setMolecule(d.entries[k].molecule, { keepUndo: false });
   viewer.fit();

@@ -2,22 +2,26 @@
 // the structure on screen, its snapshots, and the example it came from (for the citation).
 // New starts another session and keeps the old one; a session is only removed by selecting it,
 // choosing File › Delete session…, and confirming in the dialog. Saved on every change, so a reload loses nothing.
-import { h, debounce } from './tools/util.js';
-import { dialog } from './dialog.js';
+import { h, debounce } from './tools/util';
+import { dialog } from './dialog';
+import type { Ctx } from './types';
+
+interface SessionMeta { id: string; name: string; created: number; updated: number }
+interface SessionIndex { active: string | null; list: SessionMeta[] }
 
 const INDEX = 'labile.sessions.v1';
-const DATA = (id) => `labile.session.v1.${id}`;
+const DATA = (id: string) => `labile.session.v1.${id}`;
 const LEGACY_SNAPS = 'labile.snapshots.v1';
 
 const stamp = (t = Date.now()) => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const read = (k, dflt) => { try { return JSON.parse(localStorage.getItem(k)) ?? dflt; } catch { return dflt; } };
+const read = (k: string, dflt: any) => { try { return JSON.parse(localStorage.getItem(k) as string) ?? dflt; } catch { return dflt; } };
 
-export function setupSessions(ctx, el) {
+export function setupSessions(ctx: Ctx, el: HTMLElement) {
   const { core, ui, viewer } = ctx;
-  let index = read(INDEX, { active: null, list: [] });
-  let active = null; // {id, name, created, updated}
-  let example = null; // {title, meta} of the example this session was opened from
+  let index: SessionIndex = read(INDEX, { active: null, list: [] });
+  let active: SessionMeta | null = null;
+  let example: any = null; // {title, meta} of the example this session was opened from
   let switching = false;
 
   const writeIndex = () => localStorage.setItem(INDEX, JSON.stringify(index));
@@ -39,7 +43,7 @@ export function setupSessions(ctx, el) {
   window.addEventListener('beforeunload', persist);
   ctx.sessionChanged = persistSoon; // snapshots call this on every edit
 
-  function apply(data) {
+  function apply(data: any) {
     switching = true;
     try {
       core.setMolecule(data?.mol || { atoms: [], bonds: [], charge: 0, mult: 1 }, { keepUndo: false });
@@ -53,9 +57,9 @@ export function setupSessions(ctx, el) {
     viewer.fit();
   }
 
-  function open(id) {
+  function open(id: string) {
     if (active && active.id !== id) persist();
-    active = index.list.find((s) => s.id === id);
+    active = index.list.find((s) => s.id === id)!;
     index.active = id;
     writeIndex();
     apply(read(DATA(id), null));
@@ -71,7 +75,7 @@ export function setupSessions(ctx, el) {
 
   function create(name = nextName()) {
     if (active) persist();
-    const s = { id: newId(), name, created: Date.now(), updated: Date.now() };
+    const s: SessionMeta = { id: newId(), name, created: Date.now(), updated: Date.now() };
     index.list.push(s);
     index.active = s.id;
     active = s;
@@ -82,7 +86,7 @@ export function setupSessions(ctx, el) {
     return s;
   }
 
-  function remove(id) {
+  function remove(id: string) {
     const s = index.list.find((x) => x.id === id);
     index.list = index.list.filter((x) => x.id !== id);
     localStorage.removeItem(DATA(id));
@@ -105,14 +109,14 @@ export function setupSessions(ctx, el) {
   }
 
   function renameDialog() {
-    const inp = h('input', { type: 'text', value: active.name, style: 'width:100%' });
+    const inp = h('input', { type: 'text', value: active!.name, style: 'width:100%' });
     dialog({ title: 'Rename session', body: [inp],
-      actions: [{ label: 'Rename', primary: true, run: () => { const v = inp.value.trim(); if (v) { active.name = v; persist(); render(); } } }] });
+      actions: [{ label: 'Rename', primary: true, run: () => { const v = inp.value.trim(); if (v) { active!.name = v; persist(); render(); } } }] });
     inp.select();
   }
   function deleteDialog() {
     const n = ctx.snapshotState?.().snaps.length ?? 0;
-    const target = active;
+    const target = active!;
     dialog({ title: 'Delete session', body: [
       h('div', {}, `Delete “${target.name}”?`),
       h('div', { class: 'muted' }, `Its structure and ${n} snapshot${n === 1 ? '' : 's'} are removed from this browser. This cannot be undone.`),
@@ -141,14 +145,14 @@ export function setupSessions(ctx, el) {
       }
       return false;
     }
-    const id = index.list.some((s) => s.id === index.active) ? index.active : index.list[0].id;
+    const id = index.list.some((s) => s.id === index.active) ? index.active! : index.list[0].id;
     open(id);
     return true;
   }
 
   // an example opens in a session of its own, unless the current one is empty
-  function forExample(d) {
-    if (isEmpty()) { active.name = d.title || active.name; } else create(d.title || undefined);
+  function forExample(d: any) {
+    if (isEmpty()) { active!.name = d.title || active!.name; } else create(d.title || undefined);
     example = { title: d.title, meta: d.meta };
     render();
   }

@@ -1,27 +1,52 @@
 // Shared mouse machinery. A control scheme maps (button, modifiers, what is under the cursor,
 // current tool) to one of the reusable Actions below. Schemes are small; swapping them is the
 // point (choose the intuitive one by trying them).
-import { v, elementInfo } from '../core.js';
-import { attachGroup, placeGroup } from '../groups.js';
+import type * as THREE from 'three';
+import { v, elementInfo } from '../core';
+import type { EditorCore, Vec3 } from '../core';
+import type { Viewer, Hover } from '../viewer';
+import type { Ctx } from '../types';
+import { attachGroup, placeGroup } from '../groups';
 
 const DRAG_PX = 4;
+
+/** What a pointer-down records: where, which button, modifiers and what was under the cursor. */
+export interface Start {
+  ev: PointerEvent; x: number; y: number; button: number; hit: Hover | null;
+  shift: boolean; ctrl: boolean; alt: boolean; dragging: boolean; lx?: number; ly?: number;
+}
+/** A drag in progress. begin/end are optional. */
+export interface DragAction {
+  begin?(s: Start): void;
+  move(ev: PointerEvent, dx: number, dy: number): void;
+  end?(ev: PointerEvent): void;
+}
 
 export class ControlScheme {
   static id = 'base';
   static label = 'base';
   static help = '';
-  static tools = ['navigate']; // tool modes this scheme offers
+  static tools: string[] = ['navigate']; // tool modes this scheme offers
 
-  constructor(ctx) {
-    this.ctx = ctx; // {core, viewer, ui}
+  ctx: Ctx; // {core, viewer, ui}
+  core: EditorCore;
+  viewer: Viewer;
+  tool: string;
+  start: Start | null = null;
+  action: DragAction | null = null;
+  _hoverKey?: string;
+  _ctx: (e: Event) => void;
+
+  constructor(ctx: Ctx) {
+    this.ctx = ctx;
     this.core = ctx.core;
     this.viewer = ctx.viewer;
-    this.tool = this.constructor.tools[0];
+    this.tool = (this.constructor as typeof ControlScheme).tools[0];
     this._down = this._down.bind(this);
     this._move = this._move.bind(this);
     this._up = this._up.bind(this);
     this._wheel = this._wheel.bind(this);
-    this._ctx = (e) => e.preventDefault();
+    this._ctx = (e: Event) => e.preventDefault();
     this._dbl = this._dbl.bind(this);
   }
 
@@ -30,7 +55,7 @@ export class ControlScheme {
     c.addEventListener('pointerdown', this._down);
     c.addEventListener('pointermove', this._move);
     c.addEventListener('pointerup', this._up);
-    c.addEventListener('wheel', this._wheel, { passive: false });
+    c.addEventListener('wheel', this._wheel as EventListener, { passive: false });
     c.addEventListener('contextmenu', this._ctx);
     c.addEventListener('dblclick', this._dbl);
   }
@@ -39,29 +64,29 @@ export class ControlScheme {
     c.removeEventListener('pointerdown', this._down);
     c.removeEventListener('pointermove', this._move);
     c.removeEventListener('pointerup', this._up);
-    c.removeEventListener('wheel', this._wheel);
+    c.removeEventListener('wheel', this._wheel as EventListener);
     c.removeEventListener('contextmenu', this._ctx);
     c.removeEventListener('dblclick', this._dbl);
   }
-  setTool(t) { this.tool = t; }
+  setTool(t: string) { this.tool = t; }
 
   // ---- override in schemes -------------------------------------------------------------
   // return an Action instance (or null) for a drag that started with `start`
-  dragAction(_start) { return new RotateAction(this); }
+  dragAction(_start: Start): DragAction | null { return new RotateAction(this); }
   // a click (no drag)
-  click(_start) {}
-  wheel(ev, hit) { this.viewer.zoom(ev.deltaY > 0 ? 1.1 : 1 / 1.1); }
-  dblclick(hit, ev) { if (hit?.type === 'atom') this.core.select(this.core.fragmentOf(hit.index), { add: ev.shiftKey }); }
+  click(_start: Start, _ev?: PointerEvent): any {}
+  wheel(ev: WheelEvent, _hit?: Hover | null) { this.viewer.zoom(ev.deltaY > 0 ? 1.1 : 1 / 1.1); }
+  dblclick(hit: Hover | null, ev: MouseEvent) { if (hit?.type === 'atom') this.core.select(this.core.fragmentOf(hit.index), { add: ev.shiftKey }); }
 
   // ---- dispatcher -------------------------------------------------------------------------
-  _down(ev) {
+  _down(ev: PointerEvent) {
     this.viewer.canvas.setPointerCapture(ev.pointerId);
     const hit = this.viewer.pick(ev);
     this.start = { ev, x: ev.clientX, y: ev.clientY, button: ev.button, hit,
       shift: ev.shiftKey, ctrl: ev.ctrlKey || ev.metaKey, alt: ev.altKey, dragging: false };
     this.action = null;
   }
-  _move(ev) {
+  _move(ev: PointerEvent) {
     if (!this.start) {
       const hit = this.viewer.pick(ev);
       const key = JSON.stringify(hit);
@@ -76,11 +101,11 @@ export class ControlScheme {
       s.lx = s.x; s.ly = s.y;
     }
     if (s.dragging && this.action) {
-      this.action.move(ev, ev.clientX - s.lx, ev.clientY - s.ly);
+      this.action.move(ev, ev.clientX - s.lx!, ev.clientY - s.ly!);
       s.lx = ev.clientX; s.ly = ev.clientY;
     }
   }
-  _up(ev) {
+  _up(ev: PointerEvent) {
     const s = this.start;
     this.start = null;
     if (!s) return;
@@ -88,14 +113,14 @@ export class ControlScheme {
     else this.click(s, ev);
     this.action = null;
   }
-  _wheel(ev) {
+  _wheel(ev: WheelEvent) {
     ev.preventDefault();
     this.wheel(ev, this.viewer.pick(ev));
   }
-  _dbl(ev) { this.dblclick(this.viewer.pick(ev), ev); }
+  _dbl(ev: MouseEvent) { this.dblclick(this.viewer.pick(ev), ev); }
 
   // ---- shared click behaviours -------------------------------------------------------------
-  selectClick(s, { add = false } = {}) {
+  selectClick(s: Start, { add = false }: { add?: boolean } = {}) {
     const hit = s.hit;
     if (!hit) { if (!s.shift && !s.ctrl) this.core.clearSelection(); return; }
     const ids = hit.type === 'atom' ? [hit.index] : [hit.i, hit.j];
@@ -103,7 +128,7 @@ export class ControlScheme {
     if (s.shift || s.ctrl) this.core.select(ids, { toggle: true });
     else this.core.select(ids, { add });
   }
-  placeAtomClick(s, ev) {
+  placeAtomClick(s: Start, ev: { clientX: number; clientY: number }) {
     const hit = s.hit;
     const el = this.core.element;
     if (this.core.group && hit?.type !== 'bond') {
@@ -134,26 +159,30 @@ export class ControlScheme {
 
 // ---- Actions ----------------------------------------------------------------------------------
 
-export class RotateAction {
-  constructor(sc) { this.v = sc.viewer; }
-  move(_ev, dx, dy) { this.v.rotate(dx, dy); }
+export class RotateAction implements DragAction {
+  v: Viewer;
+  constructor(sc: ControlScheme) { this.v = sc.viewer; }
+  move(_ev: PointerEvent, dx: number, dy: number) { this.v.rotate(dx, dy); }
 }
-export class RollAction {
-  constructor(sc) { this.v = sc.viewer; }
-  move(_ev, dx) { this.v.roll(dx); }
+export class RollAction implements DragAction {
+  v: Viewer;
+  constructor(sc: ControlScheme) { this.v = sc.viewer; }
+  move(_ev: PointerEvent, dx: number, _dy?: number) { this.v.roll(dx); }
 }
-export class PanAction {
-  constructor(sc) { this.v = sc.viewer; }
-  move(_ev, dx, dy) { this.v.pan(dx, dy); }
+export class PanAction implements DragAction {
+  v: Viewer;
+  constructor(sc: ControlScheme) { this.v = sc.viewer; }
+  move(_ev: PointerEvent, dx: number, dy: number) { this.v.pan(dx, dy); }
 }
 // GaussView right-drag: horizontal rolls about the view axis, vertical zooms
-export class ZoomRollAction {
-  constructor(sc) { this.v = sc.viewer; }
-  move(_ev, dx, dy) { if (dx) this.v.roll(dx); if (dy) this.v.zoom(Math.exp(dy * 0.01)); }
+export class ZoomRollAction implements DragAction {
+  v: Viewer;
+  constructor(sc: ControlScheme) { this.v = sc.viewer; }
+  move(_ev: PointerEvent, dx: number, dy: number) { if (dx) this.v.roll(dx); if (dy) this.v.zoom(Math.exp(dy * 0.01)); }
 }
 
 // live value of a 2/3/4-atom measurement in the status line (Avogadro shows this while drawing)
-export function reportMeasure(sc, ids, prefix = '') {
+export function reportMeasure(sc: ControlScheme, ids: number[], prefix = '') {
   const m = sc.core.measure(ids);
   if (!m) return;
   const lab = ids.map((i) => sc.core.mol.atoms[i].el + (i + 1)).join('–');
@@ -161,23 +190,25 @@ export function reportMeasure(sc, ids, prefix = '') {
 }
 
 // the two atoms of a bond the user means: a selected pair, or the bond under the cursor
-export function pickedBond(core, hit) {
+export function pickedBond(core: EditorCore, hit: Hover | null): [number, number] {
   const sel = core.selectionOrdered();
-  if (sel.length === 2 && core.order(sel[0], sel[1]) > 0) return sel;
+  if (sel.length === 2 && core.order(sel[0], sel[1]) > 0) return [sel[0], sel[1]];
   if (hit?.type === 'bond') return [hit.i, hit.j];
-  return null;
+  return null as unknown as [number, number]; // only called after the 'selbond' target matched
 }
 
 // a neighbour of x other than y, heavy atoms first (for reporting the dihedral across x-y)
-function sideNeighbor(core, x, y) {
+function sideNeighbor(core: EditorCore, x: number, y: number): number | undefined {
   const nb = core.neighbors(x, 0.01).filter((k) => k !== y);
-  nb.sort((p, q) => (core.mol.atoms[p].el === 'H') - (core.mol.atoms[q].el === 'H'));
+  nb.sort((p, q) => Number(core.mol.atoms[p].el === 'H') - Number(core.mol.atoms[q].el === 'H'));
   return nb[0];
 }
 
 // IQmol ctrl+left-drag on a selected bond: twist the smaller side about the bond axis
-export class BondTwistAction {
-  constructor(sc, [a, b]) { this.sc = sc; this.a = a; this.b = b; }
+export class BondTwistAction implements DragAction {
+  sc: ControlScheme; a: number; b: number;
+  ring?: boolean; ids: number[] = []; na?: number; nb?: number;
+  constructor(sc: ControlScheme, [a, b]: [number, number]) { this.sc = sc; this.a = a; this.b = b; }
   begin() {
     const core = this.sc.core;
     const gA = core.endGroup(this.a, this.b), gB = core.endGroup(this.b, this.a);
@@ -191,7 +222,7 @@ export class BondTwistAction {
     this.nb = sideNeighbor(core, this.b, this.a);
     core.checkpoint('twist bond');
   }
-  move(_ev, dx) {
+  move(_ev: PointerEvent, dx: number) {
     if (this.ring || !dx) return;
     const core = this.sc.core;
     const pa = core.pos(this.a);
@@ -201,10 +232,11 @@ export class BondTwistAction {
 }
 
 // IQmol ctrl+right-drag on a selected bond: stretch it (smaller side moves)
-export class BondStretchAction {
-  constructor(sc, [a, b]) { this.sc = sc; this.a = a; this.b = b; }
+export class BondStretchAction implements DragAction {
+  sc: ControlScheme; a: number; b: number;
+  constructor(sc: ControlScheme, [a, b]: [number, number]) { this.sc = sc; this.a = a; this.b = b; }
   begin() { this.sc.core.checkpoint('stretch bond'); }
-  move(_ev, dx, dy) {
+  move(_ev: PointerEvent, dx: number, dy: number) {
     const core = this.sc.core;
     const d = v.norm(v.sub(core.pos(this.a), core.pos(this.b)));
     core.setDistance(this.a, this.b, Math.max(0.5, d + (dx - dy) * 0.005), 'auto');
@@ -212,25 +244,28 @@ export class BondStretchAction {
   }
 }
 
-export class ZoomAction {
-  constructor(sc) { this.v = sc.viewer; }
-  move(_ev, _dx, dy) { this.v.zoom(Math.exp(dy * 0.01)); }
+export class ZoomAction implements DragAction {
+  v: Viewer;
+  constructor(sc: ControlScheme) { this.v = sc.viewer; }
+  move(_ev: PointerEvent, _dx: number, dy: number) { this.v.zoom(Math.exp(dy * 0.01)); }
 }
 
 // left/right drag from an atom: change the bond order to the atom it ends on, or grow a new atom
-export class BondDragAction {
-  constructor(sc, delta, { grow = true } = {}) {
+export class BondDragAction implements DragAction {
+  sc: ControlScheme; delta: number; grow: boolean;
+  from = 0; core!: EditorCore; v!: Viewer;
+  constructor(sc: ControlScheme, delta: number, { grow = true }: { grow?: boolean } = {}) {
     this.sc = sc; this.delta = delta; this.grow = grow;
   }
-  begin(s) { this.from = s.hit.index; this.core = this.sc.core; this.v = this.sc.viewer; }
-  move(ev) {
+  begin(s: Start) { this.from = (s.hit as { index: number }).index; this.core = this.sc.core; this.v = this.sc.viewer; }
+  move(ev: PointerEvent) {
     const a = this.core.pos(this.from);
     const hit = this.v.pick(ev);
     const b = hit?.type === 'atom' && hit.index !== this.from ? this.core.pos(hit.index) : this.v.worldAt(ev, a);
     this.v.showRubber(a, b);
-    this.v.rubber.material.color.set(this.delta > 0 ? 0xffffff : 0xff6666);
+    (this.v.rubber.material as THREE.LineDashedMaterial).color.set(this.delta > 0 ? 0xffffff : 0xff6666);
   }
-  end(ev) {
+  end(ev: PointerEvent) {
     this.v.hideRubber();
     const hit = this.v.pick(ev);
     if (hit?.type === 'atom' && hit.index !== this.from) {
@@ -252,10 +287,11 @@ export class BondDragAction {
 }
 
 // translate atoms in the screen plane
-export class MoveAtomsAction {
-  constructor(sc, ids) { this.sc = sc; this.ids = ids; }
+export class MoveAtomsAction implements DragAction {
+  sc: ControlScheme; ids: number[];
+  constructor(sc: ControlScheme, ids: number[]) { this.sc = sc; this.ids = ids; }
   begin() { this.sc.core.checkpoint('move'); }
-  move(_ev, dx, dy) {
+  move(_ev: PointerEvent, dx: number, dy: number) {
     const core = this.sc.core;
     const ref = core.centroid(this.ids);
     core.translateAtoms(this.ids, this.sc.viewer.screenDelta(dx, dy, ref));
@@ -263,10 +299,11 @@ export class MoveAtomsAction {
 }
 
 // trackball-rotate a set of atoms about their centroid (IQmol ctrl-drag)
-export class RotateAtomsAction {
-  constructor(sc, ids, center = null) { this.sc = sc; this.ids = ids; this.center = center; }
+export class RotateAtomsAction implements DragAction {
+  sc: ControlScheme; ids: number[]; center: Vec3 | null;
+  constructor(sc: ControlScheme, ids: number[], center: Vec3 | null = null) { this.sc = sc; this.ids = ids; this.center = center; }
   begin() { this.sc.core.checkpoint('rotate fragment'); }
-  move(_ev, dx, dy) {
+  move(_ev: PointerEvent, dx: number, dy: number) {
     const core = this.sc.core;
     const c = this.center || core.centroid(this.ids);
     const { right, up } = this.sc.viewer.viewAxes();
@@ -276,21 +313,24 @@ export class RotateAtomsAction {
 }
 
 // rotate atoms about the view axis (in-plane spin)
-export class SpinAtomsAction {
-  constructor(sc, ids) { this.sc = sc; this.ids = ids; }
+export class SpinAtomsAction implements DragAction {
+  sc: ControlScheme; ids: number[];
+  constructor(sc: ControlScheme, ids: number[]) { this.sc = sc; this.ids = ids; }
   begin() { this.sc.core.checkpoint('spin fragment'); }
-  move(_ev, dx) {
+  move(_ev: PointerEvent, dx: number) {
     const core = this.sc.core;
     const { out } = this.sc.viewer.viewAxes();
     core.rotateAtoms(this.ids, core.centroid(this.ids), out, dx * 0.01);
   }
 }
 
-export class BoxSelectAction {
-  constructor(sc, add) { this.sc = sc; this.add = add; }
-  begin(s) { this.x0 = s.x; this.y0 = s.y; const r = this.sc.viewer.canvas.getBoundingClientRect(); this.r = r; }
-  move(ev) { this.sc.viewer.showBox(this.x0 - this.r.left, this.y0 - this.r.top, ev.clientX - this.r.left, ev.clientY - this.r.top); this.ev = ev; }
-  end(ev) {
+export class BoxSelectAction implements DragAction {
+  sc: ControlScheme; add: boolean;
+  x0 = 0; y0 = 0; r!: DOMRect; ev?: PointerEvent;
+  constructor(sc: ControlScheme, add: boolean) { this.sc = sc; this.add = add; }
+  begin(s: Start) { this.x0 = s.x; this.y0 = s.y; const r = this.sc.viewer.canvas.getBoundingClientRect(); this.r = r; }
+  move(ev: PointerEvent) { this.sc.viewer.showBox(this.x0 - this.r.left, this.y0 - this.r.top, ev.clientX - this.r.left, ev.clientY - this.r.top); this.ev = ev; }
+  end(ev: PointerEvent) {
     this.sc.viewer.hideBox();
     const ids = this.sc.viewer.atomsInRect(this.x0 - this.r.left, this.y0 - this.r.top, ev.clientX - this.r.left, ev.clientY - this.r.top);
     this.sc.core.select(ids, { add: this.add });
@@ -298,10 +338,11 @@ export class BoxSelectAction {
 }
 
 // GaussView-style: drag vertically on a selected measurement to change it continuously
-export class MeasureDragAction {
-  constructor(sc, ids) { this.sc = sc; this.ids = ids; }
+export class MeasureDragAction implements DragAction {
+  sc: ControlScheme; ids: number[];
+  constructor(sc: ControlScheme, ids: number[]) { this.sc = sc; this.ids = ids; }
   begin() { this.sc.core.checkpoint('measure drag'); }
-  move(_ev, _dx, dy) {
+  move(_ev: PointerEvent, _dx: number, dy: number) {
     const c = this.sc.core;
     const m = c.measure(this.ids);
     if (!m) return;
@@ -314,7 +355,7 @@ export class MeasureDragAction {
 }
 
 // selection or, if nothing selected, the fragment under the cursor
-export function targetAtoms(core, hit) {
+export function targetAtoms(core: EditorCore, hit: Hover | null): number[] {
   if (hit?.type === 'atom' && core.selection.has(hit.index)) return [...core.selection];
   if (hit?.type === 'atom') return core.fragmentOf(hit.index);
   if (hit?.type === 'bond') return core.fragmentOf(hit.i);

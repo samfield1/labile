@@ -11,31 +11,36 @@
 // The partial bonds are how a labile TS sketch carries into DFT: their atoms become ORCA's
 // TS_Active_Atoms, so OptTS follows the mode that forms and breaks the bonds that were drawn.
 // Charge and multiplicity always come from the structure.
-import { PARTIAL_HI } from './core.js';
+import { PARTIAL_HI } from './core';
+import type { Molecule, Bond } from './core';
+
+/** The part of a molecule the input writers read. */
+export type MolLike = Pick<Molecule, 'atoms' | 'bonds' | 'charge' | 'mult'>;
+export interface InputOpts { name?: string; solvent?: string | null; method?: string; resources?: boolean; nprocs?: number | string; maxcore?: number | string; mem?: string }
 
 // resources: whether cores and memory go in the file. ORCA reads them only from the input (no
 // command-line or environment override), so they default on there. Gaussian 16 takes them from
 // the command line (g16 -p=... -m=...) or GAUSS_PDEF/GAUSS_MDEF, so they default off.
-export const DEFAULTS = {
+export const DEFAULTS: { orca: Required<Omit<InputOpts, 'name' | 'solvent' | 'mem'>>; gaussian: Required<Omit<InputOpts, 'name' | 'solvent' | 'maxcore'>> } = {
   orca: { method: 'wB97X-3c', resources: true, nprocs: 8, maxcore: 3000 },
   gaussian: { method: 'wB97XD/def2SVP', resources: false, nprocs: 8, mem: '24GB' },
 };
 
 // labile solvent name -> ORCA CPCM name, Gaussian SMD name
-const SOLVENTS = {
+const SOLVENTS: Record<string, string[]> = {
   water: ['water', 'Water'], acetonitrile: ['acetonitrile', 'Acetonitrile'], methanol: ['methanol', 'Methanol'],
   dmso: ['DMSO', 'DiMethylSulfoxide'], thf: ['THF', 'TetraHydroFuran'], toluene: ['toluene', 'Toluene'],
   dichloromethane: ['CH2Cl2', 'Dichloromethane'], chloroform: ['chloroform', 'Chloroform'],
   benzene: ['benzene', 'Benzene'], acetone: ['acetone', 'Acetone'], dmf: ['DMF', 'N,N-DiMethylFormamide'],
 };
 
-export const partialBonds = (mol) => mol.bonds.filter((b) => b.order > 0 && b.order < PARTIAL_HI);
-export const isTS = (mol) => partialBonds(mol).length > 0;
+export const partialBonds = (mol: MolLike): Bond[] => mol.bonds.filter((b) => b.order > 0 && b.order < PARTIAL_HI);
+export const isTS = (mol: MolLike) => partialBonds(mol).length > 0;
 
-const coordLines = (mol, indent) => mol.atoms.map((a) =>
+const coordLines = (mol: MolLike, indent: string) => mol.atoms.map((a) =>
   `${indent}${a.el.padEnd(2)} ${a.x.toFixed(6).padStart(12)} ${a.y.toFixed(6).padStart(12)} ${a.z.toFixed(6).padStart(12)}`);
 
-function provenance(mol, name, cmt) {
+function provenance(mol: MolLike, name: string, cmt: string) {
   const pb = partialBonds(mol);
   const out = [`${cmt} ${name} - written by labile`];
   if (pb.length) {
@@ -46,8 +51,8 @@ function provenance(mol, name, cmt) {
   return out;
 }
 
-export function orcaInput(mol, { name = 'labile', solvent = null, ...opt } = {}) {
-  const o = { ...DEFAULTS.orca, ...Object.fromEntries(Object.entries(opt).filter(([, v]) => v !== undefined && v !== '')) };
+export function orcaInput(mol: MolLike, { name = 'labile', solvent = null, ...opt }: InputOpts = {}) {
+  const o: any = { ...DEFAULTS.orca, ...Object.fromEntries(Object.entries(opt).filter(([, v]) => v !== undefined && v !== '')) };
   const ts = isTS(mol);
   const kw = [o.method, ts ? 'OptTS' : 'Opt', 'Freq'];
   if (solvent) kw.push(`CPCM(${SOLVENTS[solvent]?.[0] ?? solvent})`);
@@ -61,8 +66,8 @@ export function orcaInput(mol, { name = 'labile', solvent = null, ...opt } = {})
   return out.join('\n');
 }
 
-export function gaussianInput(mol, { name = 'labile', solvent = null, ...opt } = {}) {
-  const o = { ...DEFAULTS.gaussian, ...Object.fromEntries(Object.entries(opt).filter(([, v]) => v !== undefined && v !== '')) };
+export function gaussianInput(mol: MolLike, { name = 'labile', solvent = null, ...opt }: InputOpts = {}) {
+  const o: any = { ...DEFAULTS.gaussian, ...Object.fromEntries(Object.entries(opt).filter(([, v]) => v !== undefined && v !== '')) };
   const ts = isTS(mol);
   let route = `# ${o.method} ${ts ? 'opt=(ts,calcfc,noeigentest,maxcycles=100)' : 'opt'} freq`;
   if (solvent) route += ` scrf=(smd,solvent=${SOLVENTS[solvent]?.[1] ?? solvent})`;
@@ -72,20 +77,20 @@ export function gaussianInput(mol, { name = 'labile', solvent = null, ...opt } =
     `${mol.charge} ${mol.mult}`, ...coordLines(mol, ' '), '', ''].join('\n');
 }
 
-export function xyzBlock(mol, comment = '') {
+export function xyzBlock(mol: MolLike, comment = '') {
   return [String(mol.atoms.length), comment.replace(/\n/g, ' '), ...coordLines(mol, '')].join('\n') + '\n';
 }
 
-export const safeName = (s) => (s || 'labile').trim().replace(/[^\w.+-]+/g, '_').replace(/^_+|_+$/g, '') || 'labile';
+export const safeName = (s?: string | null) => (s || 'labile').trim().replace(/[^\w.+-]+/g, '_').replace(/^_+|_+$/g, '') || 'labile';
 
 // ---- minimal zip (stored, no compression) for exporting several inputs at once ---------------
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-const crc32 = (b) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const crc32 = (b: Uint8Array) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 
-export function zip(files) {
+export function zip(files: Array<{ name: string; text: string }>) {
   const enc = new TextEncoder();
-  const parts = [];
-  const central = [];
+  const parts: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
   let off = 0;
   const now = new Date();
   const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
@@ -110,5 +115,5 @@ export function zip(files) {
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
   end.setUint32(12, size, true); end.setUint32(16, off, true);
-  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type: 'application/zip' });
 }

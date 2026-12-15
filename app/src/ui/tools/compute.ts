@@ -4,18 +4,19 @@
 //             GFN2-xTB single point for the energy (GFN1 builds, GFN2 scores).
 // After GFN TS a GFN2 single point on the same structure fills the orbital panel. Snapshots
 // (snapshots.js) compare energies between structures. Every energy carries its method.
-import { h, fmtE } from './util.js';
+import { h, fmtE } from './util';
+import type { ToolMount } from '../types';
 
 const SCORE_METHOD = 'GFN2-xTB';
 const SOLVENTS = ['water', 'acetonitrile', 'methanol', 'dmso', 'thf', 'toluene', 'dichloromethane', 'chloroform', 'benzene', 'acetone', 'dmf'];
 
-export function mount(ctx, body) {
+export const mount: ToolMount = (ctx, body) => {
   const { core, job, post, ui } = ctx;
   core.method = SCORE_METHOD;
   // solvent: one setting for GFN TS, the orbitals and the saved DFT inputs; remembered
   const solvent = h('select', { title: 'Implicit solvent for GFN TS and the orbitals (ALPB), and for saved inputs (CPCM / SMD). Compare energies only within one solvent.' },
     h('option', { value: '' }, 'Gas phase'), ...SOLVENTS.map((s) => h('option', { value: s }, s)));
-  const setSolvent = (v) => { core.solvent = v || null; solvent.value = v || ''; localStorage.setItem('labile.solvent', v || ''); invalidate(); };
+  const setSolvent = (v: string) => { core.solvent = v || null; solvent.value = v || ''; localStorage.setItem('labile.solvent', v || ''); invalidate(); };
   solvent.onchange = () => setSolvent(solvent.value);
   core.solvent = localStorage.getItem('labile.solvent') || null;
   solvent.value = core.solvent || '';
@@ -34,7 +35,7 @@ export function mount(ctx, body) {
   }
 
   // GFN2 single point at the current geometry: energy, charges, orbitals. Used by the orbital panel.
-  async function singlepoint({ quiet = false } = {}) {
+  async function singlepoint({ quiet = false }: { quiet?: boolean } = {}) {
     try {
       const r = await post('/api/singlepoint', params());
       core.energy = { hartree: r.energy_hartree, method: r.method, gap: r.gap_ev, stale: false };
@@ -49,7 +50,7 @@ export function mount(ctx, body) {
   }
   ctx.singlepoint = singlepoint;
 
-  async function run(op, label) {
+  async function run(op: string, label: string) {
     if (busy) return ui.status('busy', 'warn');
     busy = true;
     ui.busy(true, `${label}…`);
@@ -57,7 +58,7 @@ export function mount(ctx, body) {
     core.streaming = true;
     const t0 = performance.now();
     try {
-      const res = await job(op, { ...params(), params: {} }, (d) => {
+      const res = await job(op, { ...params(), params: {} }, (d: any) => {
         if (d.type === 'frame') {
           core.setCoords(d.coords);
           ui.setEnergy(`${label} step ${d.step}: E ${d.energy_hartree.toFixed(6)} Eh  fmax ${d.fmax.toFixed(3)} eV/Å  [${d.method}]`);
@@ -89,7 +90,7 @@ export function mount(ctx, body) {
     const res = await run('gfnts', 'GFN TS');
     if (!res) return;
     await singlepoint({ quiet: true }); // orbitals of the scored structure (same GFN2 energy)
-    core.energy = { ...core.energy, hartree: res.energy_hartree, method: res.method, stale: false };
+    core.energy = { ...core.energy!, hartree: res.energy_hartree, method: res.method, stale: false };
     showEnergy(res.note || '');
   }
   Object.assign(ctx.actions, {
@@ -113,4 +114,4 @@ export function mount(ctx, body) {
   ui.on('log', () => logHead.classList.remove('hidden'));
   body.append(out, logHead, logEl);
   showEnergy();
-}
+};

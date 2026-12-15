@@ -1,7 +1,20 @@
 // EditorCore: the molecule, selection, undo/redo, geometry operations.
 // Bond orders are floats everywhere (labile commitment 1).
 
-export const ELEMENTS = {
+export type Vec3 = [number, number, number];
+export interface ElementInfo { z: number; color: number; r: number; vdw: number }
+/** Bond order is a float (labile commitment 1); there is no integer bond type. */
+export interface Atom { el: string; x: number; y: number; z: number }
+export interface Bond { i: number; j: number; order: number }
+export interface Molecule { atoms: Atom[]; bonds: Bond[]; charge: number; mult: number; title: string }
+export interface Restraint { kind: string; atoms: number[]; target?: number; k?: number; source?: string; [key: string]: any }
+export interface Fragment { molecule: { atoms: Atom[]; bonds: Bond[]; charge?: number }; dummy: number; anchor: number }
+export type EndSpec = string;
+export type EndMode = string | { a?: string; b?: string };
+export interface EnergyInfo { hartree: number; method: string; [key: string]: any }
+export interface Group { name: string; smiles: string; [key: string]: any }
+
+export const ELEMENTS: Record<string, ElementInfo> = {
   H: { z: 1, color: 0xffffff, r: 0.32, vdw: 1.2 },
   He: { z: 2, color: 0xd9ffff, r: 0.46, vdw: 1.4 },
   Li: { z: 3, color: 0xcc80ff, r: 1.33, vdw: 1.82 },
@@ -58,24 +71,24 @@ export const ELEMENTS = {
   Hg: { z: 80, color: 0xb8b8d0, r: 1.33, vdw: 1.55 },
 };
 
-export const elementInfo = (el) => ELEMENTS[el] || { z: 0, color: 0xff1493, r: 1.0, vdw: 2.0 };
+export const elementInfo = (el: string): ElementInfo => ELEMENTS[el] || { z: 0, color: 0xff1493, r: 1.0, vdw: 2.0 };
 
 // typical valence for auto-geometry when growing atoms
-export const VALENCE = { H: 1, C: 4, N: 3, O: 2, F: 1, Cl: 1, Br: 1, I: 1, S: 2, P: 3, B: 3, Si: 4 };
+export const VALENCE: Record<string, number> = { H: 1, C: 4, N: 3, O: 2, F: 1, Cl: 1, Br: 1, I: 1, S: 2, P: 3, B: 3, Si: 4 };
 
 // ---- vector helpers (plain arrays) -------------------------------------------------
 export const v = {
-  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
-  scale: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
-  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  norm: (a) => Math.hypot(a[0], a[1], a[2]),
-  unit: (a) => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; },
+  sub: (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  add: (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  scale: (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  norm: (a: Vec3): number => Math.hypot(a[0], a[1], a[2]),
+  unit: (a: Vec3): Vec3 => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; },
 };
 
 // Rodrigues rotation of point p about axis (unit) through center by angle (rad)
-export function rotatePoint(p, center, axis, angle) {
+export function rotatePoint(p: Vec3, center: Vec3, axis: Vec3, angle: number): Vec3 {
   const k = v.unit(axis);
   const r = v.sub(p, center);
   const c = Math.cos(angle), s = Math.sin(angle);
@@ -88,7 +101,7 @@ export function rotatePoint(p, center, axis, angle) {
   ]);
 }
 
-export function distance(a, b) { return v.norm(v.sub(a, b)); }
+export function distance(a: Vec3, b: Vec3): number { return v.norm(v.sub(a, b)); }
 
 // ---- Pauling bond order <-> length ------------------------------------------------------
 // r(n) = r1 - c*ln(n). Mirrors labile.tsclean.pauling_distance (server is authoritative):
@@ -98,19 +111,19 @@ export function distance(a, b) { return v.norm(v.sub(a, b)); }
 export const PARTIAL_HI = 0.85;
 export const MAX_ORDER = 3; // quadruple bonds are metal-metal only (Re2Cl8 2-); nothing here needs them
 export const PAULING = { c: 0.5 };
-const PAIR = { 'C-N': [1.46, 0.51], 'N-N': [1.42, 0.76], 'H-N': [1.03, 0.31] };
-function paulingParams(elA, elB, partial) {
+const PAIR: Record<string, number[]> = { 'C-N': [1.46, 0.51], 'N-N': [1.42, 0.76], 'H-N': [1.03, 0.31] };
+function paulingParams(elA: string, elB: string, partial: boolean): number[] {
   const r1 = elementInfo(elA).r + elementInfo(elB).r;
   if (!partial) return [r1, 0.3];
   return PAIR[[elA, elB].sort().join('-')] || [r1, PAULING.c];
 }
-export function paulingDistance(elA, elB, order) {
+export function paulingDistance(elA: string, elB: string, order: number): number {
   const [r1, c] = paulingParams(elA, elB, order < PARTIAL_HI);
   return r1 - c * Math.log(Math.max(order, 1e-3));
 }
 // Inverse of paulingDistance on the same branches. Lengths falling in the small gap between
 // the two branches clamp to PARTIAL_HI.
-export function paulingOrder(elA, elB, d) {
+export function paulingOrder(elA: string, elB: string, d: number): number {
   const [r1, c] = paulingParams(elA, elB, false);
   const n = Math.exp((r1 - d) / c);
   if (n >= PARTIAL_HI) return n;
@@ -121,16 +134,16 @@ export function paulingOrder(elA, elB, d) {
 // or 3 reads as that integer: real single bonds (sp3 C-C 1.54) sit ~0.04 A off the radii sum, and
 // nudging one should not turn it partial. Otherwise 0.01 resolution, clamped to [0.05, 3].
 export const INTEGER_SNAP = 0.06; // A; half the C=C / C#C Pauling gap, so integer windows never overlap
-export function orderFromLength(elA, elB, d) {
+export function orderFromLength(elA: string, elB: string, d: number): number {
   for (const k of [1, 2, 3]) if (Math.abs(d - paulingDistance(elA, elB, k)) < INTEGER_SNAP) return k;
   const n = paulingOrder(elA, elB, d);
   return Math.min(3, Math.max(0.05, Math.round(n * 100) / 100));
 }
-export function angle(a, b, c) {
+export function angle(a: Vec3, b: Vec3, c: Vec3): number {
   const u = v.unit(v.sub(a, b)), w = v.unit(v.sub(c, b));
   return Math.acos(Math.max(-1, Math.min(1, v.dot(u, w)))) * 180 / Math.PI;
 }
-export function dihedral(a, b, c, d) {
+export function dihedral(a: Vec3, b: Vec3, c: Vec3, d: Vec3): number {
   const b0 = v.sub(a, b), b1 = v.unit(v.sub(c, b)), b2 = v.sub(d, c);
   const vv = v.sub(b0, v.scale(b1, v.dot(b0, b1)));
   const w = v.sub(b2, v.scale(b1, v.dot(b2, b1)));
@@ -140,32 +153,31 @@ export function dihedral(a, b, c, d) {
 }
 
 class Emitter {
-  constructor() { this._h = {}; }
-  on(ev, fn) { (this._h[ev] ||= []).push(fn); return () => this.off(ev, fn); }
-  off(ev, fn) { this._h[ev] = (this._h[ev] || []).filter((f) => f !== fn); }
-  emit(ev, ...a) { for (const f of this._h[ev] || []) f(...a); }
+  _h: Record<string, Array<(...a: any[]) => void>> = {};
+  on(ev: string, fn: (...a: any[]) => void) { (this._h[ev] ||= []).push(fn); return () => this.off(ev, fn); }
+  off(ev: string, fn: (...a: any[]) => void) { this._h[ev] = (this._h[ev] || []).filter((f) => f !== fn); }
+  emit(ev: string, ...a: any[]) { for (const f of this._h[ev] || []) f(...a); }
 }
 
 export class EditorCore extends Emitter {
-  constructor() {
-    super();
-    this.mol = { atoms: [], bonds: [], charge: 0, mult: 1, title: '' };
-    this.selection = new Set();
-    this.group = null; // current substituent group tool {name, smiles}, or null when drawing elements
-    this.restraints = []; // {kind, atoms, target, k, source}
-    this.undoStack = [];
-    this.redoStack = [];
-    this.element = 'C';
-    this.method = 'GFN1-xTB';
-    this.solvent = null;
-    this.energy = null; // {hartree, method}
-  }
+  mol: Molecule = { atoms: [], bonds: [], charge: 0, mult: 1, title: '' };
+  selection: Set<number> = new Set();
+  group: Group | null = null; // current substituent group tool {name, smiles}, or null when drawing elements
+  restraints: Restraint[] = []; // {kind, atoms, target, k, source}
+  undoStack: Array<{ s: string; label: string }> = [];
+  redoStack: Array<{ s: string; label: string }> = [];
+  element = 'C';
+  method = 'GFN1-xTB';
+  solvent: string | null = null;
+  energy: EnergyInfo | null = null; // {hartree, method}
+  _selOrder: number[] = [];
+  streaming?: boolean; // set by the compute tool while a job streams frames
 
   // ---- snapshots / undo -------------------------------------------------------------
   snapshot() {
     return JSON.stringify({ mol: this.mol, restraints: this.restraints });
   }
-  restore(s) {
+  restore(s: string) {
     const d = JSON.parse(s);
     this.mol = d.mol; this.restraints = d.restraints;
     this.selection = new Set([...this.selection].filter((i) => i < this.mol.atoms.length));
@@ -190,7 +202,7 @@ export class EditorCore extends Emitter {
   }
 
   // ---- loading ------------------------------------------------------------------------
-  setMolecule(m, { keepUndo = true, label = 'load' } = {}) {
+  setMolecule(m: { atoms: Atom[]; bonds: Bond[]; charge?: number; mult?: number; title?: string; [k: string]: any }, { keepUndo = true, label = 'load' } = {}) {
     if (keepUndo) this.checkpoint(label);
     this.mol = {
       atoms: m.atoms.map((a) => ({ el: a.el, x: a.x, y: a.y, z: a.z })),
@@ -205,29 +217,29 @@ export class EditorCore extends Emitter {
   toJSON() { return JSON.parse(JSON.stringify(this.mol)); }
 
   // ---- geometry accessors ----------------------------------------------------------
-  pos(i) { const a = this.mol.atoms[i]; return [a.x, a.y, a.z]; }
-  setPos(i, p) { const a = this.mol.atoms[i]; a.x = p[0]; a.y = p[1]; a.z = p[2]; }
-  coords() { return this.mol.atoms.map((a) => [a.x, a.y, a.z]); }
-  setCoords(c, { emit = true } = {}) {
+  pos(i: number): Vec3 { const a = this.mol.atoms[i]; return [a.x, a.y, a.z]; }
+  setPos(i: number, p: Vec3) { const a = this.mol.atoms[i]; a.x = p[0]; a.y = p[1]; a.z = p[2]; }
+  coords(): Vec3[] { return this.mol.atoms.map((a) => [a.x, a.y, a.z]); }
+  setCoords(c: Vec3[], { emit = true } = {}) {
     c.forEach((p, i) => this.setPos(i, p));
     if (emit) this.emit('change', { geometry: true });
   }
-  centroid(idx) {
+  centroid(idx?: number[] | null): Vec3 {
     const ids = idx ?? this.mol.atoms.map((_, i) => i);
     if (!ids.length) return [0, 0, 0];
-    const s = [0, 0, 0];
+    const s: Vec3 = [0, 0, 0];
     for (const i of ids) { const p = this.pos(i); s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; }
     return v.scale(s, 1 / ids.length);
   }
 
   // ---- bonds --------------------------------------------------------------------------
-  bondIndex(i, j) {
+  bondIndex(i: number, j: number) {
     return this.mol.bonds.findIndex((b) => (b.i === i && b.j === j) || (b.i === j && b.j === i));
   }
-  order(i, j) { const k = this.bondIndex(i, j); return k < 0 ? 0 : this.mol.bonds[k].order; }
+  order(i: number, j: number) { const k = this.bondIndex(i, j); return k < 0 ? 0 : this.mol.bonds[k].order; }
   // Setting an order snaps the bond to its Pauling length (snap: false only for internal use,
   // e.g. when the order is being derived from a length the user just set).
-  setOrder(i, j, order, { checkpoint = true, snap = true } = {}) {
+  setOrder(i: number, j: number, order: number, { checkpoint = true, snap = true } = {}) {
     if (i === j) return;
     if (checkpoint) this.checkpoint('bond order');
     order = Math.round(Math.max(0, Math.min(MAX_ORDER, order)) * 1000) / 1000;
@@ -241,15 +253,15 @@ export class EditorCore extends Emitter {
       this.setDistance(i, j, d, 'auto', { reorder: false });
     }
   }
-  bumpOrder(i, j, delta) {
+  bumpOrder(i: number, j: number, delta: number) {
     // new bond via +delta starts at max(delta, 1) when delta >= 1; otherwise plain addition
     const o = this.order(i, j);
     const n = o === 0 && delta >= 1 ? 1 : o + delta;
     this.setOrder(i, j, n);
     return this.order(i, j);
   }
-  neighbors(i, minOrder = 0.5) {
-    const out = [];
+  neighbors(i: number, minOrder = 0.5): number[] {
+    const out: number[] = [];
     for (const b of this.mol.bonds) {
       if (b.order < minOrder) continue;
       if (b.i === i) out.push(b.j); else if (b.j === i) out.push(b.i);
@@ -258,7 +270,7 @@ export class EditorCore extends Emitter {
   }
 
   // ---- atoms --------------------------------------------------------------------------
-  addAtom(el, p, { bondTo = null, order = 1, checkpoint = true } = {}) {
+  addAtom(el: string, p: Vec3, { bondTo = null, order = 1, checkpoint = true }: { bondTo?: number | null; order?: number; checkpoint?: boolean } = {}) {
     if (checkpoint) this.checkpoint('add atom');
     this.mol.atoms.push({ el, x: p[0], y: p[1], z: p[2] });
     const i = this.mol.atoms.length - 1;
@@ -268,7 +280,7 @@ export class EditorCore extends Emitter {
   }
   // GaussView/Avogadro-style: clicking an H with another element selected replaces it with that
   // element at a proper bond length and fills the new atom's valence with H (one undo step).
-  replaceHydrogen(i, el) {
+  replaceHydrogen(i: number, el: string) {
     const parent = this.neighbors(i, 0.01)[0];
     this.checkpoint(`H → ${el}`);
     this.mol.atoms[i].el = el;
@@ -283,42 +295,42 @@ export class EditorCore extends Emitter {
     this.emit('change', { topology: true });
     return i;
   }
-  setElement(i, el) {
+  setElement(i: number, el: string) {
     this.checkpoint('element');
     this.mol.atoms[i].el = el;
     this.emit('change', { topology: true });
   }
-  removeAtoms(ids) {
+  removeAtoms(ids: number[]) {
     if (!ids.length) return;
     this.checkpoint('delete');
     const del = new Set(ids);
-    const map = new Map();
-    const atoms = [];
+    const map = new Map<number, number>();
+    const atoms: Atom[] = [];
     this.mol.atoms.forEach((a, i) => { if (!del.has(i)) { map.set(i, atoms.length); atoms.push(a); } });
     this.mol.bonds = this.mol.bonds
       .filter((b) => !del.has(b.i) && !del.has(b.j))
-      .map((b) => ({ i: map.get(b.i), j: map.get(b.j), order: b.order }));
+      .map((b) => ({ i: map.get(b.i)!, j: map.get(b.j)!, order: b.order }));
     this.restraints = this.restraints
       .filter((r) => r.atoms.every((a) => !del.has(a)))
-      .map((r) => ({ ...r, atoms: r.atoms.map((a) => map.get(a)) }));
+      .map((r) => ({ ...r, atoms: r.atoms.map((a) => map.get(a)!) }));
     this.mol.atoms = atoms;
-    this.selection = new Set([...this.selection].filter((i) => !del.has(i)).map((i) => map.get(i)));
+    this.selection = new Set([...this.selection].filter((i) => !del.has(i)).map((i) => map.get(i)!));
     this.emit('change', { topology: true });
   }
 
   // where to put a new atom grown from atom i
-  growPosition(i, el = 'C') {
+  growPosition(i: number, el = 'C'): Vec3 {
     const p = this.pos(i);
     const nb = this.neighbors(i, 0.5);
     const bl = elementInfo(this.mol.atoms[i].el).r + elementInfo(el).r;
     if (!nb.length) return v.add(p, [bl, 0, 0]);
     const vs = nb.map((j) => v.unit(v.sub(this.pos(j), p)));
-    let dir;
+    let dir: Vec3;
     if (nb.length === 1) {
       // 120 deg from the existing bond, in the plane of the neighbour's neighbour if any
       const j = nb[0];
       const nn = this.neighbors(j, 0.5).filter((k) => k !== i);
-      let perp;
+      let perp: Vec3;
       if (nn.length) {
         const ref = v.sub(this.pos(nn[0]), this.pos(j));
         perp = v.unit(v.sub(ref, v.scale(vs[0], v.dot(ref, vs[0]))));
@@ -344,10 +356,10 @@ export class EditorCore extends Emitter {
   }
 
   // replace hydrogen hIdx (or grow from heavy atom) with a fragment {molecule, dummy, anchor}
-  attachFragment(target, frag) {
+  attachFragment(target: number, frag: Fragment) {
     const fm = frag.molecule;
-    const P = (a) => [a.x, a.y, a.z];
-    let parent, hpos, removeH = null;
+    const P = (a: Atom): Vec3 => [a.x, a.y, a.z];
+    let parent: number, hpos: Vec3, removeH: number | null = null;
     if (this.mol.atoms[target].el === 'H') {
       parent = this.neighbors(target, 0.5)[0];
       if (parent === undefined) return;
@@ -367,7 +379,7 @@ export class EditorCore extends Emitter {
     const bl = elementInfo(this.mol.atoms[parent].el).r + elementInfo(fm.atoms[frag.anchor].el).r;
     const anchorPos = v.add(pp, v.scale(v.unit(v.sub(hpos, pp)), bl));
     const a0 = P(fm.atoms[frag.anchor]);
-    const map = new Map();
+    const map = new Map<number, number>();
     fm.atoms.forEach((a, k) => {
       if (k === frag.dummy) return;
       const q = v.add(anchorPos, v.sub(rotatePoint(P(a), a0, axis, ang), a0));
@@ -376,9 +388,9 @@ export class EditorCore extends Emitter {
     });
     for (const b of fm.bonds) {
       if (b.i === frag.dummy || b.j === frag.dummy) continue;
-      this.mol.bonds.push({ i: map.get(b.i), j: map.get(b.j), order: b.order });
+      this.mol.bonds.push({ i: map.get(b.i)!, j: map.get(b.j)!, order: b.order });
     }
-    this.mol.bonds.push({ i: parent, j: map.get(frag.anchor), order: 1 });
+    this.mol.bonds.push({ i: parent, j: map.get(frag.anchor)!, order: 1 });
     this.mol.charge += fm.charge || 0;
     this.emit('change', { topology: true });
     if (removeH !== null) {
@@ -390,12 +402,12 @@ export class EditorCore extends Emitter {
   }
 
   // ---- fragments ----------------------------------------------------------------------
-  fragmentOf(start, { cut = null, minOrder = 0.5 } = {}) {
+  fragmentOf(start: number, { cut = null, minOrder = 0.5 }: { cut?: number[] | null; minOrder?: number } = {}): number[] {
     // atoms reachable from start without crossing the cut bond [i,j]
-    const seen = new Set([start]);
+    const seen = new Set<number>([start]);
     const stack = [start];
     while (stack.length) {
-      const a = stack.pop();
+      const a = stack.pop()!;
       for (const b of this.neighbors(a, minOrder)) {
         if (cut && ((a === cut[0] && b === cut[1]) || (a === cut[1] && b === cut[0]))) continue;
         if (!seen.has(b)) { seen.add(b); stack.push(b); }
@@ -403,9 +415,9 @@ export class EditorCore extends Emitter {
     }
     return [...seen];
   }
-  fragments(minOrder = 0.5) {
-    const seen = new Set();
-    const out = [];
+  fragments(minOrder = 0.5): number[][] {
+    const seen = new Set<number>();
+    const out: number[][] = [];
     this.mol.atoms.forEach((_, i) => {
       if (seen.has(i)) return;
       const f = this.fragmentOf(i, { minOrder });
@@ -417,7 +429,7 @@ export class EditorCore extends Emitter {
 
   // which atoms move when changing a coordinate about bond (a,b):
   // mode 'auto' = smaller side; 'a' = a's side; 'b' = b's side; 'both' = both halves symmetric
-  movingSide(a, b, mode = 'auto') {
+  movingSide(a: number, b: number, mode = 'auto'): { ring?: boolean; A: number[]; B: number[] } {
     const sideB = this.fragmentOf(b, { cut: [a, b] });
     const sideA = this.fragmentOf(a, { cut: [a, b] });
     const ring = sideB.includes(a);
@@ -437,12 +449,12 @@ export class EditorCore extends Emitter {
   // When both ends move, each takes half the change.
 
   // atoms on x's side of bond x-y (just [x] if x-y is in a ring)
-  endGroup(x, y) {
+  endGroup(x: number, y: number): number[] {
     const g = this.fragmentOf(x, { cut: [x, y] });
     return g.includes(y) ? [x] : g;
   }
 
-  _ends(mode, sizeA, sizeB, group) {
+  _ends(mode: EndMode | undefined, sizeA: number, sizeB: number, group: string): { ea: string; eb: string } {
     if (mode && typeof mode === 'object') return { ea: mode.a || 'fixed', eb: mode.b || 'fixed' };
     if (mode === 'a') return { ea: group, eb: 'fixed' };
     if (mode === 'b') return { ea: 'fixed', eb: group };
@@ -451,15 +463,15 @@ export class EditorCore extends Emitter {
   }
 
   // Moving a bonded pair re-derives the bond order from the new length (inverse Pauling).
-  setDistance(a, b, target, mode = 'auto', { reorder = true } = {}) {
+  setDistance(a: number, b: number, target: number, mode: EndMode = 'auto', { reorder = true }: { reorder?: boolean } = {}) {
     const pa = this.pos(a), pb = this.pos(b);
     const u = v.unit(v.sub(pb, pa));
     const delta = target - distance(pa, pb);
     const gA = this.endGroup(a, b), gB = this.endGroup(b, a);
     const { ea, eb } = this._ends(mode, gA.length, gB.length, 'group');
-    const n = (ea !== 'fixed') + (eb !== 'fixed');
+    const n = Number(ea !== 'fixed') + Number(eb !== 'fixed');
     if (!n) return;
-    const move = (spec, x, g, sign) => {
+    const move = (spec: string, x: number, g: number[], sign: number) => {
       if (spec === 'fixed') return;
       const d = v.scale(u, (sign * delta) / n);
       for (const i of (spec === 'atom' ? [x] : g)) this.setPos(i, v.add(this.pos(i), d));
@@ -475,7 +487,7 @@ export class EditorCore extends Emitter {
   }
 
   // rotate end atom x (side group g, substituents sub) about axis through center by ang
-  _rotEnd(spec, x, g, center, axis, ang) {
+  _rotEnd(spec: string, x: number, g: number[], center: Vec3, axis: Vec3, ang: number) {
     if (spec === 'fixed' || !ang) return;
     if (spec === 'rotatom') { this.setPos(x, rotatePoint(this.pos(x), center, axis, ang)); return; }
     if (spec === 'transgroup') {
@@ -487,7 +499,7 @@ export class EditorCore extends Emitter {
     for (const i of g) this.setPos(i, rotatePoint(this.pos(i), center, axis, ang));
   }
 
-  setAngle(a, b, c, targetDeg, mode = 'auto') {
+  setAngle(a: number, b: number, c: number, targetDeg: number, mode: EndMode = 'auto') {
     const cur = angle(this.pos(a), this.pos(b), this.pos(c));
     const delta = (targetDeg - cur) * Math.PI / 180;
     let axis = v.cross(v.sub(this.pos(a), this.pos(b)), v.sub(this.pos(c), this.pos(b)));
@@ -495,14 +507,14 @@ export class EditorCore extends Emitter {
     const center = this.pos(b);
     const gA = this.endGroup(a, b), gC = this.endGroup(c, b);
     const { ea, eb: ec } = this._ends(mode, gA.length, gC.length, 'rotgroup');
-    const n = (ea !== 'fixed') + (ec !== 'fixed');
+    const n = Number(ea !== 'fixed') + Number(ec !== 'fixed');
     if (!n) return;
     this._rotEnd(ec, c, gC, center, axis, delta / n);
     this._rotEnd(ea, a, gA, center, axis, -delta / n);
     this.emit('change', { geometry: true });
   }
 
-  setDihedral(a, b, c, d, targetDeg, mode = 'auto') {
+  setDihedral(a: number, b: number, c: number, d: number, targetDeg: number, mode: EndMode = 'auto') {
     const cur = dihedral(this.pos(a), this.pos(b), this.pos(c), this.pos(d));
     let delta = targetDeg - cur;
     delta = ((delta + 540) % 360) - 180;
@@ -514,23 +526,23 @@ export class EditorCore extends Emitter {
     const sideA = this.fragmentOf(b, { cut: [b, c] });
     const ring = sideD.includes(b);
     const { ea, eb: ed } = this._ends(mode, ring ? 1 : sideA.length, ring ? 1 : sideD.length, 'rotgroup');
-    const n = (ea !== 'fixed') + (ed !== 'fixed');
+    const n = Number(ea !== 'fixed') + Number(ed !== 'fixed');
     if (!n) return;
-    const groupFor = (spec, x, side, nb) => (spec === 'rotgroup' ? (ring ? [x] : side) : this.endGroup(x, nb));
+    const groupFor = (spec: string, x: number, side: number[], nb: number) => (spec === 'rotgroup' ? (ring ? [x] : side) : this.endGroup(x, nb));
     this._rotEnd(ed, d, groupFor(ed, d, sideD, c), pb, axis, rad / n);
     this._rotEnd(ea, a, groupFor(ea, a, sideA, b), pb, axis, -rad / n);
     this.emit('change', { geometry: true });
   }
-  rotateAtoms(ids, center, axis, ang) {
+  rotateAtoms(ids: number[], center: Vec3, axis: Vec3, ang: number) {
     for (const i of ids) this.setPos(i, rotatePoint(this.pos(i), center, axis, ang));
     this.emit('change', { geometry: true });
   }
-  translateAtoms(ids, d) {
+  translateAtoms(ids: number[], d: Vec3) {
     for (const i of ids) this.setPos(i, v.add(this.pos(i), d));
     this.emit('change', { geometry: true });
   }
 
-  measure(ids) {
+  measure(ids: number[]): { kind: string; value: number; unit: string } | null {
     const p = ids.map((i) => this.pos(i));
     if (ids.length === 2) return { kind: 'distance', value: distance(p[0], p[1]), unit: 'Å' };
     if (ids.length === 3) return { kind: 'angle', value: angle(p[0], p[1], p[2]), unit: '°' };
@@ -539,7 +551,7 @@ export class EditorCore extends Emitter {
   }
 
   // ---- selection ----------------------------------------------------------------------
-  select(ids, { add = false, toggle = false, remove = false } = {}) {
+  select(ids: number[], { add = false, toggle = false, remove = false }: { add?: boolean; toggle?: boolean; remove?: boolean } = {}) {
     if (!add && !toggle && !remove) this.selection.clear();
     for (const i of ids) {
       if (remove || (toggle && this.selection.has(i))) this.selection.delete(i); else this.selection.add(i);
@@ -552,14 +564,14 @@ export class EditorCore extends Emitter {
   selectionOrdered() { return (this._selOrder || []).filter((i) => this.selection.has(i)); }
 
   // ---- restraints ---------------------------------------------------------------------
-  addRestraint(r) {
+  addRestraint(r: Restraint) {
     this.checkpoint('restraint');
-    const key = (x) => x.kind + ':' + x.atoms.join(',');
+    const key = (x: Restraint) => x.kind + ':' + x.atoms.join(',');
     this.restraints = this.restraints.filter((x) => key(x) !== key(r));
     this.restraints.push({ k: r.kind === 'distance' ? 10 : 2, source: 'user', ...r });
     this.emit('restraints');
   }
-  removeRestraint(idx) {
+  removeRestraint(idx: number) {
     this.checkpoint('restraint');
     this.restraints.splice(idx, 1);
     this.emit('restraints');
