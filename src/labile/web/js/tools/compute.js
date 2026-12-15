@@ -2,11 +2,10 @@
 //   Minimize: MMFF94 with every partial bond held at its calibrated TS length. Geometry only.
 //   GFN TS:   the ts20 benchmark protocol. GFN1-xTB relax with partial bonds held, then a
 //             GFN2-xTB single point for the energy (GFN1 builds, GFN2 scores).
-// After GFN TS a GFN2 single point on the same structure fills the orbital panel. Then the
-// major/minor box turns two GFN TS energies into a selectivity. Every energy carries its method.
+// After GFN TS a GFN2 single point on the same structure fills the orbital panel. Snapshots
+// (snapshots.js) compare energies between structures. Every energy carries its method.
 import { h, row, btn, fmtE } from './util.js';
 
-const HARTREE_KCAL = 627.509474;
 const SCORE_METHOD = 'GFN2-xTB';
 
 export function mount(ctx, body) {
@@ -75,11 +74,6 @@ export function mount(ctx, body) {
   core.on('change', (d) => { if (d?.meta || d?.geometry || d?.topology) invalidate(); });
 
   // ---- the two steps ------------------------------------------------------------------------
-  const slots = { major: null, minor: null };
-  let lastTS = null; // last GFN TS result; stale after any geometry or topology change
-  const abBox = h('div', { class: 'ab' });
-  core.on('change', (d) => { if (lastTS && !core.streaming && (d?.geometry || d?.topology)) { lastTS.stale = true; renderAB(); } });
-
   async function ffMinimize() {
     const res = await run('ffmin', 'Minimize');
     if (res) { core.energy = null; showEnergy(); ui.setEnergy('Minimize done: geometry only. GFN TS gives the energy.'); }
@@ -89,52 +83,8 @@ export function mount(ctx, body) {
     if (!res) return;
     await singlepoint({ quiet: true }); // orbitals of the scored structure (same GFN2 energy)
     core.energy = { ...core.energy, hartree: res.energy_hartree, method: res.method, stale: false };
-    const ex = ctx.lastExample;
-    lastTS = { hartree: res.energy_hartree, method: res.method, stale: false, formula: formula(), solvent: solvent.value || null,
-      name: core.mol.title || ex?.molecule?.title || 'structure', pair: ex?.pair || null };
     showEnergy(`<br>${res.note}`);
-    renderAB();
   }
-  function formula() {
-    const c = {};
-    for (const a of core.mol.atoms) c[a.el] = (c[a.el] || 0) + 1;
-    return Object.keys(c).sort().map((e) => e + c[e]).join(' ');
-  }
-  function store(which) {
-    if (!lastTS || lastTS.stale) return ui.status('run GFN TS on this structure first', 'warn');
-    slots[which] = { ...lastTS };
-    renderAB();
-  }
-  function renderAB() {
-    const line = (which) => {
-      const s = slots[which];
-      return h('div', { class: 'ab-row' }, h('span', { class: 'ab-k' }, which), s ? `${s.name}  ${s.hartree.toFixed(6)} Eh` : '—');
-    };
-    const rows = [
-      row(btn('Store as major', () => store('major'), 'keep the last GFN TS energy as the major (favoured) TS'),
-        btn('Store as minor', () => store('minor'), 'keep the last GFN TS energy as the minor TS'),
-        btn('Clear', () => { slots.major = slots.minor = null; renderAB(); })),
-      line('major'), line('minor'),
-    ];
-    const { major, minor } = slots;
-    if (major && minor) {
-      if (major.formula !== minor.formula || major.solvent !== minor.solvent) {
-        rows.push(h('div', { class: 'warn' }, major.formula !== minor.formula ? 'different molecular formulas: energies are not comparable' : 'different solvent models: energies are not comparable'));
-      } else {
-        const dE = (minor.hartree - major.hartree) * HARTREE_KCAL;
-        rows.push(h('div', { class: 'ab-de ' + (dE > 0 ? 'ok' : 'bad') },
-          `ΔE (minor − major) = ${dE >= 0 ? '+' : ''}${dE.toFixed(1)} kcal/mol`,
-          h('span', { class: 'ab-note' }, dE > 0 ? '  major favoured ✓' : '  minor favoured ✗')));
-        const p = major.pair && minor.pair && major.pair.n === minor.pair.n ? major.pair : null;
-        if (p) rows.push(h('div', { class: 'ab-ref' }, `published: ${p.ddG === null ? 'sign only' : `DFT ΔΔG‡ ${p.ddG} kcal/mol`} · observed ${p.expt}`));
-        rows.push(h('div', { class: 'muted' }, `${major.method}, ${major.solvent ? `ALPB ${major.solvent}` : 'gas phase'}, electronic energy`));
-      }
-    }
-    if (lastTS) rows.push(h('div', { class: 'muted' }, `last GFN TS: ${lastTS.name}${lastTS.stale ? ' (stale: structure changed)' : ''}`));
-    abBox.replaceChildren(...rows);
-  }
-  renderAB();
-
   body.append(
     row(
       btn('1 · Minimize', ffMinimize, 'Force-field clean-up (MMFF94). Partial bonds are held at their calibrated TS lengths, so a TS drawing keeps its TS shape. Instant; geometry only. Key: M'),
@@ -142,8 +92,6 @@ export function mount(ctx, body) {
       solvent,
     ),
     out,
-    h('div', { class: 'ab-title' }, 'Selectivity: major vs minor'),
-    abBox,
     logEl,
   );
   ui.on('key', (e) => {

@@ -62,15 +62,6 @@ button.mini { padding: 0 6px; font-size: 11px; line-height: 16px; }
 .ex-cite a { color: #7fb2ff; word-break: break-all; }
 .ex-pair { margin-top: 3px; opacity: 0.85; }
 
-/* demo: major/minor selectivity box */
-.ab-title { margin-top: 10px; font-weight: 600; }
-.ab-row { font-family: ui-monospace, monospace; font-size: 12px; margin: 2px 0; }
-.ab-k { display: inline-block; width: 46px; opacity: 0.7; }
-.ab-de { margin-top: 6px; font-size: 15px; font-weight: 700; }
-.ab-de.ok { color: #6fcf8f; }
-.ab-de.bad { color: #ff8a7a; }
-.ab-note { font-size: 12px; font-weight: 400; opacity: 0.85; }
-.ab-ref { margin-top: 2px; font-size: 12px; }
 
 /* compute: secondary methods tucked under a disclosure */
 details.more { margin: 6px 0; }

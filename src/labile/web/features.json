@@ -44,6 +44,13 @@
    "open": true
   },
   {
+   "name": "snapshots",
+   "title": "Snapshots & energies",
+   "side": "right",
+   "enabled": true,
+   "open": true
+  },
+  {
    "name": "orbitals",
    "title": "Orbitals",
    "side": "right",

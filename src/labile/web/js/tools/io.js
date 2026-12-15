@@ -46,7 +46,6 @@ export function mount(ctx, body) {
       viewer.fit();
       exInfo.textContent = d.comment || '';
       exMeta.replaceChildren(...exampleMeta(d));
-      ctx.lastExample = d;
       ui.status(`loaded ${exSel.value}`);
     } catch (e) { ui.error(e); }
   };
