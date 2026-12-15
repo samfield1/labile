@@ -28,6 +28,7 @@ export function setupSessions(ctx, el) {
     try {
       localStorage.setItem(DATA(active.id), JSON.stringify({ mol: core.toJSON(), snapshots: ctx.snapshotState?.(), example }));
       writeIndex();
+      render(); // keep the time in the dropdown current
     } catch {
       ui.status('browser storage full: this session is no longer being saved. Delete old sessions.', 'warn');
     }
@@ -61,7 +62,13 @@ export function setupSessions(ctx, el) {
     ui.status(`session: ${active.name}`);
   }
 
-  function create(name = `Session ${stamp()}`) {
+  // Session01, Session02, ...: one past the highest number in use
+  const nextName = () => {
+    const n = Math.max(0, ...index.list.map((s) => +(/^Session(\d+)$/.exec(s.name)?.[1] ?? 0)));
+    return `Session${String(n + 1).padStart(2, '0')}`;
+  };
+
+  function create(name = nextName()) {
     if (active) persist();
     const s = { id: newId(), name, created: Date.now(), updated: Date.now() };
     index.list.push(s);
@@ -95,7 +102,7 @@ export function setupSessions(ctx, el) {
 
   function render() {
     sel.replaceChildren(...[...index.list].sort((a, b) => b.updated - a.updated)
-      .map((s) => h('option', { value: s.id, selected: s.id === active?.id }, s.name)));
+      .map((s) => h('option', { value: s.id, selected: s.id === active?.id }, `${s.name} · ${stamp(s.updated)}`)));
     sel.value = active?.id ?? '';
   }
 
