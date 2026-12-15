@@ -160,7 +160,6 @@ core.on('select', () => {
 });
 core.on('change', (d) => {
   if (d?.topology || d?.load) core.emit('select');
-  if (d?.load) setTimeout(() => viewer.fit(), 0);
 });
 ui.setEnergy = (text) => { $('energy').textContent = text; };
 
