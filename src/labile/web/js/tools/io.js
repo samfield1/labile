@@ -3,7 +3,7 @@
 // (web/examples/*.json, built by examples/*/build.py) with their citation.
 import { h, row, btn, download } from './util.js';
 import { ELEMENTS } from '../core.js';
-import { DEFAULTS, METHODS, isTS, orcaInput, gaussianInput, xyzBlock, safeName, zip } from '../export.js';
+import { DEFAULTS, isTS, orcaInput, gaussianInput, xyzBlock, safeName, zip } from '../export.js';
 
 export function mount(ctx, body) {
   const { core, post, ui, viewer } = ctx;
@@ -40,20 +40,6 @@ export function mount(ctx, body) {
     inp.onchange = () => { opts[eng][key] = inp.value.trim() || DEFAULTS[eng][key]; inp.value = opts[eng][key]; keep(); describe(); };
     return h('label', { class: 'muted' }, label, inp);
   };
-  // method: dropdown of the usual opt+freq levels, or a custom route/keyword line
-  function methodPicker(eng) {
-    const list = METHODS[eng];
-    const custom = !list.includes(opts[eng].method);
-    const sel = h('select', { style: 'flex:1;min-width:0;max-width:210px' }, ...list.map((m) => h('option', { value: m }, m + (m === DEFAULTS[eng].method ? ' (default)' : ''))), h('option', { value: '' }, 'custom…'));
-    sel.value = custom ? '' : opts[eng].method;
-    const txt = h('input', { type: 'text', value: custom ? opts[eng].method : '', placeholder: eng === 'orca' ? 'e.g. PBE0 D4 def2-SVP' : 'e.g. B3LYP/6-31G(d)', style: `flex:1;${custom ? '' : 'display:none'}` });
-    sel.onchange = () => {
-      txt.style.display = sel.value ? 'none' : '';
-      if (sel.value) { opts[eng].method = sel.value; keep(); describe(); } else txt.focus();
-    };
-    txt.onchange = () => { if (txt.value.trim()) { opts[eng].method = txt.value.trim(); keep(); describe(); } };
-    return [row(h('label', { class: 'muted' }, 'method'), sel), row(txt)];
-  }
   function renderSettings() {
     const e = engine.value;
     if (e === 'xyz') { settings.replaceChildren(); return; }
@@ -64,7 +50,7 @@ export function mount(ctx, body) {
     res.onchange = () => { opts[e].resources = res.checked; resFields.style.display = res.checked ? '' : 'none'; keep(); };
     const note = e === 'orca' ? 'ORCA only reads these from the input' : 'off: pass g16 -p=… -m=… or set GAUSS_PDEF/GAUSS_MDEF';
     settings.replaceChildren(
-      ...methodPicker(e),
+      row(field(e, 'method', 'method', { style: 'width:170px' })),
       row(h('label', { class: 'muted', title: note }, res, 'cores and memory in the file')), resFields,
       row(btn('Defaults', () => { opts[e] = { ...DEFAULTS[e] }; keep(); renderSettings(); describe(); }, 'restore the default method and resources')));
   }

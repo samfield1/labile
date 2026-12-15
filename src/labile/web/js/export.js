@@ -20,11 +20,6 @@ export const DEFAULTS = {
   orca: { method: 'wB97X-3c', resources: true, nprocs: 8, maxcore: 3000 },
   gaussian: { method: 'wB97XD/def2SVP', resources: false, nprocs: 8, mem: '24GB' },
 };
-// the method dropdowns (opt + freq levels); anything else is entered as custom
-export const METHODS = {
-  orca: ['wB97X-3c', 'r2SCAN-3c', 'B97-3c', 'wB97X-D4 def2-TZVP', 'PBE0 D4 def2-TZVP', 'B3LYP D3BJ def2-SVP'],
-  gaussian: ['wB97XD/def2SVP', 'wB97XD/def2TZVP', 'M062X/6-31+G(d,p)', 'B3LYP/6-31G(d) EmpiricalDispersion=GD3BJ'],
-};
 
 // labile solvent name -> ORCA CPCM name, Gaussian SMD name
 const SOLVENTS = {
