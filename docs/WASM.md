@@ -37,15 +37,20 @@ than an m8azn core, so expect maybe 1.5x those times. These are estimates, not m
   symbol plus `malloc`/`free`. The wasm is 4.7 MB raw and **1.6 MB gzipped**.
 - `smoke.mjs` loads that module and computes GFN2 water through the raw C API (-5.070325131251 Eh,
   the same value as native).
-- Built artifacts were not committed. Rebuild them with the scripts.
+- The built artifacts are committed in `app/src/vendor/tblite/` (and RDKit's in
+  `app/src/vendor/rdkit/`). The upstream sources are not vendored; the scripts fetch them at the
+  pinned versions below.
 
 ## How to rebuild (`tools/wasm/`)
 
-1. `01-toolchain.sh`: emsdk (latest), then r-wasm/flang-wasm (webR's LLVM Flang fork plus a
+Pinned versions: Emscripten 7.0.5, flang-wasm `2ca3981`, tblite `9cc26b0`, LAPACK v3.12.1.
+The scripts check out exactly these.
+
+1. `01-toolchain.sh`: emsdk 7.0.5, then r-wasm/flang-wasm (webR's LLVM Flang fork plus a
    wasm32 Fortran runtime) at `2ca3981`. The script then applies `flang-wasm32-int64.patch` and
    rebuilds. The first LLVM build takes about 30 min on 24 cores. AL2023 needs python3.11 for
    emsdk and pip cmake ≥ 3.24.
-2. `02-native.sh`: the native gfortran reference plus the wheel comparison.
+2. `02-native.sh`: clones tblite at `9cc26b0`, then the native gfortran reference plus the wheel comparison.
 3. `03-wasm.sh`: reference LAPACK v3.12.1 and tblite with flang + `emcmake`, then the C harness,
    then the 8 test cases under node. After the toolchain is built this takes about 1 min.
 4. `04-browser.sh`: the ES6 module, then the smoke test.

@@ -17,13 +17,19 @@ source $HOME/emsdk/emsdk_env.sh >/dev/null 2>&1
 export PATH=$HOME/bin:$PATH
 ENV
 
+# Pinned to the versions that built app/src/vendor/tblite (2026-12-14). Emscripten 7.0.5 is the
+# `emcc --version` the build box printed (8a4769663e53a3b44b1da03809cb079b45e032a4).
+EMSDK_VERSION=7.0.5
+FLANG_WASM_REF=2ca3981
+
 [ -d ~/emsdk ] || git clone -q https://github.com/emscripten-core/emsdk.git ~/emsdk
-(cd ~/emsdk && EMSDK_PYTHON=python3.11 ./emsdk install latest && EMSDK_PYTHON=python3.11 ./emsdk activate latest)
+(cd ~/emsdk && EMSDK_PYTHON=python3.11 ./emsdk install $EMSDK_VERSION && EMSDK_PYTHON=python3.11 ./emsdk activate $EMSDK_VERSION)
 source ~/env.sh
 emcc --version | head -1
 
 [ -d ~/flang-wasm ] || git clone -q https://github.com/r-wasm/flang-wasm.git ~/flang-wasm
 cd ~/flang-wasm
+git checkout -q $FLANG_WASM_REF   # flang-wasm32-int64.patch was written against this commit
 make -j"$(nproc)" all
 make install
 ls -la host/bin wasm/lib 2>/dev/null | head -40

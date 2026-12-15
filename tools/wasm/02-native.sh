@@ -14,7 +14,11 @@ printf '3\nwater\nO 0.000000 0.000000 0.117790\nH 0.000000 0.755453 -0.471161\nH
 GEOMS="water da_endo_ts strychnine taxol"
 export OMP_NUM_THREADS=1   # single-thread everywhere: wasm has no threads in this build
 
-cd ~/tblite
+# tblite source, pinned to the commit that built app/src/vendor/tblite (v0.8.0-4-g9cc26b0).
+# 03-wasm.sh and 04-browser.sh build from this same checkout.
+TBLITE_REF=9cc26b0
+[ -d ~/tblite ] || git clone -q https://github.com/tblite/tblite.git ~/tblite
+cd ~/tblite && git checkout -q $TBLITE_REF
 cmake -G Ninja -S . -B _native -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=OFF -DWITH_OpenMP=OFF \
   -DCMAKE_Fortran_COMPILER=gfortran -DCMAKE_C_COMPILER=gcc
 cmake --build _native

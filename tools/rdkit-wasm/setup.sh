@@ -7,7 +7,7 @@
 #   RDKit Release_2026_09_3 (same version as the Python reference) MinimalLib, with
 #   labile_ext.cpp added to the RDKit_minimal target (JSON-string bindings for ETKDG, MMFF94/UFF
 #   with constraints, AddHs with coordinates, DetermineBonds, molblock, parsers incl. CDXML).
-#   Deps follow RDKit's Code/MinimalLib/docker/01_deps.Dockerfile: emsdk latest, boost 1.87 (b2,
+#   Deps follow RDKit's Code/MinimalLib/docker/01_deps.Dockerfile: emsdk (pinned below), boost 1.87 (b2,
 #   --with-libraries=system), zlib 1.3.2 built for wasm, wasm native exceptions (-fwasm-exceptions).
 #   Freetype and InChI are left out (labile draws nothing with RDKit): smaller wasm.
 set -euxo pipefail
@@ -26,7 +26,11 @@ export PATH=$HOME/bin:$PATH
 ENV
 
 [ -d ~/emsdk ] || git clone -q https://github.com/emscripten-core/emsdk.git ~/emsdk
-(cd ~/emsdk && EMSDK_PYTHON=python3.11 ./emsdk install latest && EMSDK_PYTHON=python3.11 ./emsdk activate latest)
+# Emscripten pinned to 7.0.5. The RDKit build ran `emsdk install latest` on 2026-12-14 and did not
+# log the version; 7.0.5 is what `latest` gave the tblite build box the same day, so it is the best
+# available guess, not a recorded fact. If a rebuild misbehaves, this is the first suspect.
+EMSDK_VERSION=7.0.5
+(cd ~/emsdk && EMSDK_PYTHON=python3.11 ./emsdk install $EMSDK_VERSION && EMSDK_PYTHON=python3.11 ./emsdk activate $EMSDK_VERSION)
 source ~/env.sh
 emcc --version | head -1
 
