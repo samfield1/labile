@@ -49,15 +49,15 @@ xtb_opt, tsmin, guidedts, autots, relax, clean, assemble, pauling, ibo_flow, ene
 | id | module(s) | reference | goldens | depends on | owner | status |
 |---|---|---|---|---|---|---|
 | L0 | scaffold: package.json, tsconfig, vitest, engine/types.ts, elements.ts, shells.ts, data/*.json, tools/goldens/{cases,basis_json}.py | elements.py, basis.shells_for | cases.json | – | lead | done |
-| W1 | engine/linalg.ts (symmetric eigensolver, S^±1/2), engine/marching.ts (marching cubes) | numpy.linalg.eigh, skimage.measure.marching_cubes | numeric/ | L0 | worker | in progress |
+| W1 | engine/linalg.ts (symmetric eigensolver, S^±1/2), engine/marching.ts (marching cubes) | numpy.linalg.eigh, skimage.measure.marching_cubes | numeric/ | L0 | worker | done |
 | W2 | RDKit MinimalLib custom wasm build (EC2) + engine/rdkit.ts bindings | RDKit 2026.09.3 | – | L0 | worker | in progress |
-| W3 | Vite config, UI moved to app/ (JS first), api.ts seam to workers, base-aware URLs, Pages workflow | web/, server.py routes | – | L0 | worker | in progress |
-| W4 | engine/tblite.ts (full single point), engine/optimizer.ts, engine/gfnts.ts | engines/tb.py, tsclean.relax, web/js/tbworker.js | tb/ | L0 | worker | in progress |
-| W5 | engine/basis.ts (AO values, grids, fast MO grid, AO matrix), engine/molden.ts | basis.py | basis/ | L0 | worker | in progress |
-| W6 | engine/overlap.ts (Obara–Saika, S and cross-geometry S, tblite AO order) | integrals.overlap/cross_overlap (pyscf) | overlap/ | L0 | worker | in progress |
+| W3 | Vite config, UI moved to app/ (JS first), api.ts seam to workers, base-aware URLs, Pages workflow | web/, server.py routes | – | L0 | worker | done |
+| W4 | engine/tblite.ts (full single point), engine/optimizer.ts, engine/gfnts.ts | engines/tb.py, tsclean.relax, web/js/tbworker.js | tb/ | L0 | worker | done |
+| W5 | engine/basis.ts (AO values, grids, fast MO grid, AO matrix), engine/molden.ts | basis.py | basis/ | L0 | worker | done |
+| W6 | engine/overlap.ts (Obara–Saika, S and cross-geometry S, tblite AO order) | integrals.overlap/cross_overlap (pyscf) | overlap/ | L0 | worker | done |
 | W7 | engine/ibo.ts (IBOs, labels, bond orbitals, antibonds, Fock, E(2), Lowdin) | integrals.py | ibo/ | W1 | worker | – |
 | W8 | engine/molecule.ts, engine/prep.ts (smiles/load/addh/fragment), engine/ffmin.ts | molecule.py, embed._rdkit_graph, tsff.minimize, server fragment | prep/ | W2 | worker | – |
-| W9 | engine/session.ts (live.py), engine/isosurface.ts, engine/handlers.ts, worker wiring | live.py, server.py | endpoints/ | W1 W4 W5 W6 W7 (W8) | worker | – |
+| W9 | engine/session.ts (live.py), engine/isosurface.ts, engine/handlers.ts, worker wiring | live.py, server.py | endpoints/ | W1 W4 W5 W6 W7 (W8) | worker | in progress |
 | W10 | UI -> TypeScript | web/js | e2e | W3 W9 | worker | – |
 | L1 | delete Python (server, pyproject, tests/*.py, benchmarks), README, e2e | – | – | all | lead | – |
 
@@ -92,3 +92,5 @@ sign (and up to rotation inside degenerate blocks); isosurface areas 0.5%, verte
 - 2026-12-14 22:30 L0 scaffold committed; basis JSON for H–Rn (GFN1 and GFN2, 86 elements each;
   Mn, Mo, Tc, W, Re, Os, Ir needed a higher-spin atom for xtb to write Molden).
 - 22:40 W1–W6 started in parallel (W2 builds RDKit wasm on EC2 m8azn, 5 h self-terminate cap).
+- 22:45 W1 linalg + marching cubes (17 tests; skimage counts identical), W3 Vite shell + worker seam + Pages workflow, W5 basis/Molden (58), W6 overlaps (34, 5e-14 vs PySCF), W7 IBO/E(2) (65) merged.
+- 22:55 W4 tblite/optimizer/GFN TS merged (45 tests; GFN TS identical step counts, coords 1e-13 Å vs Python). W9 integration started.
