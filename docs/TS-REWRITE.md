@@ -79,6 +79,13 @@ sign (and up to rotation inside degenerate blocks); isosurface areas 0.5%, verte
 - **Golden generators stay Python** (tools/goldens) and import `labile` from a `desktop` checkout.
   They are the only Python on main after the merge; they are test tooling, not the app.
 - Constants as elements.py defines them (bohr = 0.52917721092 Å).
+- **Deliberate deviation, transition metals (W6):** the Python reference `integrals.tblite_to_pyscf_perm`
+  assumes PySCF keeps tblite's shell order, but PySCF sorts shells by l, while tblite/xtb order the
+  Sc–Cu, Y–Ag, La–Au shells d, s, p. So the desktop overlap (and Löwdin, IBOs, exact tracking) is
+  scrambled for those 41 elements. Verified on TiCl3O2/GFN2: tblite's own C satisfies C^T S C = 1 to
+  1.6e-10 only in the d,s,p order (error 2.08 in sorted order). The TS overlap uses the correct
+  order; goldens for main-group elements still match `integrals.overlap` to 1e-13. The desktop
+  branch should get the same fix if it keeps being used for metals.
 
 ## Log
 
