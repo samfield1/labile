@@ -13,9 +13,17 @@
 // Charge and multiplicity always come from the structure.
 import { PARTIAL_HI } from './core.js';
 
+// resources: whether cores and memory go in the file. ORCA reads them only from the input (no
+// command-line or environment override), so they default on there. Gaussian 16 takes them from
+// the command line (g16 -p=... -m=...) or GAUSS_PDEF/GAUSS_MDEF, so they default off.
 export const DEFAULTS = {
-  orca: { method: 'wB97X-3c', nprocs: 8, maxcore: 3000 },
-  gaussian: { method: 'wB97XD/def2SVP', nprocs: 8, mem: '24GB' },
+  orca: { method: 'wB97X-3c', resources: true, nprocs: 8, maxcore: 3000 },
+  gaussian: { method: 'wB97XD/def2SVP', resources: false, nprocs: 8, mem: '24GB' },
+};
+// the method dropdowns (opt + freq levels); anything else is entered as custom
+export const METHODS = {
+  orca: ['wB97X-3c', 'r2SCAN-3c', 'B97-3c', 'wB97X-D4 def2-TZVP', 'PBE0 D4 def2-TZVP', 'B3LYP D3BJ def2-SVP'],
+  gaussian: ['wB97XD/def2SVP', 'wB97XD/def2TZVP', 'M062X/6-31+G(d,p)', 'B3LYP/6-31G(d) EmpiricalDispersion=GD3BJ'],
 };
 
 // labile solvent name -> ORCA CPCM name, Gaussian SMD name
@@ -43,12 +51,13 @@ function provenance(mol, name, cmt) {
   return out;
 }
 
-export function orcaInput(mol, { name = 'labile', solvent = null, method, nprocs, maxcore } = {}) {
-  const o = { ...DEFAULTS.orca, ...Object.fromEntries(Object.entries({ method, nprocs, maxcore }).filter(([, v]) => v)) };
+export function orcaInput(mol, { name = 'labile', solvent = null, ...opt } = {}) {
+  const o = { ...DEFAULTS.orca, ...Object.fromEntries(Object.entries(opt).filter(([, v]) => v !== undefined && v !== '')) };
   const ts = isTS(mol);
   const kw = [o.method, ts ? 'OptTS' : 'Opt', 'Freq'];
   if (solvent) kw.push(`CPCM(${SOLVENTS[solvent]?.[0] ?? solvent})`);
-  const out = [...provenance(mol, name, '#'), `! ${kw.join(' ')}`, `%pal nprocs ${o.nprocs} end`, `%maxcore ${o.maxcore}`];
+  const out = [...provenance(mol, name, '#'), `! ${kw.join(' ')}`];
+  if (o.resources) out.push(`%pal nprocs ${o.nprocs} end`, `%maxcore ${o.maxcore}`);
   if (ts) {
     const active = [...new Set(partialBonds(mol).flatMap((b) => [b.i, b.j]))].sort((a, b) => a - b);
     out.push('%geom', '  Calc_Hess true', `  TS_Active_Atoms { ${active.join(' ')} } end  # 0-based`, '  TS_Active_Atoms_Factor 1.5', 'end');
@@ -57,13 +66,14 @@ export function orcaInput(mol, { name = 'labile', solvent = null, method, nprocs
   return out.join('\n');
 }
 
-export function gaussianInput(mol, { name = 'labile', solvent = null, method, nprocs, mem } = {}) {
-  const o = { ...DEFAULTS.gaussian, ...Object.fromEntries(Object.entries({ method, nprocs, mem }).filter(([, v]) => v)) };
+export function gaussianInput(mol, { name = 'labile', solvent = null, ...opt } = {}) {
+  const o = { ...DEFAULTS.gaussian, ...Object.fromEntries(Object.entries(opt).filter(([, v]) => v !== undefined && v !== '')) };
   const ts = isTS(mol);
   let route = `# ${o.method} ${ts ? 'opt=(ts,calcfc,noeigentest,maxcycles=100)' : 'opt'} freq`;
   if (solvent) route += ` scrf=(smd,solvent=${SOLVENTS[solvent]?.[1] ?? solvent})`;
   const title = `${name} - labile ${ts ? 'TS guess' : 'minimum'}`;
-  return [...provenance(mol, name, '!'), `%nprocshared=${o.nprocs}`, `%mem=${o.mem}`, `%chk=${name}.chk`, route, '', title, '',
+  const link0 = o.resources ? [`%nprocshared=${o.nprocs}`, `%mem=${o.mem}`] : [];
+  return [...provenance(mol, name, '!'), ...link0, `%chk=${name}.chk`, route, '', title, '',
     `${mol.charge} ${mol.mult}`, ...coordLines(mol, ' '), '', ''].join('\n');
 }
 
